@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Input, Select, Space, Table, Tag } from 'antd';
+import { Alert, Card, Input, Select, Space, Table, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
 import { ReloadOutlined } from '../../shared/ui/materialIcons';

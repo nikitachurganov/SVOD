@@ -179,6 +179,26 @@ class ResolveUserTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(verify_password("", user.password_hash))
         self.assertFalse(verify_password(user.password_hash, user.password_hash))
 
+    async def test_account_is_reported_as_created_only_for_a_new_person(self):
+        # The web app counts a registration from this flag, so a return or a mailbox match must not raise it
+        user = existing_user()
+        get, create_identity, by_email, by_id, create_user = self._patches(
+            identity=SimpleNamespace(user_id=user.id), by_id=user
+        )
+        with get, create_identity, by_email, by_id, create_user:
+            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+        self.assertFalse(created)
+
+        get, create_identity, by_email, by_id, create_user = self._patches(by_email=existing_user())
+        with get, create_identity, by_email, by_id, create_user:
+            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+        self.assertFalse(created)
+
+        get, create_identity, by_email, by_id, create_user = self._patches()
+        with get, create_identity, by_email, by_id, create_user:
+            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+        self.assertTrue(created)
+
     async def test_missing_names_get_a_placeholder(self):
         get, create_identity, by_email, by_id, create_user = self._patches()
         with get, create_identity, by_email, by_id, create_user:

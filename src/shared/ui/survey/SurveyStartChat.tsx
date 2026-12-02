@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Input, Select } from 'antd';
+import { Alert, Input, Select } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CreditCardOutlined, InboxOutlined, MessageOutlined, SendOutlined, TeamOutlined } from '../materialIcons';
 import { useNavigate } from 'react-router-dom';
 import { buildSurveyWithAi, createSurvey, type MethodologyMeta, type SurveyProject } from '../../api/surveys.api';

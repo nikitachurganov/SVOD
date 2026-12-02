@@ -1,6 +1,7 @@
 import { AiModelSelect } from './AiModelSelect';
 import type { ReactNode } from 'react';
-import { Alert, Button, Card, Tag } from 'antd';
+import { Alert, Card, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReloadOutlined, RobotOutlined } from '../materialIcons';
 
 import type { SurveyAiSummary, SurveyResults } from '../../api/surveys.api';

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Button, Form, Input, Modal, Select, Table, Typography, message } from 'antd';
+import { Form, Input, Select, Table, Typography, message } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import { CheckOutlined, CloseOutlined } from '../../shared/ui/materialIcons';
 import { approveJoinRequest, rejectJoinRequest } from '../../shared/api/organizations.api';
 import { buildDisplayName } from '../../shared/utils/userName';
 import type { AssignableRole, JoinRequestResponse } from '../../types/organization';
 import { seatOptionsFor } from './participants.utils';
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 import { TEAM_ACC, TEAM_PREP } from '../../shared/lib/teamWords';
 
 interface Props {
@@ -164,9 +165,7 @@ export const JoinRequestsTable = ({ requests, loading, onDecided, canAssignAdmin
         destroyOnHidden
       >
         <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-          {IS_SURVEYS_APP
-            ? 'При необходимости поправьте должность и специализацию.'
-            : 'При необходимости поправьте должность и специализацию — они учитываются при подборе исполнителей.'}
+          При необходимости поправьте должность и специализацию.
         </Typography.Paragraph>
         <Form form={approveForm} layout="vertical" onFinish={(v) => void submitApprove(v)}>
           <Form.Item name="role_tag" label="Роль" extra="Читатель бесплатный и не занимает место">

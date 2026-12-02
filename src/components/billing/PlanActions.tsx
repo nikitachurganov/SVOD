@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckCircleOutlined, CreditCardOutlined, SendOutlined } from '../../shared/ui/materialIcons';
 import { billingActionError, getPlans, startTrial } from '../../shared/api/billing.api';
 import { useNotifications } from '../../shared/context/notifications.context';

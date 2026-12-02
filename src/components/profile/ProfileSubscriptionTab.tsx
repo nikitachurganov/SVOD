@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Skeleton, Tag } from 'antd';
+import { Alert, Skeleton, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PaymentHistory } from '../billing/PaymentHistory';
 import { PaymentReturnNotice } from '../billing/PaymentReturnNotice';

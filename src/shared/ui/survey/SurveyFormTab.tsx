@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Empty, Modal, Popover } from 'antd';
+import { Card, Empty, Popover } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { EditOutlined, EyeOutlined, QuestionCircleOutlined } from '../materialIcons';
 
 import type { SurveyDetail } from '../../api/surveys.api';

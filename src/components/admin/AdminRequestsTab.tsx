@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Segmented, Table, Tag, message } from 'antd';
+import { Alert, Card, Form, Input, InputNumber, Segmented, Table, Tag, message } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import {
   adminErrorText,

@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
 
 class NotificationsByServiceTests(unittest.TestCase):
-    """One account, two services: the surveys bell must not carry the news of requests."""
+    """The bell shows the person's own news and the news of the teams of the calling service."""
 
     def setUp(self):
         self.addCleanup(request_service.set_service, None)
@@ -135,18 +135,13 @@ class NotificationsByServiceTests(unittest.TestCase):
         conditions = notification_service._visible_in_service(self.user)
         return str(select(Notification.id).where(*conditions).compile(compile_kwargs={"literal_binds": False}))
 
-    def test_the_main_app_sees_everything_of_the_person(self):
-        request_service.set_service(None)
-        sql = self._sql()
-        self.assertIn("recipient_user_id", sql)
-        self.assertIn("organizations.service =", sql)
-        self.assertNotIn("request_id IS NULL", sql)
-
-    def test_the_surveys_service_hides_the_news_about_requests(self):
-        request_service.set_service("surveys")
-        sql = self._sql()
-        self.assertIn("request_id IS NULL", sql)
-        self.assertIn("stage_id IS NULL", sql)
+    def test_the_news_is_limited_to_the_person_and_the_teams_of_the_service(self):
+        for service in (None, "surveys"):
+            with self.subTest(service=service):
+                request_service.set_service(service)
+                sql = self._sql()
+                self.assertIn("recipient_user_id", sql)
+                self.assertIn("organizations.service =", sql)
 
 
 class TeamsOfTheServicesTests(unittest.IsolatedAsyncioTestCase):

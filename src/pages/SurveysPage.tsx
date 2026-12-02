@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Dropdown, Empty, Grid, Input, Modal } from 'antd';
+import { Alert, Dropdown, Empty, Grid, Input } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { MenuProps } from 'antd';
 import { FileTextOutlined, FolderOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SendOutlined } from '../shared/ui/materialIcons';
 import axios from 'axios';
@@ -17,7 +19,6 @@ import {
 } from '../shared/api/surveys.api';
 import { resolveFolderColor } from '../shared/lib/folderColors';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { useNotifications } from '../shared/context/notifications.context';
 import { ProjectFormModal } from '../shared/ui/survey/ProjectFormModal';
 import { Bone, ProjectGridSkeleton } from '../shared/ui/skeletons/PageSkeletons';
@@ -166,7 +167,7 @@ export const SurveysPage = () => {
       return (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={IS_SURVEYS_APP ? 'Пространство ещё загружается.' : 'Выберите команду, чтобы увидеть проекты.'}
+          description="Пространство ещё загружается."
         />
       );
     }

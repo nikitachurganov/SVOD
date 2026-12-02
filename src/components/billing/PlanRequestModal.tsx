@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Modal, Radio } from 'antd';
+import { Alert, Form, Input, Radio } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { billingActionError, createPlanRequest, getPlans } from '../../shared/api/billing.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useNotifications } from '../../shared/context/notifications.context';

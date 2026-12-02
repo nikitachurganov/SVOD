@@ -23,7 +23,7 @@ from app.knowledge import survey_templates
 from app.knowledge.methodologies import CATALOG_VERSION, CATEGORIES, METHODOLOGIES
 from app.schemas.survey import SurveyAiBuildRequest, SurveyAiBuildResponse
 from app.services import survey_methodology_service
-from app.services.form_ai_builder_service import (
+from app.services.form_schema_ai import (
     FIELD_TYPE_DESCRIPTIONS,
     SURVEY_FIELD_TYPE_DESCRIPTIONS,
     _collect_ids,

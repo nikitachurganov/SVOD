@@ -1,5 +1,4 @@
 import api from '../lib/api';
-import { IS_SURVEYS_APP } from '../config/appMode';
 
 export interface SignInPayload {
   email: string;
@@ -50,7 +49,7 @@ export const signUpWithEmail = async ({
     email,
     phone_number: phoneNumber?.trim() || '',
     password,
-    service: IS_SURVEYS_APP ? 'surveys' : 'platform',
+    service: 'surveys',
   });
   localStorage.setItem('access_token', data.access_token);
   // The person is signed in right away; the link only marks the mailbox as confirmed
@@ -76,7 +75,7 @@ export const startOAuthSignIn = (provider: OAuthProvider, next: string): void =>
     // Private mode: the person lands on the home page instead
   }
   const base = String(api.defaults.baseURL ?? '').replace(/\/$/, '');
-  const service = IS_SURVEYS_APP ? 'surveys' : 'platform';
+  const service = 'surveys';
   window.location.assign(`${base}/auth/oauth/${provider}/start?service=${service}`);
 };
 
@@ -139,7 +138,7 @@ export const activateAccount = async (
 export const requestPasswordReset = async (email: string): Promise<void> => {
   await api.post('/auth/password-reset', {
     email: email.trim().toLowerCase(),
-    service: IS_SURVEYS_APP ? 'surveys' : 'platform',
+    service: 'surveys',
   });
 };
 
@@ -161,7 +160,7 @@ export const confirmEmailVerification = async (token: string): Promise<void> => 
 /** Signed in: send the confirmation link again. Answers 429 (with a Russian explanation) when asked too often. */
 export const resendEmailVerification = async (): Promise<void> => {
   await api.post('/auth/me/email-verification', {
-    service: IS_SURVEYS_APP ? 'surveys' : 'platform',
+    service: 'surveys',
   });
 };
 

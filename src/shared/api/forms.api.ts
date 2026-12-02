@@ -1,11 +1,9 @@
-import api from '../lib/api';
 import type {
   FieldOption,
   FormFieldInstance,
   FormFieldType,
   FormPageInstance,
 } from '../types/form-builder.types';
-import type { AuthorPreview } from '../../types/author';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -38,52 +36,6 @@ export interface CreateFormPagePayload {
   next?: string;
   /** Survey jumps: an ending screen */
   ending?: boolean;
-}
-
-/** Body used when inserting a new form */
-export interface CreateFormPayload {
-  name: string;
-  description?: string;
-  pages: CreateFormPagePayload[];
-  organization_id?: string | null;
-  is_universal?: boolean;
-}
-
-/** Body used when updating an existing form */
-export interface UpdateFormPayload {
-  name: string;
-  description?: string;
-  pages: CreateFormPagePayload[];
-  is_universal?: boolean;
-}
-
-/** Normalized form shape used across the app */
-export interface FormResponse {
-  id: string;
-  name: string;
-  description: string;
-  pages: CreateFormPagePayload[];
-  organization_id: string | null;
-  created_by_user_id: string | null;
-  author: AuthorPreview | null;
-  created_at: string;
-  updated_at: string;
-  usage_count?: number;
-  is_universal?: boolean;
-  archived?: boolean;
-}
-
-export interface GetFormsFilters {
-  archived?: boolean;
-  mine?: boolean;
-  unused?: boolean;
-}
-
-export interface FormsCounts {
-  all: number;
-  mine: number;
-  unused: number;
-  archived: number;
 }
 
 // ─── Field converters ─────────────────────────────────────────────────────────
@@ -177,46 +129,6 @@ export const mapPagesToPayload = (
   }));
 
 /**
- * Normalizes raw `fields` JSON from the API into a pages array.
- * Backward compatibility: if `fields` is a flat array of field payloads,
- * wraps them into a single default page.
- */
-const isApiPagePayload = (item: unknown): item is CreateFormPagePayload => {
-  if (typeof item !== 'object' || item === null) return false;
-  return 'fields' in item;
-};
-
-const normalizePagesFromApi = (rawFields: unknown): CreateFormPagePayload[] => {
-  const arr = Array.isArray(rawFields) ? rawFields : [];
-  if (arr.length === 0) {
-    return [];
-  }
-
-  const first = arr[0];
-
-  if (isApiPagePayload(first)) {
-    return arr.filter(isApiPagePayload).map((page, index) => ({
-      id: typeof page.id === 'string' ? page.id : crypto.randomUUID(),
-      title:
-        typeof page.title === 'string' && page.title.trim()
-          ? page.title
-          : `Страница ${index + 1}`,
-      fields: Array.isArray(page.fields) ? page.fields : [],
-      ...(typeof page.next === 'string' && page.next ? { next: page.next } : {}),
-      ...(page.ending === true ? { ending: true } : {}),
-    }));
-  }
-
-  return [
-    {
-      id: crypto.randomUUID(),
-      title: 'Страница 1',
-      fields: arr as CreateFormFieldPayload[],
-    },
-  ];
-};
-
-/**
  * Converts stored page payloads back to in-app FormPageInstance objects.
  */
 export const pagesPayloadToInstances = (
@@ -230,93 +142,11 @@ export const pagesPayloadToInstances = (
     ...(page.ending === true ? { ending: true } : {}),
   }));
 
-// ─── API ──────────────────────────────────────────────────────────────────────
-
-export const getForms = async (
-  organizationId?: string | null,
-  filters: GetFormsFilters = {},
-): Promise<FormResponse[]> => {
-  const params: Record<string, string | boolean> = {};
-  if (organizationId) {
-    params.organization_id = organizationId;
-  }
-  if (filters.archived !== undefined) {
-    params.archived = filters.archived;
-  }
-  if (filters.mine) {
-    params.mine = true;
-  }
-  if (filters.unused) {
-    params.unused = true;
-  }
-
-  const { data } = await api.get<FormResponse[]>('/forms', { params });
-  return data.map((row) => ({
-    ...row,
-    pages: row.pages ?? normalizePagesFromApi(row.pages),
-  }));
-};
-
-export const getFormsCounts = async (
-  organizationId?: string | null,
-): Promise<FormsCounts> => {
-  const params: Record<string, string> = {};
-  if (organizationId) {
-    params.organization_id = organizationId;
-  }
-  const { data } = await api.get<FormsCounts>('/forms/counts', { params });
-  return data;
-};
-
-export const getFormById = async (id: string): Promise<FormResponse> => {
-  const { data } = await api.get<FormResponse>(`/forms/${id}`);
-  return {
-    ...data,
-    pages: data.pages ?? normalizePagesFromApi(data.pages),
-  };
-};
-
-export const createForm = async (
-  payload: CreateFormPayload,
-): Promise<FormResponse> => {
-  const { data } = await api.post<FormResponse>('/forms', {
-    name: payload.name,
-    description: payload.description ?? null,
-    pages: payload.pages,
-    organization_id: payload.organization_id ?? null,
-    is_universal: payload.is_universal ?? false,
-  });
-  return data;
-};
-
-export const updateForm = async (
-  id: string,
-  payload: UpdateFormPayload,
-): Promise<FormResponse> => {
-  const { data } = await api.put<FormResponse>(`/forms/${id}`, {
-    name: payload.name,
-    description: payload.description ?? null,
-    pages: payload.pages,
-    is_universal: payload.is_universal ?? false,
-  });
-  return data;
-};
-
-export const deleteForm = async (id: string): Promise<void> => {
-  await api.delete(`/forms/${id}`);
-};
-
-// ─── AI form builder ──────────────────────────────────────────────────────────
+// ─── AI builder chat ──────────────────────────────────────────────────────────
 
 export interface FormAiChatMessage {
   role: 'user' | 'assistant';
   content: string;
-}
-
-export interface FormAiBuildPayload {
-  messages: FormAiChatMessage[];
-  title: string;
-  pages: CreateFormPagePayload[];
 }
 
 export interface FormAiBuildResponse {
@@ -325,12 +155,3 @@ export interface FormAiBuildResponse {
   /** null — the model did not change the form */
   pages: Array<{ title: string; fields: CreateFormFieldPayload[] }> | null;
 }
-
-export const buildFormWithAi = async (
-  payload: FormAiBuildPayload,
-): Promise<FormAiBuildResponse> => {
-  const { data } = await api.post<FormAiBuildResponse>('/forms/ai-builder', payload, {
-    timeout: 130_000,
-  });
-  return data;
-};

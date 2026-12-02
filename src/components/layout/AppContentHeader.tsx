@@ -1,4 +1,5 @@
-import { Breadcrumb, Button, Tooltip } from 'antd';
+import { Breadcrumb, Tooltip } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MenuUnfoldOutlined, ReadOutlined } from '../../shared/ui/materialIcons';
 import { Link, useLocation } from 'react-router-dom';
 import { CreateResearchButton } from '../../shared/ui/survey/CreateResearchButton';

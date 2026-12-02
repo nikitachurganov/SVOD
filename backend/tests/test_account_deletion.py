@@ -41,9 +41,6 @@ class DeleteAccountTests(unittest.IsolatedAsyncioTestCase):
         for name, value in {
             "list_owned_organizations": [],
             "count_other_members": 0,
-            "list_request_ids": [],
-            "list_storage_references": ([], []),
-            "delete_requests": None,
             "delete_organization_content": None,
             "delete_invitations_for": None,
             "delete_user": None,
@@ -81,15 +78,10 @@ class DeleteAccountTests(unittest.IsolatedAsyncioTestCase):
         session.commit.assert_not_awaited()
 
     async def test_everything_is_deleted_and_files_removed_after_commit(self):
-        user = user_ns()
+        bucket = service.settings.S3_BUCKET
+        user = user_ns(avatar_url=f"s3://{bucket}/avatars/u/a.png")
         personal, own_empty = org_ns("Личное"), org_ns("Моя")
         self.repo["list_owned_organizations"].return_value = [personal, own_empty]
-        self.repo["list_request_ids"].return_value = [1, 2]
-        bucket = service.settings.S3_BUCKET
-        self.repo["list_storage_references"].return_value = (
-            [f"s3://{bucket}/requests/1/form/f/a.pdf", "legacy-without-binary"],
-            ["requests/2/stages/s/b.png"],
-        )
         session = session_mock()
         order: list[str] = []
         session.commit.side_effect = lambda: order.append("commit")
@@ -97,14 +89,10 @@ class DeleteAccountTests(unittest.IsolatedAsyncioTestCase):
 
         await service.delete_account(session, user, DeleteAccountRequest(password="Secret123"))
 
-        self.repo["list_request_ids"].assert_awaited_once_with(session, [personal.id, own_empty.id], user.id)
-        self.repo["delete_requests"].assert_awaited_once_with(session, [1, 2])
         self.repo["delete_organization_content"].assert_awaited_once_with(session, [personal.id, own_empty.id])
         self.repo["delete_invitations_for"].assert_awaited_once_with(session, user.id, user.email)
         self.repo["delete_user"].assert_awaited_once_with(session, user.id)
-        self.assertEqual(
-            order, ["commit", "s3:requests/1/form/f/a.pdf", "s3:requests/2/stages/s/b.png"]
-        )
+        self.assertEqual(order, ["commit", "s3:avatars/u/a.png"])
 
     async def test_profile_photo_is_removed_with_the_account(self):
         bucket = service.settings.S3_BUCKET
@@ -115,18 +103,19 @@ class DeleteAccountTests(unittest.IsolatedAsyncioTestCase):
         self.delete_object.assert_awaited_once_with(user.avatar_url[len(f"s3://{bucket}/"):])
 
     async def test_failed_file_removal_does_not_fail_the_deletion(self):
-        self.repo["list_storage_references"].return_value = ([], ["a", "b"])
-        self.delete_object.side_effect = [RuntimeError("s3 down"), None]
+        bucket = service.settings.S3_BUCKET
+        user = user_ns(avatar_url=f"s3://{bucket}/avatars/u/a.png")
+        self.delete_object.side_effect = RuntimeError("s3 down")
 
-        await service.delete_account(session_mock(), user_ns(), DeleteAccountRequest(password="Secret123"))
+        await service.delete_account(session_mock(), user, DeleteAccountRequest(password="Secret123"))
 
-        self.assertEqual(self.delete_object.await_count, 2)
+        self.assertEqual(self.delete_object.await_count, 1)
+        self.repo["delete_user"].assert_awaited_once()
 
     async def test_files_are_left_alone_without_s3_backend(self):
-        self.repo["list_storage_references"].return_value = ([], ["a"])
+        bucket = service.settings.S3_BUCKET
+        user = user_ns(avatar_url=f"s3://{bucket}/avatars/u/a.png")
         with patch.object(service.settings, "FILE_STORAGE_BACKEND", "local"):
-            await service.delete_account(
-                session_mock(), user_ns(), DeleteAccountRequest(password="Secret123")
-            )
+            await service.delete_account(session_mock(), user, DeleteAccountRequest(password="Secret123"))
 
         self.delete_object.assert_not_awaited()

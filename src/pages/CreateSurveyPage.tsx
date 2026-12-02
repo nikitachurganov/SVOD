@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Result } from 'antd';
+import { Alert, Result } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { createSurvey, getSurveyProject, getSurveyProjects, type SurveyProject } from '../shared/api/surveys.api';
@@ -9,7 +10,6 @@ import { FormEditor } from '../shared/ui/form-builder/FormEditor';
 import type { FormPageInstance } from '../shared/types/form-builder.types';
 import type { MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { createInitialSurveyPages } from '../shared/utils/welcomePage';
 import { FormEditorSkeleton } from '../shared/ui/skeletons/PageSkeletons';
@@ -74,7 +74,7 @@ export const CreateSurveyPage = () => {
         <Alert
           type="info"
           showIcon
-          message={IS_SURVEYS_APP ? 'Пространство ещё загружается. Повторите через мгновение.' : 'Выберите команду, чтобы создать опрос.'}
+          message="Пространство ещё загружается. Повторите через мгновение."
         />
       </div>
     );
@@ -91,7 +91,7 @@ export const CreateSurveyPage = () => {
         title="Проект не найден"
         subTitle="Опрос нельзя создать в проекте, которого нет или к которому нет доступа."
         extra={
-          <Button type="primary" onClick={() => navigate(IS_SURVEYS_APP ? '/surveys/projects' : '/surveys')}>
+          <Button type="primary" onClick={() => navigate('/surveys/projects')}>
             К проектам
           </Button>
         }
@@ -99,7 +99,7 @@ export const CreateSurveyPage = () => {
     );
   }
 
-  const backPath = projectId ? `/surveys/projects/${projectId}` : IS_SURVEYS_APP ? '/surveys/projects' : '/surveys';
+  const backPath = projectId ? `/surveys/projects/${projectId}` : '/surveys/projects';
 
   if (!manual) return (
     <div className="research-create">

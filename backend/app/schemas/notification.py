@@ -6,8 +6,6 @@ from pydantic import BaseModel
 class NotificationResponse(BaseModel):
     id: str
     organization_id: str | None = None
-    request_id: str | None = None
-    stage_id: str | None = None
     type: str
     title: str
     body: str | None = None

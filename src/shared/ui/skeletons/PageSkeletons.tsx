@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 
-import { IS_SURVEYS_APP } from '../../config/appMode';
 import './skeletons.css';
 
 type BoneProps = {
@@ -338,7 +337,7 @@ export const AppShellSkeleton = () => (
   <div className="app-shell-grid">
     <aside className="sk-sidebar" aria-hidden="true">
       <Bone w={120} h={28} style={{ marginBottom: 16 }} />
-      {range(IS_SURVEYS_APP ? 3 : 5).map((index) => (
+      {range(3).map((index) => (
         <Bone key={index} h={32} r={8} />
       ))}
     </aside>

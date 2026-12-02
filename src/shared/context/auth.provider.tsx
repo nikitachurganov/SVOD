@@ -13,6 +13,13 @@ import {
 import { getProfileById } from '../api/profiles.api';
 import type { UserProfile } from '../../types/profile';
 import { AuthContext, type AuthContextValue } from './auth.context';
+import { attributionGoalParams } from '../analytics/attribution';
+import {
+  clearRegistrationPending,
+  flushRegistration,
+  markRegistrationPending,
+  setTrackedUser,
+} from '../analytics/metrika';
 
 const hasAccessToken = (): boolean => {
   if (typeof window === 'undefined') return false;
@@ -28,8 +35,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (p) {
       setUser({ id: p.id, email: p.email });
       setProfile(p);
+      // Метрика: кто смотрит (администраторы не считаются) и, если человек только что зарегистрировался, цель
+      setTrackedUser({ id: p.id, role: p.role });
+      flushRegistration(p.id, attributionGoalParams());
       return;
     }
+    setTrackedUser(null);
+    clearRegistrationPending();
     setUser(null);
     setProfile(null);
     localStorage.removeItem('access_token');
@@ -83,6 +95,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signUp = useCallback(
     async (payload: Parameters<AuthContextValue['signUp']>[0]) => {
       const result = await signUpWithEmail(payload);
+      // Аккаунт создан: цель регистрации уйдёт, когда загрузится профиль и появится id
+      markRegistrationPending();
       await loadProfile();
       return result;
     },

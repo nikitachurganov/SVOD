@@ -58,11 +58,6 @@ class Organization(Base):
         lazy="selectin",
         cascade="all, delete-orphan",
     )
-    external_contractors: Mapped[list["ExternalContractor"]] = relationship(  # noqa: F821
-        back_populates="org",
-        lazy="noload",
-        cascade="all, delete-orphan",
-    )
 
 
 class OrganizationMember(Base):

@@ -65,6 +65,13 @@ class OAuthState:
     verifier: str
 
 
+@dataclass(frozen=True)
+class OAuthResult:
+    token: str
+    # The account was created by this very sign-in: for the web app it is a registration, not a return
+    is_new_user: bool
+
+
 def app_base_url(service: str) -> str:
     """Where the web app of the service lives (the person is sent back here)."""
     if service == "surveys" and settings.SURVEYS_APP_PUBLIC_URL.strip():
@@ -128,8 +135,8 @@ async def complete(
     state: OAuthState,
     state_value: str,
     code: str,
-) -> str:
-    """Finish the sign-in and return the access token of the web app."""
+) -> OAuthResult:
+    """Finish the sign-in and return the access token of the web app (and whether the account is new)."""
     if not oauth_client.is_enabled(provider):
         raise OAuthFlowError(ERROR_FAILED)
     try:
@@ -143,24 +150,31 @@ async def complete(
     except OAuthProviderError:
         raise OAuthFlowError(ERROR_FAILED) from None
 
-    user = await resolve_user(session, profile)
+    user, created = await resolve_account(session, profile)
     user.last_login_at = datetime.now(timezone.utc)
     await session.commit()
-    return create_access_token(subject=str(user.id))
+    return OAuthResult(token=create_access_token(subject=str(user.id)), is_new_user=created)
 
 
 async def resolve_user(session: AsyncSession, profile: OAuthProfile) -> User:
     """The account of this provider identity: known, matched by mailbox, or new (no commit)."""
+    user, _created = await resolve_account(session, profile)
+    return user
+
+
+async def resolve_account(session: AsyncSession, profile: OAuthProfile) -> tuple[User, bool]:
+    """Like ``resolve_user``, and says whether the account was created now (a mailbox match is not creation)."""
     identity = await user_identity_repository.get(session, profile.provider, profile.provider_user_id)
     if identity is not None:
         user = await user_repository.get_by_id(session, identity.user_id)
         if user is None or not user.is_active:
             raise OAuthFlowError(ERROR_INACTIVE)
-        return user
+        return user, False
 
     if not profile.email:
         raise OAuthFlowError(ERROR_NO_EMAIL)
 
+    created = False
     user = await user_repository.get_by_email(session, profile.email)
     if user is not None:
         if not user.is_active:
@@ -184,6 +198,7 @@ async def resolve_user(session: AsyncSession, profile: OAuthProfile) -> User:
                 password_hash=NO_PASSWORD_HASH,
             ),
         )
+        created = True
 
     if user.email_verified_at is None:
         # The provider vouched for the mailbox
@@ -195,4 +210,4 @@ async def resolve_user(session: AsyncSession, profile: OAuthProfile) -> User:
         provider_user_id=profile.provider_user_id,
         email=profile.email,
     )
-    return user
+    return user, created

@@ -3,8 +3,6 @@ import api from '../lib/api';
 export type WorkflowNotification = {
   id: string;
   organization_id?: string | null;
-  request_id?: string | null;
-  stage_id?: string | null;
   type: string;
   title: string;
   body?: string | null;

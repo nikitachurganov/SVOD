@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { useNavigate } from 'react-router-dom';
 import { getPlans } from '../../shared/api/billing.api';
 import { PAYWALL_EVENT, type BillingError } from '../../shared/lib/billingErrors';

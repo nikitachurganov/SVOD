@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Button,
   Descriptions,
   Drawer,
-  Popconfirm,
   Progress,
   Skeleton,
   Space,
@@ -15,6 +13,8 @@ import {
   Tooltip,
   message,
 } from 'antd';
+import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   adminErrorText,
   getAdminUser,

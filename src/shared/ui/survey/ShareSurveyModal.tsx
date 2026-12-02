@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Input, Modal } from 'antd';
+import { Alert, Input } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { InputRef } from 'antd';
 import { CheckOutlined, CopyOutlined, ExportOutlined } from '../materialIcons';
 

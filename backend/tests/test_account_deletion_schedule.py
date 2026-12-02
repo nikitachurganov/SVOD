@@ -66,9 +66,6 @@ class DeletionCase(unittest.IsolatedAsyncioTestCase):
         for name, value in {
             "list_owned_organizations": [],
             "count_other_members": 0,
-            "list_request_ids": [],
-            "list_storage_references": ([], []),
-            "delete_requests": None,
             "delete_organization_content": None,
             "delete_invitations_for": None,
             "delete_user": None,

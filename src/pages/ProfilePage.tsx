@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Form, Input, Modal } from 'antd';
+import { Alert, Form, Input } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   CreditCardOutlined,
   DeleteOutlined,
   LockOutlined,
   RobotOutlined,
-  SendOutlined,
   UserOutlined,
 } from '../shared/ui/materialIcons';
 import { changeMyPassword, deleteMyAccount } from '../shared/api/auth.api';
@@ -15,7 +16,7 @@ import { useAuth } from '../shared/hooks/auth.hooks';
 import { useNotifications } from '../shared/context/notifications.context';
 import { passwordRules, requiredRule } from '../shared/utils/formRules';
 import { ProfileAvatarCard } from '../components/profile/ProfileAvatarCard';
-import { ProfileAiTab, ProfileTelegramTab } from '../components/profile/ProfileFutureTabs';
+import { ProfileAiTab } from '../components/profile/ProfileFutureTabs';
 import { ProfileSubscriptionTab } from '../components/profile/ProfileSubscriptionTab';
 import './ProfilePage.css';
 
@@ -41,7 +42,6 @@ const SECTIONS: readonly { key: string; label: string; icon: ReactNode }[] = [
   { key: 'profile', label: 'Профиль', icon: <UserOutlined /> },
   { key: 'security', label: 'Безопасность', icon: <LockOutlined /> },
   { key: 'ai', label: 'ИИ', icon: <RobotOutlined /> },
-  { key: 'telegram', label: 'Telegram', icon: <SendOutlined /> },
   { key: 'subscription', label: 'Подписка', icon: <CreditCardOutlined /> },
 ];
 
@@ -64,7 +64,7 @@ export const ProfilePage = () => {
   const { notifySuccess } = useNotifications();
   const [searchParams] = useSearchParams();
 
-  // The section lives in the address (?tab=telegram), so it can be linked to
+  // The section lives in the address (?tab=security), so it can be linked to
   const requested = searchParams.get('tab');
   const activeSection = SECTIONS.some((section) => section.key === requested)
     ? (requested as string)
@@ -299,7 +299,7 @@ export const ProfilePage = () => {
                     <h3 id="profile-delete-title">Удаление аккаунта</h3>
                     <p>
                       Аккаунт и все ваши данные будут удалены без возможности восстановления: личное
-                      пространство, опросы с ответами, заявки, формы и файлы.
+                      пространство, опросы с ответами и файлы.
                     </p>
                   </div>
                   <div className="profile-page__row-control">
@@ -318,7 +318,6 @@ export const ProfilePage = () => {
           ) : null}
 
           {activeSection === 'ai' ? <ProfileAiTab /> : null}
-          {activeSection === 'telegram' ? <ProfileTelegramTab /> : null}
           {activeSection === 'subscription' ? <ProfileSubscriptionTab /> : null}
         </div>
       </div>

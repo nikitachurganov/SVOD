@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Dropdown, Empty, Input, Modal, Result, Select } from 'antd';
+import { Alert, Card, Dropdown, Empty, Input, Result, Select } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { MenuProps } from 'antd';
 import {
   EditOutlined,
@@ -23,7 +25,6 @@ import {
   type SurveyProjectPayload,
 } from '../shared/api/surveys.api';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { MoveSurveyModal } from '../shared/ui/survey/MoveSurveyModal';
@@ -254,13 +255,9 @@ export const ProjectSurveysPage = () => {
       <Result
         status="404"
         title="Проект не найден"
-        subTitle={
-          IS_SURVEYS_APP
-            ? 'Возможно, он был удалён.'
-            : 'Возможно, он был удалён или находится в другой команде.'
-        }
+        subTitle="Возможно, он был удалён."
         extra={
-          <Button type="primary" onClick={() => navigate(IS_SURVEYS_APP ? '/surveys/projects' : '/surveys')}>
+          <Button type="primary" onClick={() => navigate('/surveys/projects')}>
             К проектам
           </Button>
         }

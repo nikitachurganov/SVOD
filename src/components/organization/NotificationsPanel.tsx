@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Spin } from 'antd';
+import { Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate } from 'react-router-dom';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
 import { HOME_PATH } from '../../shared/config/appMode';
@@ -118,7 +119,6 @@ export const NotificationsPanelContent = ({
       navigate(HOME_PATH);
       return;
     }
-    if (item.request_id) navigate(`/requests/${item.request_id}`);
   };
 
   const handleReadAll = async () => {

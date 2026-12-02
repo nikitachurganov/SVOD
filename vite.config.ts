@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
@@ -50,18 +50,11 @@ const designScope = () => ({
 });
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  // `--mode surveys` (or VITE_APP_MODE=surveys, e.g. a Docker build arg) builds the standalone surveys service
-  const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const appMode = mode === 'surveys' || env.VITE_APP_MODE === 'surveys' ? 'surveys' : 'platform';
-
+export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
     css: { postcss: { plugins: [designScope()] } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    define: {
-      'import.meta.env.VITE_APP_MODE': JSON.stringify(appMode),
-    },
     build: {
       rollupOptions: {
         output: {

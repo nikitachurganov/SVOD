@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Button,
   DatePicker,
   Input,
-  Modal,
   Radio,
   Select,
   Tag,
@@ -11,6 +9,8 @@ import {
   Upload,
   message,
 } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import dayjs from 'dayjs';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import { useFormStore } from '../../hooks/useFormStore';

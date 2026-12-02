@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Alert, Button, Input, Modal } from 'antd';
+import { Alert, Input } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, EyeOutlined } from '../materialIcons';
 import { buildPublicSurveyUrl, type SurveyDetail } from '../../api/surveys.api';
 

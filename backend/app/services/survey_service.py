@@ -87,7 +87,10 @@ def _meta_for_list(meta: dict[str, Any] | None) -> tuple[str | None, str | None,
 
 
 def _list_fields(
-    survey: Survey, responses_count: int, last_response_at: datetime | None = None
+    survey: Survey,
+    responses_count: int,
+    last_response_at: datetime | None = None,
+    real_responses_count: int = 0,
 ) -> dict[str, Any]:
     category_id, category_name, names = _meta_for_list(survey.methodology_meta)
     return dict(
@@ -104,6 +107,7 @@ def _list_fields(
         methodology_names=names,
         questions_count=survey_methodology_service.count_questions(survey.pages),
         responses_count=responses_count,
+        real_responses_count=real_responses_count,
         last_response_at=last_response_at.isoformat() if last_response_at else None,
         public_token=survey.public_token,
         created_at=survey.created_at.isoformat(),
@@ -112,16 +116,24 @@ def _list_fields(
 
 
 def _to_list_item(
-    survey: Survey, responses_count: int, last_response_at: datetime | None = None
+    survey: Survey,
+    responses_count: int,
+    last_response_at: datetime | None = None,
+    real_responses_count: int = 0,
 ) -> SurveyListItem:
-    return SurveyListItem(**_list_fields(survey, responses_count, last_response_at))
+    return SurveyListItem(
+        **_list_fields(survey, responses_count, last_response_at, real_responses_count)
+    )
 
 
 def _to_detail(
-    survey: Survey, responses_count: int, last_response_at: datetime | None = None
+    survey: Survey,
+    responses_count: int,
+    last_response_at: datetime | None = None,
+    real_responses_count: int = 0,
 ) -> SurveyDetail:
     return SurveyDetail(
-        **_list_fields(survey, responses_count, last_response_at),
+        **_list_fields(survey, responses_count, last_response_at, real_responses_count),
         pages=survey.pages if isinstance(survey.pages, list) else [],
         anonymous=survey.anonymous,
         closes_at=survey.closes_at.isoformat() if survey.closes_at else None,
@@ -310,7 +322,11 @@ async def list_surveys(
     ids = [s.id for s in surveys]
     counts = await survey_repository.response_counts(session, ids)
     last_dates = await survey_repository.last_response_dates(session, ids)
-    return [_to_list_item(s, counts.get(s.id, 0), last_dates.get(s.id)) for s in surveys]
+    real_counts = await survey_repository.real_response_counts(session, ids)
+    return [
+        _to_list_item(s, counts.get(s.id, 0), last_dates.get(s.id), real_counts.get(s.id, 0))
+        for s in surveys
+    ]
 
 
 async def get_counts(
@@ -348,7 +364,13 @@ async def get_survey(session: AsyncSession, user: User, survey_id: str) -> Surve
     survey = await _get_for_member(session, survey_id, user)
     counts = await survey_repository.response_counts(session, [survey.id])
     last_dates = await survey_repository.last_response_dates(session, [survey.id])
-    return _to_detail(survey, counts.get(survey.id, 0), last_dates.get(survey.id))
+    real_counts = await survey_repository.real_response_counts(session, [survey.id])
+    return _to_detail(
+        survey,
+        counts.get(survey.id, 0),
+        last_dates.get(survey.id),
+        real_counts.get(survey.id, 0),
+    )
 
 
 async def create_survey(

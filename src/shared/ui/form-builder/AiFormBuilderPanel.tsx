@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Button, Dropdown, Input } from 'antd';
+import { Dropdown, Input } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   BookOutlined,
   CloseOutlined,
@@ -10,7 +11,6 @@ import {
 import axios from 'axios';
 
 import {
-  buildFormWithAi,
   mapPagesToPayload,
   payloadToInstance,
   type CreateFormFieldPayload,
@@ -152,12 +152,6 @@ export interface AiFormBuilderPanelProps {
   onMethodologyChange?: (state: MethodologyState) => void;
 }
 
-const EXAMPLE_PROMPTS = [
-  'Форма заявки на печать баннера: размеры, материал, макет, сроки и контакты',
-  'Анкета обратной связи после мероприятия с оценкой и комментарием',
-  'Заявка на закупку оборудования с обоснованием и бюджетом',
-];
-
 const SURVEY_EXAMPLE_PROMPTS = [
   'Анкета для курсовой: удовлетворённость студентов расписанием и готовность рекомендовать вуз',
   'Интервью для проверки идеи сервиса доставки домашней еды',
@@ -229,20 +223,14 @@ export const AiFormBuilderPanel = ({
       const chatMessages = history
         .filter((entry) => !entry.isError && entry.decision !== 'rejected')
         .map(({ role, content: c }) => ({ role, content: c }));
-      const response = isSurvey
-        ? await buildSurveyWithAi({
-            messages: chatMessages,
-            title: formTitle,
-            pages: pagePayload,
-            methodology_meta: methodology?.meta ?? null,
-            methodology_ids: methodologyIds,
-            organization_id: activeOrganization?.id ?? null,
-          })
-        : await buildFormWithAi({
-            messages: chatMessages,
-            title: formTitle,
-            pages: pagePayload,
-          });
+      const response = await buildSurveyWithAi({
+        messages: chatMessages,
+        title: formTitle,
+        pages: pagePayload,
+        methodology_meta: methodology?.meta ?? null,
+        methodology_ids: methodologyIds,
+        organization_id: activeOrganization?.id ?? null,
+      });
 
       const previousMethodology: MethodologyState | undefined = isSurvey
         ? (methodology ?? { meta: null, summary: null })
@@ -408,7 +396,7 @@ export const AiFormBuilderPanel = ({
                 : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {(isSurvey ? SURVEY_EXAMPLE_PROMPTS : EXAMPLE_PROMPTS).map((prompt) => (
+              {SURVEY_EXAMPLE_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Collapse, Skeleton, Table } from 'antd';
+import { Alert, Collapse, Skeleton, Table } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ThunderboltOutlined } from '../shared/ui/materialIcons';
 import type { CollapseProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';

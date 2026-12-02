@@ -4,7 +4,6 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from app.api.routes import public as public_routes
 from app.api.routes import surveys as survey_routes
 from app.core.client_ip import client_ip
 

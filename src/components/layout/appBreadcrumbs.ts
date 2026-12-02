@@ -1,4 +1,3 @@
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 import { SURVEY_RESOURCES } from '../../shared/data/surveyResources';
 
 export type AppBreadcrumbItem = {
@@ -25,7 +24,7 @@ export const withStandaloneRoot = (items: AppBreadcrumbItem[] | null): AppBreadc
   return [STANDALONE_HOME_CRUMB, ...items];
 };
 
-/** Team pages of the standalone surveys service (the platform shows them under its sidebar, without a trail) */
+/** Team pages: participants and settings */
 export const getTeamBreadcrumbs = (pathname: string): AppBreadcrumbItem[] | null => {
   if (pathname === '/participants') return [{ title: 'Участники' }];
   if (pathname === '/settings') return [{ title: 'Настройки' }];
@@ -37,21 +36,6 @@ export const getBreadcrumbsForPath = (
   entityTitle?: string | null,
   entityParent?: AppBreadcrumbItem | null,
 ): AppBreadcrumbItem[] | null => {
-  if (pathname === '/requests/create') {
-    return [
-      { title: 'Заявки', path: '/requests' },
-      { title: 'Создание заявки' },
-    ];
-  }
-
-  const requestDetailMatch = pathname.match(/^\/requests\/([^/]+)$/);
-  if (requestDetailMatch && requestDetailMatch[1] !== 'create') {
-    return [
-      { title: 'Заявки', path: '/requests' },
-      { title: entityTitle?.trim() || LOADING_TITLE },
-    ];
-  }
-
   if (pathname === '/profile') {
     return [{ title: 'Профиль' }];
   }
@@ -64,48 +48,21 @@ export const getBreadcrumbsForPath = (
     return [{ title: 'Администрирование' }];
   }
 
-  if (pathname === '/forms/create') {
-    return [
-      { title: 'Формы', path: '/forms' },
-      { title: 'Создание формы' },
-    ];
-  }
-
-  const formEditMatch = pathname.match(/^\/forms\/([^/]+)\/edit$/);
-  if (formEditMatch) {
-    const formId = formEditMatch[1];
-    return [
-      { title: 'Формы', path: '/forms' },
-      { title: entityTitle?.trim() || LOADING_TITLE, path: `/forms/${formId}` },
-      { title: 'Редактирование' },
-    ];
-  }
-
-  const formDetailMatch = pathname.match(/^\/forms\/([^/]+)$/);
-  if (formDetailMatch && formDetailMatch[1] !== 'create') {
-    return [
-      { title: 'Формы', path: '/forms' },
-      { title: entityTitle?.trim() || LOADING_TITLE },
-    ];
-  }
-
   const surveysRoot: AppBreadcrumbItem = { title: 'Опросы', path: '/surveys' };
-  if (IS_SURVEYS_APP) {
-    const titles: Record<string, string> = {
-      '/surveys/studies': 'Исследования',
-      '/surveys/projects': 'Проекты',
-      '/surveys/templates': 'Готовые анкеты',
-    };
-    if (titles[pathname]) return [surveysRoot, { title: titles[pathname] }];
-    if (pathname.startsWith('/surveys/resources/')) {
-      return [surveysRoot, { title: SURVEY_RESOURCES.find((item) => pathname === `/surveys/resources/${item.slug}`)?.title ?? 'Материал не найден' }];
-    }
+  const sectionTitles: Record<string, string> = {
+    '/surveys/studies': 'Исследования',
+    '/surveys/projects': 'Проекты',
+    '/surveys/templates': 'Готовые анкеты',
+  };
+  if (sectionTitles[pathname]) return [surveysRoot, { title: sectionTitles[pathname] }];
+  if (pathname.startsWith('/surveys/resources/')) {
+    return [surveysRoot, { title: SURVEY_RESOURCES.find((item) => pathname === `/surveys/resources/${item.slug}`)?.title ?? 'Материал не найден' }];
   }
   // Survey pages know their project; without it the crumb is simply left out
   const projectCrumb: AppBreadcrumbItem[] = entityParent ? [entityParent] : [];
 
   if (/^\/surveys\/projects\/[^/]+$/.test(pathname)) {
-    return [surveysRoot, ...(IS_SURVEYS_APP ? [{ title: 'Проекты', path: '/surveys/projects' }] : []), { title: entityTitle?.trim() || LOADING_TITLE }];
+    return [surveysRoot, { title: 'Проекты', path: '/surveys/projects' }, { title: entityTitle?.trim() || LOADING_TITLE }];
   }
 
   if (pathname === '/surveys/create') {

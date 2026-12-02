@@ -20,7 +20,6 @@ import {
 import { resolveFolderColor } from '../shared/lib/folderColors';
 import { BetaBanner } from '../components/layout/BetaBanner';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { useNotifications } from '../shared/context/notifications.context';
 import { CreateSurveyModal } from '../shared/ui/survey/CreateSurveyModal';
 import { NewProjectFolder } from '../shared/ui/survey/NewProjectFolder';
@@ -164,7 +163,7 @@ export const SurveysPageClassic = () => {
       return (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={IS_SURVEYS_APP ? 'Пространство ещё загружается.' : 'Выберите команду, чтобы увидеть проекты.'}
+          description="Пространство ещё загружается."
         />
       );
     }

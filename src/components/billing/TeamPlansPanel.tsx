@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Button, Collapse, Table, Tag } from 'antd';
+import { Alert, Collapse, Table, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { CollapseProps } from 'antd';
 import { Link } from 'react-router-dom';
 import { billingActionError, createTeamCheckout, listTeamPayments } from '../../shared/api/billing.api';

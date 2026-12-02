@@ -3,15 +3,13 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.constants import request_execution as C
 from app.core import request_service
 from app.core.config import settings
 from app.core.name_utils import build_display_name
 from app.core.security import PENDING_ACTIVATION_HASH, is_pending_activation
-from app.models.request_stage import RequestStage
 from app.constants import team_roles
 from app.services import (
     billing_service,
@@ -21,19 +19,13 @@ from app.services import (
     welcome_seed_service,
 )
 
-from app.models.external_contractor import ExternalContractor
 from app.models.organization import (
     Organization,
     OrganizationInvitation,
     OrganizationMember,
 )
 from app.models.user import User
-from app.repositories import external_contractor_repository, organization_repository, user_repository
-from app.schemas.external_contractor import (
-    CreateExternalContractorPayload,
-    ExternalContractorResponse,
-    UpdateExternalContractorPayload,
-)
+from app.repositories import organization_repository, user_repository
 from app.schemas.organization import (
     CreateInvitationRequest,
     CreateOrganizationRequest,
@@ -877,110 +869,3 @@ async def revoke_invitation(
     await session.commit()
 
     return _to_invitation_response(inv)
-
-
-def _to_external_contractor_response(c: ExternalContractor) -> ExternalContractorResponse:
-    rating_f = float(c.rating) if c.rating is not None else None
-    return ExternalContractorResponse(
-        id=str(c.id),
-        full_name=c.full_name,
-        organization=c.organization,
-        specialization=c.specialization,
-        position=c.position,
-        geography=c.geography,
-        contact_kind=c.contact_kind,
-        contact_value=c.contact_value,
-        rating=rating_f,
-    )
-
-
-async def create_external_contractor(
-    session: AsyncSession,
-    organization_id: uuid.UUID,
-    payload: CreateExternalContractorPayload,
-    current_user: User,
-) -> ExternalContractorResponse:
-    org = await _get_org_or_404(session, organization_id)
-    _ensure_owner(org, current_user)
-
-    row = ExternalContractor(
-        organization_id=organization_id,
-        full_name=payload.full_name,
-        organization=payload.organization,
-        specialization=payload.specialization,
-        position=payload.position,
-        geography=payload.geography,
-        contact_kind=payload.contact_kind,
-        contact_value=payload.contact_value,
-        rating=payload.rating,
-    )
-    row = await external_contractor_repository.create(session, row)
-    await session.commit()
-    return _to_external_contractor_response(row)
-
-
-async def list_external_contractors(
-    session: AsyncSession,
-    organization_id: uuid.UUID,
-    current_user: User,
-) -> list[ExternalContractorResponse]:
-    await _ensure_membership(session, organization_id, current_user.id)
-    rows = await external_contractor_repository.list_by_org(session, organization_id)
-    return [_to_external_contractor_response(row) for row in rows]
-
-
-async def _get_contractor_for_owner(
-    session: AsyncSession,
-    organization_id: uuid.UUID,
-    contractor_id: uuid.UUID,
-    current_user: User,
-) -> ExternalContractor:
-    org = await _get_org_or_404(session, organization_id)
-    _ensure_owner(org, current_user)
-    row = await external_contractor_repository.get_by_id(session, contractor_id, organization_id)
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contractor not found")
-    return row
-
-
-async def update_external_contractor(
-    session: AsyncSession,
-    organization_id: uuid.UUID,
-    contractor_id: uuid.UUID,
-    payload: UpdateExternalContractorPayload,
-    current_user: User,
-) -> ExternalContractorResponse:
-    row = await _get_contractor_for_owner(session, organization_id, contractor_id, current_user)
-    for field in payload.model_fields_set:
-        value = getattr(payload, field)
-        if isinstance(value, str):
-            value = value.strip() or None
-        if field == "full_name" and not value:
-            continue
-        setattr(row, field, value)
-    row.updated_at = datetime.now(timezone.utc)
-    await session.commit()
-    await session.refresh(row)
-    return _to_external_contractor_response(row)
-
-
-async def delete_external_contractor(
-    session: AsyncSession,
-    organization_id: uuid.UUID,
-    contractor_id: uuid.UUID,
-    current_user: User,
-) -> None:
-    row = await _get_contractor_for_owner(session, organization_id, contractor_id, current_user)
-    active_assignments = await session.scalar(
-        select(func.count(RequestStage.id)).where(
-            RequestStage.assignee_external_contractor_id == row.id,
-            RequestStage.status.not_in(tuple(C.STAGE_TERMINAL)),
-        )
-    )
-    if active_assignments:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Подрядчик назначен на незавершённые этапы: сначала назначьте другого исполнителя",
-        )
-    await session.delete(row)
-    await session.commit()

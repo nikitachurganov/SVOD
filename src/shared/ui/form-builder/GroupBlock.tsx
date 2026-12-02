@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Tag, Modal } from 'antd';
+import { Tag } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { DragHandle } from './DragHandle';

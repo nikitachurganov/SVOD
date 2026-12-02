@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Демо: как ИИ собирает опрос</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fafafa; color: #141414; font: 15px/1.5 system-ui, sans-serif; }
+      main { width: min(920px, 100% - 32px); padding: 32px 0; text-align: center; }
+      h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+      p { margin: 0 0 20px; color: #737373; }
+      .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 16px; padding: 12px; background-image: radial-gradient(#e6e6e6 1px, transparent 1.2px); background-size: 14px 14px; }
+      stick-scene { display: block; width: 100%; height: min(420px, 62vw); cursor: pointer; }
+      .hint { margin-top: 14px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Как СВОД собирает опрос с помощью ИИ</h1>
+      <p>Человек пишет запрос, сервис отправляет его ИИ, а ИИ подбирает поля формы.</p>
+      <div class="card">
+        <stick-scene id="scene" scene="survey-builder" play="view"></stick-scene>
+      </div>
+      <p class="hint">Сцена играет, когда попадает в экран. Нажмите на неё, чтобы проиграть заново.</p>
+    </main>
+    <script src="/scenes/stick.js" defer></script>
+    <script src="/scenes/survey-builder.js" defer></script>
+  </body>
+</html>

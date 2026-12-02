@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Checkbox, Form, Input, Modal, Select } from 'antd';
+import { Checkbox, Form, Input, Select } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   dismissOnboardingSurvey,
   submitOnboardingSurvey,

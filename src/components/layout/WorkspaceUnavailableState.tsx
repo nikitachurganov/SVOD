@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Result, Spin } from 'antd';
+import { Result, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 
 const SHOW_ERROR_AFTER_MS = 3000;
 

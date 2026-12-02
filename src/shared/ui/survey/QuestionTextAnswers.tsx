@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Pagination, Spin } from 'antd';
+import { Alert, Pagination, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 
 import { getQuestionAnswers, type QuestionAnswersPage } from '../../api/surveys.api';
 import { formatDateTime } from './surveyFormat';

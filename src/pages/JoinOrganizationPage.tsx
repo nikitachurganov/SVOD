@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, Result, Spin } from 'antd';
+import { Alert, Form, Input, Result, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   applyToJoin,
@@ -9,7 +10,7 @@ import {
 } from '../shared/api/organizations.api';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { HOME_PATH, IS_SURVEYS_APP } from '../shared/config/appMode';
+import { HOME_PATH } from '../shared/config/appMode';
 import { TEAM_ACC, TEAM_GEN } from '../shared/lib/teamWords';
 import { emailRules, passwordRules, phoneRules, requiredRule } from '../shared/utils/formRules';
 import type { JoinPageInfo, JoinRequestResponse } from '../types/organization';
@@ -265,7 +266,7 @@ export const JoinOrganizationPage = () => {
         <div className="auth-page__hero-content">
           <img src={logoUrl} alt="СВОД" className="auth-page__hero-logo" />
           <p className="auth-page__hero-tagline">
-            {IS_SURVEYS_APP ? 'Опросы и анкетирование' : 'Все заявки в одном управляемом потоке'}
+            Опросы и анкетирование
           </p>
         </div>
       </div>

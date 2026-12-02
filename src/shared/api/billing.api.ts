@@ -1,4 +1,5 @@
 import api from '../lib/api';
+import { trackBeginCheckout } from '../analytics/goals';
 import type {
   CheckoutResponse,
   PaymentInfo,
@@ -65,6 +66,7 @@ export const createCheckout = async (
     ...(seats && seats > 1 ? { seats } : {}),
     ...(returnTo ? { return_to: returnTo } : {}),
   });
+  trackBeginCheckout(data.payment_id, { plan: term, seats });
   return data;
 };
 
@@ -86,12 +88,14 @@ export const addSeats = async (seats: number, returnTo?: ReturnPage): Promise<Ch
     seats,
     ...(returnTo ? { return_to: returnTo } : {}),
   });
+  trackBeginCheckout(data.payment_id, { plan: 'seats_add', seats });
   return data;
 };
 
 /** Buys the extra pack of Токены+ on top of a running plan */
 export const buyAddon = async (): Promise<CheckoutResponse> => {
   const { data } = await api.post<CheckoutResponse>('/billing/addon');
+  trackBeginCheckout(data.payment_id, { plan: 'addon' });
   return data;
 };
 
@@ -137,6 +141,7 @@ export const createTeamCheckout = async (
     kind,
     ...(returnTo ? { return_to: returnTo } : {}),
   });
+  trackBeginCheckout(data.payment_id, { plan: kind });
   return data;
 };
 

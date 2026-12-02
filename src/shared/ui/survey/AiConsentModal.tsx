@@ -1,4 +1,4 @@
-import { Modal } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 
 interface AiConsentModalProps {
   open: boolean;

@@ -3,11 +3,6 @@ import uuid
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser, DbSession
-from app.schemas.external_contractor import (
-    CreateExternalContractorPayload,
-    ExternalContractorResponse,
-    UpdateExternalContractorPayload,
-)
 from app.schemas.organization import (
     CreateInvitationRequest,
     CreateOrganizationRequest,
@@ -21,7 +16,6 @@ from app.schemas.organization import (
     UpdateMemberAiLimitRequest,
     UpdateRoleRequest,
 )
-from app.schemas.public_link import PublicLinkResponse
 from app.schemas.join_request import (
     ApproveJoinRequest,
     InviteeLookupResponse,
@@ -30,7 +24,7 @@ from app.schemas.join_request import (
     RejectJoinRequest,
     UpdateJoinLinkRequest,
 )
-from app.services import join_request_service, organization_service, public_link_service
+from app.services import join_request_service, organization_service
 
 router = APIRouter()
 
@@ -169,62 +163,6 @@ async def update_member_role(
 ) -> MemberResponse:
     return await organization_service.update_member_role(
         session, organization_id, user_id, payload, user
-    )
-
-
-@router.post(
-    "/{organization_id}/external-contractors",
-    response_model=ExternalContractorResponse,
-    status_code=201,
-)
-async def create_external_contractor(
-    organization_id: uuid.UUID,
-    payload: CreateExternalContractorPayload,
-    session: DbSession,
-    user: CurrentUser,
-) -> ExternalContractorResponse:
-    return await organization_service.create_external_contractor(
-        session, organization_id, payload, user
-    )
-
-
-@router.get(
-    "/{organization_id}/external-contractors",
-    response_model=list[ExternalContractorResponse],
-)
-async def list_external_contractors(
-    organization_id: uuid.UUID,
-    session: DbSession,
-    user: CurrentUser,
-) -> list[ExternalContractorResponse]:
-    return await organization_service.list_external_contractors(session, organization_id, user)
-
-
-@router.patch(
-    "/{organization_id}/external-contractors/{contractor_id}",
-    response_model=ExternalContractorResponse,
-)
-async def update_external_contractor(
-    organization_id: uuid.UUID,
-    contractor_id: uuid.UUID,
-    payload: UpdateExternalContractorPayload,
-    session: DbSession,
-    user: CurrentUser,
-) -> ExternalContractorResponse:
-    return await organization_service.update_external_contractor(
-        session, organization_id, contractor_id, payload, user
-    )
-
-
-@router.delete("/{organization_id}/external-contractors/{contractor_id}", status_code=204)
-async def delete_external_contractor(
-    organization_id: uuid.UUID,
-    contractor_id: uuid.UUID,
-    session: DbSession,
-    user: CurrentUser,
-) -> None:
-    await organization_service.delete_external_contractor(
-        session, organization_id, contractor_id, user
     )
 
 
@@ -384,32 +322,3 @@ async def list_invitations(
     user: CurrentUser,
 ) -> list[InvitationResponse]:
     return await organization_service.list_invitations(session, organization_id, user)
-
-
-# ---------------------------------------------------------------------------
-# Public request link
-# ---------------------------------------------------------------------------
-
-@router.post(
-    "/{organization_id}/public-request-link",
-    response_model=PublicLinkResponse,
-    status_code=201,
-)
-async def create_public_request_link(
-    organization_id: uuid.UUID,
-    session: DbSession,
-    user: CurrentUser,
-) -> PublicLinkResponse:
-    return await public_link_service.get_or_create_link(session, organization_id, user)
-
-
-@router.get(
-    "/{organization_id}/public-request-link",
-    response_model=PublicLinkResponse | None,
-)
-async def get_public_request_link(
-    organization_id: uuid.UUID,
-    session: DbSession,
-    user: CurrentUser,
-) -> PublicLinkResponse | None:
-    return await public_link_service.get_or_create_link(session, organization_id, user)

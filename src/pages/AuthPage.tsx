@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Divider, Form, Input, Segmented, Typography } from 'antd';
+import { Alert, Checkbox, Divider, Form, Input, Segmented, Typography } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MoonOutlined, SunOutlined } from '../shared/ui/materialIcons';
 import axios from 'axios';
 import { useHref, useLocation, useNavigate } from 'react-router-dom';
@@ -11,7 +12,7 @@ import {
   startOAuthSignIn,
   type OAuthProvider,
 } from '../shared/api/auth.api';
-import { HOME_PATH, IS_SURVEYS_APP } from '../shared/config/appMode';
+import { HOME_PATH } from '../shared/config/appMode';
 import logoUrl from '../assets/logo.svg';
 import yandexLogoUrl from '../assets/logo-yandex.svg';
 import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
@@ -484,13 +485,11 @@ export const AuthPage = () => {
           <img src={logoUrl} alt="СВОД" className="auth-page__hero-logo" />
           <div className="auth-page__hero-text">
             <p className="auth-page__hero-tagline">
-              {IS_SURVEYS_APP ? 'Спросите. Поймите. Решите.' : 'Все заявки в одном управляемом потоке'}
+              Спросите. Поймите. Решите.
             </p>
-            {IS_SURVEYS_APP && (
-              <p className="auth-page__hero-lead">
-                {glueShortWords('Опросы и анкеты с ИИ-конструктором: от черновика до разбора ответов в одном сервисе.')}
-              </p>
-            )}
+            <p className="auth-page__hero-lead">
+              {glueShortWords('Опросы и анкеты с ИИ-конструктором: от черновика до разбора ответов в одном сервисе.')}
+            </p>
           </div>
         </div>
       </div>

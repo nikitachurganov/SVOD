@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, Spin } from 'antd';
+import { Alert, Form, Input, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
 import { checkPasswordResetToken, confirmPasswordReset } from '../shared/api/auth.api';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { passwordRules, requiredRule } from '../shared/utils/formRules';
 import logoUrl from '../assets/logo.svg';
 import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
@@ -65,7 +65,7 @@ export const ResetPasswordPage = () => {
         <div className="auth-page__hero-content">
           <img src={logoUrl} alt="СВОД" className="auth-page__hero-logo" />
           <p className="auth-page__hero-tagline">
-            {IS_SURVEYS_APP ? 'Опросы и анкетирование' : 'Все заявки в одном управляемом потоке'}
+            Опросы и анкетирование
           </p>
         </div>
       </div>

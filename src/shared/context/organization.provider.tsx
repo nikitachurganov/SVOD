@@ -12,7 +12,6 @@ import {
   createOrganization as createOrganizationApi,
   type CreateOrganizationPayload,
 } from '../api/organizations.api';
-import { IS_SURVEYS_APP } from '../config/appMode';
 import type { OrganizationResponse } from '../../types/organization';
 import { OrganizationContext, type OrganizationContextValue } from './organization.context';
 
@@ -23,7 +22,6 @@ const ACTIVE_ORG_KEY = 'active_organization_id';
  * on the first call); the list says which plan each team works on, the answer about one team does not.
  */
 const fetchOrganizations = async (): Promise<OrganizationResponse[]> => {
-  if (!IS_SURVEYS_APP) return getMyOrganizations();
   const first = await getDefaultOrganization();
   const all = await getMyOrganizations().catch(() => [first]);
   const firstInList = all.find((org) => org.id === first.id);

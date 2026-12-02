@@ -168,6 +168,8 @@ class SurveyListItem(BaseModel):
     methodology_names: list[str] = Field(default_factory=list)
     questions_count: int = 0
     responses_count: int = 0
+    # Without the made-up test answers; filled by the list and the survey page (the analytics reads it there)
+    real_responses_count: int = 0
     last_response_at: str | None = None
     public_token: str
     created_at: str

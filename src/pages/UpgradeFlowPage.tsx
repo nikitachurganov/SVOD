@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Input, Modal, Select, Skeleton } from 'antd';
+import { Alert, Input, Select, Skeleton } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   ArrowLeftOutlined,
   CloseOutlined,

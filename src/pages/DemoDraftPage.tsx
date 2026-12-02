@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Result, Spin } from 'antd';
+import { Result, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import axios from 'axios';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 

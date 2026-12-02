@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Alert, Button, Dropdown, Empty, Modal, Skeleton } from 'antd';
+import { Alert, Dropdown, Empty, Skeleton } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { createSurveyProject, deleteSurveyProject, updateSurveyProject, type SurveyProject, type SurveyProjectPayload } from '../shared/api/surveys.api';

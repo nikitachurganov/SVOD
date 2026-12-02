@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, Drawer, Modal, Tabs, notification } from 'antd';
+import { Alert, Drawer, Tabs, notification } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   ArrowLeftOutlined,
   DeleteOutlined,

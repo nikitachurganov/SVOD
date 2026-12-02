@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ButtonProps } from 'antd';
 
 export type IconDefaultButtonProps = Omit<ButtonProps, 'variant' | 'color' | 'type'>;

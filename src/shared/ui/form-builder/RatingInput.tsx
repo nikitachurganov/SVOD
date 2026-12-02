@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Button, Radio, Rate, Slider } from 'antd';
+import { Radio, Rate, Slider } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import { getRatingConfig } from '../../utils/fieldConfig';
 import {

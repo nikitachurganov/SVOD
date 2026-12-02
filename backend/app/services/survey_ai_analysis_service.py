@@ -30,7 +30,7 @@ from app.schemas.survey import (
     SurveyResults,
 )
 from app.services import survey_results
-from app.services.form_ai_builder_service import _parse_payload, _str
+from app.services.form_schema_ai import _parse_payload, _str
 from app.services.openrouter_client import strip_json_fence
 from app.services.survey_ai_builder_service import _call_llm
 from app.services.survey_answers import answerable_fields, is_empty

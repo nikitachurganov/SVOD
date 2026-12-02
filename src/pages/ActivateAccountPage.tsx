@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, Spin } from 'antd';
+import { Alert, Form, Input, Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HOME_PATH, IS_SURVEYS_APP } from '../shared/config/appMode';
+import { HOME_PATH } from '../shared/config/appMode';
 import { TEAM_ACC } from '../shared/lib/teamWords';
 import {
   activateAccount,
@@ -87,7 +88,7 @@ export const ActivateAccountPage = () => {
         <div className="auth-page__hero-content">
           <img src={logoUrl} alt="СВОД" className="auth-page__hero-logo" />
           <p className="auth-page__hero-tagline">
-            {IS_SURVEYS_APP ? 'Опросы и анкетирование' : 'Все заявки в одном управляемом потоке'}
+            Опросы и анкетирование
           </p>
         </div>
       </div>

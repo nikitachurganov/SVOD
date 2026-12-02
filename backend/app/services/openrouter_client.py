@@ -1,4 +1,3 @@
-import json
 import logging
 
 import httpx
@@ -9,8 +8,6 @@ from app.services import ai_usage
 logger = logging.getLogger(__name__)
 
 _COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions"
-_FALLBACK_RESULT = {"summary": "", "priority": "medium", "tags": []}
-
 
 async def post_chat_completion(
     messages: list[dict[str, str]],
@@ -93,55 +90,9 @@ async def _request_completion(
     return content
 
 
-async def summarize_text(text: str) -> dict:
-    """Send text to OpenRouter and return a parsed JSON response."""
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are an assistant that analyzes user requests submitted through a service desk. "
-                "You must respond ONLY with valid JSON (no markdown, no extra text). "
-                "The JSON must have exactly three keys:\n"
-                '  "summary" — a short summary of the request in Russian (1-3 sentences),\n'
-                '  "priority" — one of "low", "medium", or "high",\n'
-                '  "tags" — a list of 1-5 short keyword tags in Russian.\n'
-                "Example: "
-                '{"summary": "Запрос на предоставление доступа", "priority": "medium", "tags": ["ИТ", "доступ"]}'
-            ),
-        },
-        {"role": "user", "content": text},
-    ]
-
-    content = await post_chat_completion(messages, max_tokens=512, temperature=0.2)
-    return _parse_summary_response(content)
-
-
 def strip_json_fence(content: str) -> str:
     cleaned = content.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else cleaned[3:]
         cleaned = cleaned.rsplit("```", 1)[0]
     return cleaned.strip()
-
-
-def _parse_summary_response(content: str) -> dict:
-    """Parse the model response as JSON, falling back gracefully on malformed output."""
-    cleaned = strip_json_fence(content)
-
-    try:
-        parsed = json.loads(cleaned)
-    except (json.JSONDecodeError, ValueError):
-        logger.warning("OpenRouter returned non-JSON response, using fallback: %s", cleaned[:300])
-        return {**_FALLBACK_RESULT, "summary": cleaned[:500]}
-
-    if not isinstance(parsed, dict):
-        logger.warning("OpenRouter returned non-object JSON, using fallback")
-        return {**_FALLBACK_RESULT, "summary": str(parsed)[:500]}
-
-    return {
-        "summary": parsed.get("summary", ""),
-        "priority": parsed.get("priority", "medium")
-        if parsed.get("priority") in ("low", "medium", "high")
-        else "medium",
-        "tags": parsed.get("tags", []) if isinstance(parsed.get("tags"), list) else [],
-    }

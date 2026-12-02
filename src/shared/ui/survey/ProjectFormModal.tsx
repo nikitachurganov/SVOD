@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Modal } from 'antd';
+import { Alert, Form, Input } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 import axios from 'axios';
 
 import type { SurveyProject, SurveyProjectPayload } from '../../api/surveys.api';

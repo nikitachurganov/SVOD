@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Drawer, Grid, Input, Tag } from 'antd';
+import { Drawer, Grid, Input, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, RobotOutlined, SendOutlined } from '../materialIcons';
 import axios from 'axios';
 

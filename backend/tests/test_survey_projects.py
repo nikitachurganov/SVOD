@@ -318,7 +318,9 @@ class ListFilterTests(_ServiceCase):
         project = _project()
         survey = _survey(project)
         self.patch_member()
-        self.patch_repo(get_project=project, response_counts={}, last_response_dates={})
+        self.patch_repo(
+            get_project=project, response_counts={}, last_response_dates={}, real_response_counts={}
+        )
         list_filtered = AsyncMock(return_value=[survey])
         with patch.object(survey_service.survey_repository, "list_filtered", list_filtered):
             items = await survey_service.list_surveys(

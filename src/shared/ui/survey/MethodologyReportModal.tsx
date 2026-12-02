@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Modal, Spin } from 'antd';
+import { Alert, Spin } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, DownloadOutlined } from '../materialIcons';
 
 import {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Space, Tour } from 'antd';
+import { Space, Tour } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTour } from './useTour';
 import { TOUR_STEPS, getTourStep, tourStepNumber } from './tourSteps';

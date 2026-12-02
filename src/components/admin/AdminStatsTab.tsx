@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Button, Card, Skeleton, Statistic } from 'antd';
+import { Alert, Card, Skeleton, Statistic } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { adminErrorText, getAdminStats } from '../../shared/api/admin.api';
 import type { AdminStats } from '../../types/admin';
 import { formatRub, formatUsd } from './adminLabels';

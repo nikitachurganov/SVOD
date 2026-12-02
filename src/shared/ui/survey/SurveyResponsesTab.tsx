@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Button, Empty, Grid, Pagination, Segmented, Select, Skeleton, Table, Tag } from 'antd';
+import { Empty, Grid, Pagination, Segmented, Select, Skeleton, Table, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import { DownloadOutlined, InfoCircleOutlined, RightOutlined } from '../materialIcons';
 

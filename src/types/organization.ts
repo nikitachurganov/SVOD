@@ -88,24 +88,6 @@ export interface CreateInvitationPayload {
   specialization?: string | null;
 }
 
-export type ContractorContactKind = 'phone' | 'email' | 'telegram' | 'whatsapp' | 'other';
-
-export interface ExternalContractor {
-  id: string;
-  full_name: string;
-  organization: string | null;
-  specialization: string | null;
-  position: string | null;
-  geography: string | null;
-  contact_kind: ContractorContactKind | string | null;
-  contact_value: string | null;
-  rating: number | null;
-}
-
-export type ExternalContractorPayload = Partial<Omit<ExternalContractor, 'id' | 'rating'>> & {
-  full_name: string;
-};
-
 export interface MyInvitationResponse extends InvitationResponse {
   organization_name: string;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Tag } from 'antd';
+import { Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   BookOutlined,
   DownOutlined,

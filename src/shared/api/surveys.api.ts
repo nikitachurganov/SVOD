@@ -3,6 +3,11 @@ import api from '../lib/api';
 import { aiModelField } from '../lib/aiModel';
 import type { AuthorPreview } from '../../types/author';
 import type { CreateFormPagePayload } from './forms.api';
+import {
+  trackFirstResponses,
+  trackSurveyCreated,
+  trackSurveyPublished,
+} from '../analytics/goals';
 
 const BASE_URL = import.meta.env.VITE_API_URL as string | undefined;
 
@@ -75,6 +80,8 @@ export interface SurveyListItem {
   methodology_names: string[];
   questions_count: number;
   responses_count: number;
+  /** Without the test answers the author can generate; the first one is what the analytics counts */
+  real_responses_count?: number;
   last_response_at: string | null;
   public_token: string;
   created_at: string;
@@ -324,6 +331,7 @@ export const getSurveys = async (
   if (filters.includeArchived) params.include_archived = true;
   if (filters.projectId) params.project_id = filters.projectId;
   const { data } = await api.get<SurveyListItem[]>('/surveys', { params });
+  trackFirstResponses(data);
   return data;
 };
 
@@ -397,6 +405,7 @@ export const moveSurveyToProject = async (
 
 export const getSurveyById = async (id: string): Promise<SurveyDetail> => {
   const { data } = await api.get<SurveyDetail>(`/surveys/${id}`);
+  trackFirstResponses([data]);
   return data;
 };
 
@@ -414,6 +423,7 @@ export const createSurvey = async (
     methodology_meta: payload.methodology_meta ?? null,
     anonymous: payload.anonymous ?? true,
   });
+  trackSurveyCreated(data.id, 'scratch');
   notifySurveysChanged();
   return data;
 };
@@ -427,6 +437,8 @@ export const createSurveyFromDemo = async (
     organization_id: organizationId,
     draft_id: draftId,
   });
+  // The same draft answers with the same survey on a reload: the analytics counts it once
+  trackSurveyCreated(data.id, 'landing_demo');
   notifySurveysChanged();
   return data;
 };
@@ -449,6 +461,7 @@ export const setSurveyStatus = async (
   status: Exclude<SurveyStatus, 'archived'>,
 ): Promise<SurveyDetail> => {
   const { data } = await api.patch<SurveyDetail>(`/surveys/${id}/status`, { status });
+  if (status === 'open') trackSurveyPublished(data.id);
   notifySurveysChanged();
   return data;
 };

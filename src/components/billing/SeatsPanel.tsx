@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Modal } from 'antd';
+import { Alert } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { PlusOutlined, ThunderboltOutlined } from '../../shared/ui/materialIcons';
 import {
   addSeats,

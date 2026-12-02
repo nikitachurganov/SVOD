@@ -1,4 +1,5 @@
-import { Button, Card, Empty, Statistic, Tooltip } from 'antd';
+import { Card, Empty, Statistic, Tooltip } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { InfoCircleOutlined } from '../materialIcons';
 
 import type { SurveyDetail, SurveyResults } from '../../api/surveys.api';

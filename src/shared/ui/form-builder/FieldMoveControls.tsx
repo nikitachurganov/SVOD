@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ArrowDownOutlined, ArrowUpOutlined } from '../materialIcons';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 

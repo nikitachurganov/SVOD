@@ -1,4 +1,5 @@
-import { Button, Result } from 'antd';
+import { Result } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link, useParams } from 'react-router-dom';
 import { SURVEY_RESOURCES } from '../shared/data/surveyResources';
 

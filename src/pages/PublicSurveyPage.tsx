@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Result, Tag } from 'antd';
+import { Alert, Result, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckCircleFilled, CloseOutlined } from '../shared/ui/materialIcons';
 import { useNavigate, useParams } from 'react-router-dom';
 

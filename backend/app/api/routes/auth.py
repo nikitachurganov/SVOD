@@ -39,11 +39,15 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 
 
-def _oauth_redirect(service: str, *, token: str | None = None, error: str | None = None) -> RedirectResponse:
+def _oauth_redirect(
+    service: str, *, token: str | None = None, error: str | None = None, new_user: bool = False
+) -> RedirectResponse:
     base = oauth_service.app_base_url(service)
     if token:
-        # In the fragment: it reaches neither a server nor a log
-        url = f"{base}/auth/oauth#{urlencode({'access_token': token})}"
+        # In the fragment: it reaches neither a server nor a log. ``new_user`` tells the web app that this
+        # sign-in created the account (a registration, which the analytics counts once)
+        fragment = {"access_token": token, **({"new_user": "1"} if new_user else {})}
+        url = f"{base}/auth/oauth#{urlencode(fragment)}"
     else:
         url = f"{base}/auth?{urlencode({'oauth_error': error or oauth_service.ERROR_FAILED})}"
     response = RedirectResponse(url, status_code=302)
@@ -106,7 +110,7 @@ async def oauth_callback(
             raise oauth_service.OAuthFlowError(
                 oauth_service.ERROR_DENIED if error == "access_denied" else oauth_service.ERROR_FAILED
             )
-        token = await oauth_service.complete(
+        result = await oauth_service.complete(
             session,
             provider,
             state=flow_state,
@@ -115,7 +119,7 @@ async def oauth_callback(
         )
     except oauth_service.OAuthFlowError as exc:
         return _oauth_redirect(service, error=exc.code)
-    return _oauth_redirect(service, token=token)
+    return _oauth_redirect(service, token=result.token, new_user=result.is_new_user)
 
 
 @router.post("/register", response_model=TokenResponse, status_code=201)

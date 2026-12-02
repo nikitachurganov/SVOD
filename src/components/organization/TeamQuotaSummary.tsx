@@ -1,4 +1,5 @@
-import { Button, Progress } from 'antd';
+import { Progress } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { daysWord } from '../billing/billingText';
 import { formatCredits, formatDay } from '../billing/billingFormat';
 import type { SeatUsage } from '../../types/organization';

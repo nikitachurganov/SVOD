@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 from app.schemas.survey import SurveyAiBuildRequest
 from app.services import (
-    form_ai_builder_service as forms_ai,
+    form_schema_ai as forms_ai,
     survey_ai_analysis_service as analysis,
     survey_ai_builder_service as builder,
     survey_answers,

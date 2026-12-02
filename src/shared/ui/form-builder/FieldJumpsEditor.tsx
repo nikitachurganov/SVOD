@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Select } from 'antd';
+import { Select } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { BranchesOutlined, DownOutlined, UpOutlined } from '../materialIcons';
 
 import type { FormFieldInstance } from '../../types/form-builder.types';

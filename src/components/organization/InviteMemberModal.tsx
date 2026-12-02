@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, Modal, Select, Typography } from 'antd';
+import { Alert, Form, Input, Select, Typography } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckCircleFilled, CopyOutlined, MailOutlined } from '../../shared/ui/materialIcons';
 import { inviteUser, lookupInvitee } from '../../shared/api/organizations.api';
 import { localizeAppLink } from '../../shared/lib/localizeLink';
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 import { TEAM_PREP } from '../../shared/lib/teamWords';
 import { useDebouncedCallback } from '../../shared/hooks/useDebouncedCallback';
 import { emailRules, phoneRules, requiredRule } from '../../shared/utils/formRules';
@@ -324,7 +325,7 @@ export const InviteMemberModal = ({
           <Form.Item
             name="specialization"
             label="Специализация"
-            extra={IS_SURVEYS_APP ? undefined : 'Учитывается при подборе исполнителей этапов'}
+            
           >
             <Input.TextArea placeholder="Например, полиграфия, наружная реклама" autoSize={{ minRows: 2, maxRows: 4 }} maxLength={2000} />
           </Form.Item>

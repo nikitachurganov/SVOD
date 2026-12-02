@@ -22,13 +22,8 @@ class Settings(BaseSettings):
     S3_ACCESS_KEY_ID: str = "minio"
     S3_SECRET_ACCESS_KEY: str = "minio-secret"
     S3_PRESIGNED_URL_SECONDS: int = 900
-    MAX_UPLOAD_SIZE_BYTES: int = 20 * 1024 * 1024
     # Profile photo (JPEG/PNG/WebP)
     AVATAR_MAX_BYTES: int = 2 * 1024 * 1024
-    AI_JOBS_ENABLED: bool = True
-    AI_WORKER_POLL_SECONDS: float = 2.0
-    AI_JOB_MAX_ATTEMPTS: int = 3
-    AI_JOB_STALE_SECONDS: int = 900
     WORKER_METRICS_PORT: int = 9101
 
     OPENROUTER_API_KEY: str
@@ -120,21 +115,6 @@ class Settings(BaseSettings):
     LANDING_DEMO_MAX_QUESTIONS: int = 15
     # How long the link «continue in the service» keeps a generated draft
     LANDING_DEMO_DRAFT_TTL_DAYS: int = 7
-    DADATA_API_KEY: str = ""
-    YANDEX_MAPS_API_KEY: str = ""
-    # Telegram bot (python -m app.telegram_bot). Empty token disables the integration.
-    TELEGRAM_BOT_TOKEN: str = ""
-    # Bot username without "@" — used to build t.me deep links
-    TELEGRAM_BOT_USERNAME: str = ""
-    TELEGRAM_LINK_TOKEN_TTL_MINUTES: int = 10
-    TELEGRAM_POLL_SECONDS: float = 3.0
-    # Older undelivered notifications are skipped instead of flooding the chat after downtime
-    TELEGRAM_NOTIFICATION_MAX_AGE_HOURS: int = 24
-    # Group analysis "by pause": at least N new messages and M seconds of silence
-    TELEGRAM_ANALYSIS_MIN_MESSAGES: int = 3
-    TELEGRAM_ANALYSIS_IDLE_SECONDS: int = 180
-    TELEGRAM_MESSAGE_RETENTION_DAYS: int = 7
-    TELEGRAM_SUGGESTION_TTL_HOURS: int = 24
 
     model_config = {
         "env_file": ".env",
@@ -149,10 +129,6 @@ class Settings(BaseSettings):
         if not value or not value.strip():
             raise ValueError("must not be empty")
         return value
-
-    @property
-    def telegram_enabled(self) -> bool:
-        return bool(self.TELEGRAM_BOT_TOKEN.strip() and self.TELEGRAM_BOT_USERNAME.strip())
 
     @property
     def oauth_providers(self) -> list[str]:

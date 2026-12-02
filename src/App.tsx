@@ -2,7 +2,8 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { useMediaQuery } from './shared/hooks/useMediaQuery';
 
-import { Button, Spin } from 'antd';
+import { Spin } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MenuUnfoldOutlined } from '@ant-design/icons';
 
 import { GlobalScrollbarStyles } from './shared/ui/GlobalScrollbarStyles';
@@ -29,7 +30,7 @@ import {
 
 import { useAuth } from './shared/hooks/auth.hooks';
 
-import { HOME_PATH, IS_SURVEYS_APP } from './shared/config/appMode';
+import { HOME_PATH } from './shared/config/appMode';
 
 import { AppShellPanelsProvider } from './shared/context/appShellPanels.context';
 
@@ -37,12 +38,10 @@ import { NotificationsProvider } from './shared/context/notifications.context';
 
 import { useOrganization } from './shared/hooks/organization.hooks';
 
-import { AppSidebar } from './components/layout/AppSidebar';
 import { SurveysSidebar } from './components/layout/SurveysSidebar';
 import { SurveysSidebarClassic } from './components/layout/SurveysSidebar.classic';
 import { getSurveysNavKey } from './components/layout/surveysNavItems';
 import { IS_CLASSIC, switchDesign } from './shared/config/design';
-import { NAV_ITEMS } from './components/layout/navItems';
 
 import { AppContentHeader } from './components/layout/AppContentHeader';
 import { AppContentHeaderClassic } from './components/layout/AppContentHeader.classic';
@@ -60,12 +59,11 @@ import { OnboardingGate } from './components/onboarding/OnboardingGate';
 import { EmailVerificationBanner } from './components/layout/EmailVerificationBanner';
 import { TourProvider } from './components/tour/TourProvider';
 
-import { PublicFormFlowProvider } from './shared/context/publicFormFlow.provider';
 
 import { CreateOrganizationModal } from './components/layout/CreateOrganizationModal';
-import { NoOrganizationState } from './components/layout/NoOrganizationState';
 import { WorkspaceUnavailableState } from './components/layout/WorkspaceUnavailableState';
 import { lazyPage, preloadWhenIdle } from './shared/lib/lazyPage';
+import { trackPageview } from './shared/analytics/metrika';
 import { AppShellSkeleton, PublicFormSkeleton, RouteSkeleton } from './shared/ui/skeletons/PageSkeletons';
 import './research-platform.css';
 import './survey-home.css';
@@ -84,12 +82,7 @@ const ContentHeader = IS_CLASSIC ? AppContentHeaderClassic : AppContentHeader;
 
 // Every page is a separate chunk: the first screen downloads only the shell and the page it shows
 
-const CreateFormPage = lazyPage(() => import('./pages/CreateFormPage'), 'CreateFormPage');
-const EditFormPage = lazyPage(() => import('./pages/EditFormPage'), 'EditFormPage');
 const ParticipantsPage = lazyPage(() => import('./pages/ParticipantsPage'), 'ParticipantsPage');
-const OrganizationSettingsPage = lazyPage(() => import('./pages/OrganizationSettingsPage'), 'OrganizationSettingsPage');
-const FormViewPage = lazyPage(() => import('./pages/FormViewPage'), 'FormViewPage');
-const FormsPage = lazyPage(() => import('./pages/FormsPage'), 'FormsPage');
 const SurveysPage = lazyPage(() => import('./pages/SurveysPage'), 'SurveysPage');
 // The production design (IS_CLASSIC) shows the screens as they were before the redesign
 const SurveysPageClassic = lazyPage(() => import('./pages/SurveysPage.classic'), 'SurveysPageClassic');
@@ -118,9 +111,6 @@ const PlansPage = lazyPage(() => import('./pages/PlansPage'), 'PlansPage');
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'), 'SettingsPage');
 const UpgradeFlowPage = lazyPage(() => import('./pages/UpgradeFlowPage'), 'UpgradeFlowPage');
 const LegalPage = lazyPage(() => import('./pages/LegalPage'), 'LegalPage');
-const RequestsPage = lazyPage(() => import('./pages/RequestsPage'), 'RequestsPage');
-const CreateRequestPage = lazyPage(() => import('./pages/CreateRequestPage'), 'CreateRequestPage');
-const RequestViewPage = lazyPage(() => import('./pages/RequestViewPage'), 'RequestViewPage');
 const AuthPage = IS_CLASSIC
   ? lazyPage(() => import('./pages/AuthPage.classic'), 'AuthPageClassic')
   : lazyPage(() => import('./pages/AuthPage'), 'AuthPage');
@@ -129,15 +119,9 @@ const VerifyEmailPage = lazyPage(() => import('./pages/VerifyEmailPage'), 'Verif
 const OAuthCallbackPage = lazyPage(() => import('./pages/OAuthCallbackPage'), 'OAuthCallbackPage');
 const ActivateAccountPage = lazyPage(() => import('./pages/ActivateAccountPage'), 'ActivateAccountPage');
 const JoinOrganizationPage = lazyPage(() => import('./pages/JoinOrganizationPage'), 'JoinOrganizationPage');
-const PublicFormFillPage = lazyPage(() => import('./pages/PublicFormFillPage'), 'PublicFormFillPage');
-const PublicFormLandingPage = lazyPage(() => import('./pages/PublicFormLandingPage'), 'PublicFormLandingPage');
-const PublicRequestLegacyRedirect = lazyPage(() => import('./pages/PublicRequestLegacyRedirect'), 'PublicRequestLegacyRedirect');
-const FormilyBuilderPage = lazyPage(() => import('./dev/formily/FormilyBuilderPage'), 'FormilyBuilderPage');
 
 // The pages one usually goes to from the start page: fetched in the background once it has rendered
-const LIKELY_NEXT_PAGES = IS_SURVEYS_APP
-  ? [SurveysPage, ProjectSurveysPage, SurveyViewPage, CreateSurveyPage, EditSurveyPage, ProfilePage]
-  : [RequestsPage, RequestViewPage, FormsPage, SurveysPage, ProjectSurveysPage, SurveyViewPage, ProfilePage];
+const LIKELY_NEXT_PAGES = [SurveysPage, ProjectSurveysPage, SurveyViewPage, CreateSurveyPage, EditSurveyPage, ProfilePage];
 
 const withSkeleton = (element: ReactNode, fallback: ReactNode = <PublicFormSkeleton />) => (
   <Suspense fallback={fallback}>{element}</Suspense>
@@ -149,13 +133,7 @@ const SIDEBAR_COLLAPSED_STORAGE_KEY = 'app.sidebar.collapsed';
 
 
 
-const getSelectedMenuKey = (pathname: string): string => {
 
-  const matched = NAV_ITEMS.find((item) => pathname.startsWith(item.path));
-
-  return matched?.key ?? NAV_ITEMS[0]?.key ?? 'requests';
-
-};
 
 
 
@@ -169,7 +147,6 @@ const AppLayoutContent = () => {
 
   const { entityTitle, entityParent } = useBreadcrumbEntity();
 
-  const selectedKey = getSelectedMenuKey(location.pathname);
 
   const { user, profile } = useAuth();
 
@@ -205,7 +182,6 @@ const AppLayoutContent = () => {
 
   const hasOrganizations = organizations.length > 0;
 
-  const showOrgSidebarBlock = hasOrganizations && !isOrgLoading;
 
   const isProfileRoute = location.pathname === '/profile';
 
@@ -314,24 +290,23 @@ const AppLayoutContent = () => {
 
 
   // The production design keeps its own side panel and always shows the top bar (src/shared/config/design.ts)
-  const showResearchSidebar = IS_SURVEYS_APP && !IS_CLASSIC;
-  const isSurveyHome = IS_SURVEYS_APP && !IS_CLASSIC && location.pathname === '/surveys';
+  const showResearchSidebar = !IS_CLASSIC;
+  const isSurveyHome = !IS_CLASSIC && location.pathname === '/surveys';
   // Pages with their own title row have no breadcrumb bar on desktop; it stays where the sidebar is hidden.
   // Only a research's own pages (editor, results) keep the bar: it carries the breadcrumb trail and the create button there.
   const isResearchPage = /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(location.pathname);
-  const hideContentHeader = !IS_CLASSIC && (isSurveyHome || (IS_SURVEYS_APP && isDesktop && !isResearchPage));
+  const hideContentHeader = !IS_CLASSIC && (isSurveyHome || (isDesktop && !isResearchPage));
 
   const shellClass = (IS_CLASSIC ? [
     'app-shell-grid',
-    !IS_SURVEYS_APP && isDesktop && isSidebarCollapsed ? 'app-shell-grid--collapsed' : '',
   ] : [
 
     'app-shell-grid',
-    IS_SURVEYS_APP ? 'app-surveys-shell' : '',
+    'app-surveys-shell',
     isSurveyHome ? 'app-surveys-shell--home' : '',
 
-    IS_SURVEYS_APP && !showResearchSidebar ? 'research-shell--without-sidebar' : '',
-    (!IS_SURVEYS_APP || showResearchSidebar) && isDesktop && isSidebarCollapsed ? 'app-shell-grid--collapsed' : '',
+    !showResearchSidebar ? 'research-shell--without-sidebar' : '',
+    showResearchSidebar && isDesktop && isSidebarCollapsed ? 'app-shell-grid--collapsed' : '',
 
   ])
 
@@ -351,14 +326,14 @@ const AppLayoutContent = () => {
 
       <DesignGuard />
 
-      {IS_SURVEYS_APP && <PaywallModalHost />}
+      <PaywallModalHost />
 
 
 
       <div className={shellClass}>
         {!IS_CLASSIC && <a className="research-skip-link" href="#main-content">Перейти к содержимому</a>}
 
-        {IS_SURVEYS_APP && IS_CLASSIC ? (
+        {IS_CLASSIC ? (
           <SurveysSidebarClassic
             selectedKey={getSurveysNavKey(location.pathname)}
             isDesktop={isDesktop}
@@ -366,42 +341,20 @@ const AppLayoutContent = () => {
             onNavigate={handleNav}
             onCreateTeam={openCreateOrg}
           />
-        ) : IS_SURVEYS_APP ? (
-
-          showResearchSidebar ? <SurveysSidebar
+        ) : showResearchSidebar ? (
+          <SurveysSidebar
             isDesktop={isDesktop}
             isMobileOpen={mobileSidebarOpen}
             onNavigate={handleNav}
             isCollapsed={isSidebarCollapsed}
             onToggleCollapse={toggleSidebar}
             onCreateOrg={openCreateOrg}
-          /> : null
-
-        ) : (
-
-          <AppSidebar
-
-            selectedKey={selectedKey}
-
-            isCollapsed={isSidebarCollapsed}
-
-            isDesktop={isDesktop}
-
-            isMobileOpen={mobileSidebarOpen}
-
-            showOrgBlock={showOrgSidebarBlock}
-
-            onNavigate={handleNav}
-
-            onToggleCollapse={toggleSidebar}
-
           />
-
-        )}
-
+        ) : null}
 
 
-        {!isDesktop && mobileSidebarOpen && (!IS_SURVEYS_APP || IS_CLASSIC || showResearchSidebar) && (
+
+        {!isDesktop && mobileSidebarOpen && (IS_CLASSIC || showResearchSidebar) && (
 
           <button
 
@@ -419,18 +372,14 @@ const AppLayoutContent = () => {
 
 
 
-        <div className="app-shell-main" inert={IS_SURVEYS_APP && !IS_CLASSIC && !isDesktop && mobileSidebarOpen}>
+        <div className="app-shell-main" inert={!IS_CLASSIC && !isDesktop && mobileSidebarOpen}>
 
           {!hideContentHeader && <ContentHeader
 
-            breadcrumbs={
-              IS_SURVEYS_APP
-                ? withStandaloneRoot(
-                    getBreadcrumbsForPath(location.pathname, entityTitle, entityParent) ??
-                      getTeamBreadcrumbs(location.pathname),
-                  )
-                : getBreadcrumbsForPath(location.pathname, entityTitle, entityParent)
-            }
+            breadcrumbs={withStandaloneRoot(
+              getBreadcrumbsForPath(location.pathname, entityTitle, entityParent) ??
+                getTeamBreadcrumbs(location.pathname),
+            )}
 
             notificationsOpen={headerNotificationsOpen}
 
@@ -452,10 +401,10 @@ const AppLayoutContent = () => {
 
             showNotifications
 
-            standalone={IS_SURVEYS_APP}
+            standalone
 
-            showMobileMenu={!isDesktop && (!IS_SURVEYS_APP || IS_CLASSIC || showResearchSidebar)}
-            showBrand={IS_SURVEYS_APP && !IS_CLASSIC && !showResearchSidebar}
+            showMobileMenu={!isDesktop && (IS_CLASSIC || showResearchSidebar)}
+            showBrand={!IS_CLASSIC && !showResearchSidebar}
 
             onMobileMenuClick={toggleSidebar}
 
@@ -481,16 +430,8 @@ const AppLayoutContent = () => {
 
             ) : !hasOrganizations ? (
 
-              // The surveys service has no organizations: the first team is created by the server
-              IS_SURVEYS_APP ? (
-
-                <WorkspaceUnavailableState onRetry={() => void refreshOrganizations()} />
-
-              ) : (
-
-                <NoOrganizationState onCreateClick={openCreateOrg} />
-
-              )
+              // The first team is created by the server
+              <WorkspaceUnavailableState onRetry={() => void refreshOrganizations()} />
 
             ) : (
 
@@ -668,15 +609,15 @@ const EditSurveyRoute = () => {
 // Author's surveys section (children of the protected layout)
 const surveyRoutes: RouteObject[] = [
 
-  { path: 'surveys', element: IS_SURVEYS_APP ? (IS_CLASSIC ? <SurveysPageClassic /> : <SurveyHomePage />) : <SurveysPage /> },
+  { path: 'surveys', element: IS_CLASSIC ? <SurveysPageClassic /> : <SurveyHomePage /> },
   // The production design has no research home, studies, templates or resources: they lead to the list
-  ...(IS_SURVEYS_APP && IS_CLASSIC ? [
+  ...(IS_CLASSIC ? [
     { path: 'surveys/studies', element: <Navigate to="/surveys" replace /> },
     { path: 'surveys/projects', element: <Navigate to="/surveys" replace /> },
     { path: 'surveys/templates', element: <Navigate to="/surveys" replace /> },
     { path: 'surveys/resources/:slug', element: <Navigate to="/surveys" replace /> },
   ] : []),
-  ...(IS_SURVEYS_APP && !IS_CLASSIC ? [
+  ...(!IS_CLASSIC ? [
     { path: 'surveys/studies', element: <SurveyStudiesPage /> },
     { path: 'surveys/projects', element: <SurveyProjectsPage /> },
     { path: 'surveys/templates', element: <SurveyTemplatesPage /> },
@@ -694,78 +635,6 @@ const surveyRoutes: RouteObject[] = [
   { path: 'surveys/:id/*', element: <SurveyViewPage /> },
 
   { path: 'surveys/:id/edit', element: <EditSurveyRoute /> },
-
-];
-
-const platformRoutes: RouteObject[] = [
-
-  { path: '/auth', element: <PublicOnlyAuthPage /> },
-
-  // Public: the return from Yandex ID carries the token in the URL fragment
-  { path: '/auth/oauth', element: <OAuthCallbackPage /> },
-
-  // Public: confirm the mailbox by the link from the sign-up email
-  { path: '/verify-email/:token', element: <VerifyEmailPage /> },
-
-  // Public: new password by the link from the password reset email
-  { path: '/reset-password/:token', element: <ResetPasswordPage /> },
-
-  // Public: account pre-created by an organization owner, link from the invitation email
-  { path: '/activate/:token', element: <ActivateAccountPage /> },
-
-  // Public: join an organization by its link (the owner moderates requests)
-  { path: '/join/:token', element: <JoinOrganizationPage /> },
-
-  {
-    path: '/form/:token',
-    element: <PublicFormFlowProvider />,
-    children: [
-      { index: true, element: withSkeleton(<PublicFormLandingPage />) },
-      { path: 'fill/:formId', element: withSkeleton(<PublicFormFillPage />) },
-    ],
-  },
-
-  { path: '/public/request/:token', element: <PublicRequestLegacyRedirect /> },
-
-  ...publicSurveyRoutes,
-
-  {
-
-    path: '/',
-
-    element: <ProtectedLayout />,
-
-    children: [
-
-      { index: true, element: <Navigate to="/requests" replace /> },
-
-      { path: 'requests', element: <RequestsPage /> },
-
-      { path: 'requests/create', element: <CreateRequestPage /> },
-
-      { path: 'requests/:id', element: <RequestViewPage /> },
-
-      { path: 'forms', element: <FormsPage /> },
-
-      { path: 'forms/create', element: <CreateFormPage /> },
-
-      { path: 'forms/:id', element: <FormViewPage /> },
-
-      { path: 'forms/:id/edit', element: <EditFormPage /> },
-
-      ...surveyRoutes,
-
-      { path: 'profile', element: <ProfilePage /> },
-
-      { path: 'participants', element: <ParticipantsPage /> },
-
-      { path: 'settings/organization', element: <OrganizationSettingsPage /> },
-
-      { path: 'dev/formily-builder', element: <FormilyBuilderPage /> },
-
-    ],
-
-  },
 
 ];
 
@@ -791,8 +660,8 @@ const publicLegalRoutes: RouteObject[] = [
 ];
 
 
-// Standalone surveys service: sign-in, the surveys section, teams and respondent pages only
-const surveysRoutes: RouteObject[] = [
+// Sign-in, the surveys section, teams and respondent pages
+const routes: RouteObject[] = [
 
   { path: '/verify-email/:token', element: <VerifyEmailPage /> },
 
@@ -845,7 +714,7 @@ const surveysRoutes: RouteObject[] = [
 
       { path: 'admin', element: <AdminRoute /> },
 
-      // Anything else (including other modules' old links) leads back to the surveys start page
+      // Anything else (including old links) leads back to the surveys start page
       { path: '*', element: <Navigate to={HOME_PATH} replace /> },
 
     ],
@@ -854,7 +723,13 @@ const surveysRoutes: RouteObject[] = [
 
 ];
 
-const router = createBrowserRouter(IS_SURVEYS_APP ? surveysRoutes : platformRoutes);
+const router = createBrowserRouter(routes);
+
+// Яндекс Метрика: каждая смена адреса в приложении — просмотр страницы (первый — при загрузке)
+trackPageview(router.state.location);
+router.subscribe((state) => {
+  if (state.navigation.state === 'idle') trackPageview(state.location);
+});
 
 
 

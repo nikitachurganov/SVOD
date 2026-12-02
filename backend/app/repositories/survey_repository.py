@@ -222,6 +222,26 @@ async def response_counts(
     return {sid: int(count) for sid, count in result.all()}
 
 
+async def real_response_counts(
+    session: AsyncSession, survey_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Like ``response_counts``, without the made-up answers the author generates for a tour (``demo``)."""
+    if not survey_ids:
+        return {}
+    stmt = (
+        select(SurveyResponse.survey_id, func.count(SurveyResponse.id))
+        .where(
+            SurveyResponse.survey_id.in_(survey_ids),
+            _in_quota(),
+            # A missing meta or key reads as NULL, which is also «not demo»
+            SurveyResponse.respondent_meta["demo"].astext.is_distinct_from("true"),
+        )
+        .group_by(SurveyResponse.survey_id)
+    )
+    result = await session.execute(stmt)
+    return {sid: int(count) for sid, count in result.all()}
+
+
 async def last_response_dates(
     session: AsyncSession, survey_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, datetime]:

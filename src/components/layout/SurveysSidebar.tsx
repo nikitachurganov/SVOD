@@ -13,6 +13,7 @@ import { useTour } from '../tour/useTour';
 import { buildDisplayName } from '../../shared/utils/userName';
 import { SurveySearchDialog } from './SurveySearchDialog';
 import { SidebarNotifications } from './SidebarNotifications';
+import { SidebarLimits } from './SidebarLimits';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -108,15 +109,15 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
                 <div className="flex flex-col gap-1" role="group" aria-label="Рабочие пространства">
                   {organizations.map((org) => {
                     const selected = org.id === activeOrganization?.id;
-                    return <DropdownMenuItem key={org.id} onSelect={() => selectTeam(org.id)} className={cn('flex cursor-pointer items-center gap-2.5 rounded-xl p-2.5', selected ? 'bg-orange-50/90 dark:bg-orange-950/50' : '')}>
-                      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold', selected ? 'bg-[#fc8507] text-white' : 'bg-muted text-muted-foreground')}>{org.name.trim().charAt(0).toUpperCase()}</span>
+                    return <DropdownMenuItem key={org.id} onSelect={() => selectTeam(org.id)} className={cn('flex cursor-pointer items-center gap-2.5 rounded-xl p-2.5', selected ? 'bg-orange-50 focus:bg-orange-100/80 dark:bg-white/[.08] dark:focus:bg-white/[.12]' : 'dark:focus:bg-white/[.08]')}>
+                      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold', selected ? 'bg-[#fc8507] text-white' : 'bg-black/[.06] text-foreground/80 dark:bg-white/[.12] dark:text-white/90')}>{org.name.trim().charAt(0).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={org.name}>{org.name}</span>
-                      {selected && <Check className="h-4 w-4 shrink-0 text-[#fc8507]" aria-label="Текущая команда" />}
+                      {selected && <Check className="h-4 w-4 shrink-0 text-[#fc8507] dark:text-[#ffa040]" aria-label="Текущая команда" />}
                     </DropdownMenuItem>;
                   })}
                 </div>
                 <DropdownMenuSeparator className="my-2.5" />
-                <DropdownMenuItem className={itemClass} onSelect={onCreateOrg}><Plus className="h-4 w-4 text-muted-foreground" />Создать команду</DropdownMenuItem>
+                <DropdownMenuItem className={itemClass} onSelect={onCreateOrg}><Plus className="h-4 w-4 text-foreground/70" />Создать команду</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -145,6 +146,7 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
             <Slot><CircleArrowUp className="h-4 w-4" /></Slot>
             {!collapsed && <span className="truncate">Обновить план</span>}
           </Link>)}</div>}
+          {!collapsed && <SidebarLimits className={cn('pb-2.5', !edge && 'px-2.5')} />}
 
           <div className="flex flex-col gap-2 border-t border-border/70 pt-2.5">
             <div className={cn(!edge && 'px-2.5')}>
@@ -160,12 +162,16 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
                 </div>}
             </div>
 
-            <div className={cn('flex w-full', !edge && 'px-2.5', collapsed ? 'flex-col items-center gap-2' : 'items-center justify-between gap-1')}>
+            <div className={cn(!edge && 'px-2.5')}>
+              <SidebarNotifications open={notificationsOpen} onOpenChange={setNotificationsOpen} side={isDesktop ? 'right' : 'top'} collapsed={collapsed} className={cn(rowBase, 'w-full gap-2.5 px-2.5', rowIdle, collapsed && 'mx-auto w-10 justify-center px-0')} />
+            </div>
+
+            <div className={cn('flex w-full', !edge && 'px-2.5', collapsed && 'justify-center')}>
               <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label={menuOpen ? 'Закрыть меню профиля' : 'Открыть меню профиля'} title={`Профиль: ${name}`} className={cn(rowBase, 'min-w-0 gap-2.5 px-2.5 hover:bg-muted/60', collapsed && 'mx-auto w-10 justify-center px-0')}>
+                  <button type="button" aria-label={menuOpen ? 'Закрыть меню профиля' : 'Открыть меню профиля'} title={`Профиль: ${name}`} className={cn(rowBase, 'w-full min-w-0 gap-2.5 px-2.5 hover:bg-muted/60', collapsed && 'mx-auto w-10 justify-center px-0')}>
                     <Slot>{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover" /> : <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-bold text-white">{initial}</span>}</Slot>
-                    {!collapsed && <><span className="truncate text-xs font-medium text-foreground">{name}</span>{menuOpen ? <ChevronUp className="h-3 w-3 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />}</>}
+                    {!collapsed && <><span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground">{name}</span>{menuOpen ? <ChevronUp className="h-3 w-3 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />}</>}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side={collapsed || isDesktop ? 'right' : 'top'} align="end" sideOffset={8} className="z-[1100] w-60 rounded-2xl border border-border/80 bg-card p-1.5 text-card-foreground shadow-xl">
@@ -184,9 +190,6 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
                   <DropdownMenuItem className={cn(itemClass, 'text-muted-foreground')} onSelect={() => void signOut()}><LogOut className="h-4 w-4" />Выйти</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
-                <SidebarNotifications open={notificationsOpen} onOpenChange={setNotificationsOpen} side={isDesktop ? 'right' : 'top'} />
-              </div>
             </div>
           </div>
         </div>

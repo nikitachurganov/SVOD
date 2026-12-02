@@ -1,21 +1,6 @@
-from prometheus_client import Counter, Gauge, Histogram
+from prometheus_client import Counter
 
 
-REQUEST_API_ERRORS = Counter(
-    "svod_request_api_errors_total",
-    "Rejected or failed request workflow API operations",
-    ("method", "status"),
-)
-AI_JOB_DURATION = Histogram(
-    "svod_ai_job_duration_seconds",
-    "AI background job duration",
-    ("kind", "outcome"),
-)
-AI_JOB_RETRIES = Counter(
-    "svod_ai_job_retries_total",
-    "AI job retries",
-    ("kind",),
-)
 S3_ERRORS = Counter(
     "svod_s3_errors_total",
     "S3 operation errors",
@@ -45,10 +30,6 @@ PAYMENTS = Counter(
     "svod_payments_total",
     "Online payments by outcome: created, succeeded, canceled, refunded, mismatch, provider_error",
     ("outcome",),
-)
-OVERDUE_STAGES = Gauge(
-    "svod_overdue_stages",
-    "Current number of overdue unfinished stages",
 )
 NOTIFICATION_SKIPPED = Counter(
     "svod_notification_skipped_total",

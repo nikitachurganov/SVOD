@@ -1,16 +1,7 @@
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 import type { AssignableRole } from '../../types/organization';
 
-export const CONTACT_KIND_LABELS: Record<string, string> = {
-  phone: 'Телефон',
-  email: 'Почта',
-  telegram: 'Telegram',
-  whatsapp: 'WhatsApp',
-  other: 'Другое',
-};
-
-/** The free role that only looks: «Наблюдатель» in the surveys service, «Читатель» in the requests one */
-const READER_LABEL = IS_SURVEYS_APP ? 'Наблюдатель' : 'Читатель';
+/** The free role that only looks */
+const READER_LABEL = 'Наблюдатель';
 
 /** Roles of a team; the old tag "member" (before the tariffs) is an editor */
 export const ROLE_LABELS: Record<string, string> = {

@@ -1,4 +1,5 @@
-import { Button, Segmented } from 'antd';
+import { Segmented } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MinusOutlined, PlusOutlined } from '../../shared/ui/materialIcons';
 import type { QuoteTerm } from '../../types/billing';
 

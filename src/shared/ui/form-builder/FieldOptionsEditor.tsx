@@ -1,4 +1,5 @@
-import { Button, Switch } from 'antd';
+import { Switch } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AutoGrowInput } from './AutoGrowInput';
 
 import { PlusOutlined, CloseOutlined } from '../materialIcons';

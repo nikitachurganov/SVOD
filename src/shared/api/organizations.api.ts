@@ -2,8 +2,6 @@ import api from '../lib/api';
 import type {
   AssignableRole,
   CreateInvitationPayload,
-  ExternalContractor,
-  ExternalContractorPayload,
   InvitationResponse,
   InviteeLookupResponse,
   JoinLinkResponse,
@@ -273,63 +271,4 @@ export const registerAndApply = async (token: string, payload: JoinRegisterPaylo
   );
   localStorage.setItem('access_token', data.access_token);
   return data.request;
-};
-
-// ---------------------------------------------------------------------------
-// External contractors (people outside the organization, without an account)
-// ---------------------------------------------------------------------------
-
-export const listExternalContractors = async (orgId: string): Promise<ExternalContractor[]> => {
-  const { data } = await api.get<ExternalContractor[]>(
-    `/organizations/${orgId}/external-contractors`,
-  );
-  return data;
-};
-
-export const createExternalContractor = async (
-  orgId: string,
-  payload: ExternalContractorPayload,
-): Promise<ExternalContractor> => {
-  const { data } = await api.post<ExternalContractor>(
-    `/organizations/${orgId}/external-contractors`,
-    payload,
-  );
-  return data;
-};
-
-export const updateExternalContractor = async (
-  orgId: string,
-  contractorId: string,
-  payload: Partial<ExternalContractorPayload>,
-): Promise<ExternalContractor> => {
-  const { data } = await api.patch<ExternalContractor>(
-    `/organizations/${orgId}/external-contractors/${contractorId}`,
-    payload,
-  );
-  return data;
-};
-
-export const deleteExternalContractor = async (orgId: string, contractorId: string): Promise<void> => {
-  await api.delete(`/organizations/${orgId}/external-contractors/${contractorId}`);
-};
-
-// ---------------------------------------------------------------------------
-// Public request link
-// ---------------------------------------------------------------------------
-
-export interface PublicLinkResponse {
-  id: string;
-  organization_id: string;
-  token: string;
-  is_active: boolean;
-  created_at: string;
-}
-
-export const getOrCreatePublicLink = async (
-  orgId: string,
-): Promise<PublicLinkResponse> => {
-  const { data } = await api.post<PublicLinkResponse>(
-    `/organizations/${orgId}/public-request-link`,
-  );
-  return data;
 };

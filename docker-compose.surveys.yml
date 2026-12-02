@@ -85,6 +85,7 @@ services:
         VITE_API_URL: /api
         VITE_APP_MODE: surveys
         VITE_FORMILY_RUNTIME: ${VITE_FORMILY_RUNTIME:-true}
+        VITE_YM_ID: ${VITE_YM_ID:-}
         VITE_LEGAL_FULL_NAME: ${VITE_LEGAL_FULL_NAME:-}
         VITE_LEGAL_INN: ${VITE_LEGAL_INN:-}
         VITE_LEGAL_PHONE: ${VITE_LEGAL_PHONE:-}

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Modal, Popconfirm, Spin, Switch, Typography, message } from 'antd';
+import { Alert, Input, Spin, Switch, Typography, message } from 'antd';
+import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, ReloadOutlined } from '../../shared/ui/materialIcons';
 import {
   getJoinLink,

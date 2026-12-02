@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Avatar, Button, Upload } from 'antd';
+import { Alert, Avatar, Upload } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { DeleteOutlined, LoadingOutlined, UploadOutlined } from '../../shared/ui/materialIcons';
 import { deleteMyAvatar, uploadMyAvatar } from '../../shared/api/profiles.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Modal, Switch } from 'antd';
+import { Switch } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { DragHandle } from './DragHandle';
 import { AutoGrowInput } from './AutoGrowInput';

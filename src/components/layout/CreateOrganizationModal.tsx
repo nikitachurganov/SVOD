@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, Modal, Steps } from 'antd';
+import { Form, Input, Steps } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckOutlined } from '../../shared/ui/materialIcons';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
 import { useSubscription } from '../../shared/hooks/subscription.hooks';

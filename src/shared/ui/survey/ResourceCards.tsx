@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 const report = SURVEY_RESOURCES.find((resource) => resource.slug === 'results') ?? SURVEY_RESOURCES[1];
 const guides = SURVEY_RESOURCES.filter((resource) => resource.slug !== report.slug).slice(0, 3);
 
-export const ResourceCards = () => <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+export const ResourceCards = () => <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
   <article className="relative flex select-none flex-col justify-between rounded-2xl border border-border/70 bg-card p-5 opacity-75">
     <Badge variant="outline" className="absolute right-4 top-4 border-border/80 bg-muted/40 text-[10px] font-medium text-muted-foreground">Скоро</Badge>
     <div>

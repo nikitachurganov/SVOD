@@ -14,8 +14,10 @@ COPY src ./src
 
 ARG VITE_API_URL=/api
 ARG VITE_FORMILY_RUNTIME=true
+# Yandex Metrika counter (the same as on the landing); empty switches the analytics off (docs/ANALYTICS_METRIKA.md)
+ARG VITE_YM_ID=
+ENV VITE_YM_ID=$VITE_YM_ID
 # `surveys` builds the standalone surveys service; the default builds the whole platform
-ARG VITE_APP_MODE=platform
 # Seller details for the public offer and contacts pages (docs/ENV.md)
 ARG VITE_LEGAL_FULL_NAME=
 ARG VITE_LEGAL_INN=
@@ -29,7 +31,6 @@ ENV VITE_LEGAL_ADDRESS=$VITE_LEGAL_ADDRESS
 ENV VITE_LEGAL_EMAIL=$VITE_LEGAL_EMAIL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_FORMILY_RUNTIME=$VITE_FORMILY_RUNTIME
-ENV VITE_APP_MODE=$VITE_APP_MODE
 
 RUN npm run build
 

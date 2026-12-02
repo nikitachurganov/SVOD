@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getSubscription, getTeamBilling } from '../api/billing.api';
-import { IS_SURVEYS_APP } from '../config/appMode';
 import { useAuth } from '../hooks/auth.hooks';
 import { PAYWALL_EVENT } from '../lib/billingErrors';
 import type { SubscriptionInfo, TeamBillingSummary } from '../../types/billing';
@@ -22,10 +21,9 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
   const organizationId = useContext(OrganizationContext)?.activeOrganization?.id ?? null;
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [team, setTeam] = useState<{ id: string; summary: TeamBillingSummary } | null>(null);
-  const [isLoading, setIsLoading] = useState(IS_SURVEYS_APP);
+  const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!IS_SURVEYS_APP) return;
     const [nextSubscription, nextTeam] = await Promise.all([
       getSubscription().catch(() => null),
       loadTeam(organizationId),
@@ -36,7 +34,7 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
   }, [organizationId]);
 
   useEffect(() => {
-    if (!IS_SURVEYS_APP || !userId) return;
+    if (!userId) return;
     let cancelled = false;
     getSubscription()
       .then((next) => {
@@ -52,7 +50,7 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
   }, [userId]);
 
   useEffect(() => {
-    if (!IS_SURVEYS_APP || !userId || !organizationId) return;
+    if (!userId || !organizationId) return;
     let cancelled = false;
     void loadTeam(organizationId).then((summary) => {
       if (!cancelled) setTeam(summary ? { id: organizationId, summary } : null);

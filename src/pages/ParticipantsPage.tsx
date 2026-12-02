@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Table, Button, Tag, Modal, Alert, Card, Select, Tooltip, Dropdown, Badge, message } from 'antd';
+import { Table, Tag, Alert, Card, Select, Tooltip, Dropdown, Badge, message } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import {
   CopyOutlined,
-  DeleteOutlined,
   DownOutlined,
-  EditOutlined,
   LinkOutlined,
   MoreOutlined,
   PlusOutlined,
   SendOutlined,
-  SolutionOutlined,
   UserAddOutlined,
 } from '../shared/ui/materialIcons';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { buildDisplayName } from '../shared/utils/userName';
 import { localizeAppLink } from '../shared/lib/localizeLink';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import {
-  deleteExternalContractor,
   getMembers,
   getSeatUsage,
-  listExternalContractors,
   listJoinRequests,
   listOrgInvitations,
   removeMember,
@@ -34,14 +30,12 @@ import {
 } from '../shared/api/organizations.api';
 import type {
   AssignableRole,
-  ExternalContractor,
   InvitationResponse,
   JoinRequestResponse,
   MemberResponse,
   SeatUsage,
 } from '../types/organization';
 import { InviteMemberModal, InvitationResult } from '../components/organization/InviteMemberModal';
-import { ContractorModal } from '../components/organization/ContractorModal';
 import { MemberAiLimitInput } from '../components/organization/MemberAiLimitInput';
 import { TeamQuotaSummary } from '../components/organization/TeamQuotaSummary';
 import { ReturnedPaymentNotice } from '../components/billing/ReturnedPaymentNotice';
@@ -55,7 +49,6 @@ import type { PlansResponse } from '../types/billing';
 import { JoinLinkModal } from '../components/organization/JoinLinkModal';
 import { JoinRequestsTable } from '../components/organization/JoinRequestsTable';
 import {
-  CONTACT_KIND_LABELS,
   copyToClipboard,
   isNoFreeSeat,
   roleWithSeat,
@@ -91,11 +84,10 @@ type MemberRow = {
 /** Free seats listed one by one; with more, the rest is one line */
 const FREE_ROWS_SHOWN = 5;
 
-type ParticipantsTabKey = 'members' | 'contractors' | 'requests' | 'invitations';
+type ParticipantsTabKey = 'members' | 'requests' | 'invitations';
 
 const TAB_LABELS: Record<ParticipantsTabKey, string> = {
   members: 'В команде',
-  contractors: 'Подрядчики',
   requests: 'Заявки на вступление',
   invitations: 'Приглашения',
 };
@@ -104,8 +96,7 @@ const TAB_KEYS = Object.keys(TAB_LABELS) as ParticipantsTabKey[];
 
 type ConfirmAction =
   | { type: 'remove'; id: string; name: string }
-  | { type: 'revoke'; id: string; name: string }
-  | { type: 'delete-contractor'; id: string; name: string };
+  | { type: 'revoke'; id: string; name: string };
 
 const isExpired = (inv: InvitationResponse): boolean =>
   Boolean(inv.expires_at && new Date(inv.expires_at).getTime() < Date.now());
@@ -121,7 +112,6 @@ export const ParticipantsPage = () => {
   const [invitations, setInvitations] = useState<InvitationResponse[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequestResponse[]>([]);
   const [joinLinkOpen, setJoinLinkOpen] = useState(false);
-  const [contractors, setContractors] = useState<ExternalContractor[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -132,10 +122,6 @@ export const ParticipantsPage = () => {
   const [plans, setPlans] = useState<PlansResponse | null>(null);
   const { subscription, team: teamBilling } = useSubscription();
   const [resendResult, setResendResult] = useState<InvitationResponse | null>(null);
-  const [contractorModal, setContractorModal] = useState<{ open: boolean; contractor: ExternalContractor | null }>({
-    open: false,
-    contractor: null,
-  });
   // The tab lives in the address (?tab=requests)
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as ParticipantsTabKey | null;
@@ -148,10 +134,7 @@ export const ParticipantsPage = () => {
   // The owner and the admins manage people; only the owner makes admins and runs the join link
   const isAdmin = members.some((m) => m.user.id === user?.id && m.role_tag === 'admin');
   const canManage = isOwner || isAdmin;
-  // Outside contractors are assigned to the stages of requests: the surveys service has no such thing
-  const visibleTabs: ParticipantsTabKey[] = (
-    canManage ? ['members', 'contractors', 'requests', 'invitations'] : ['members', 'contractors']
-  ).filter((key) => !(IS_SURVEYS_APP && key === 'contractors')) as ParticipantsTabKey[];
+  const visibleTabs: ParticipantsTabKey[] = canManage ? ['members', 'requests', 'invitations'] : ['members'];
 
   const refreshSeats = useCallback(async () => {
     if (!activeOrganizationId) return;
@@ -167,12 +150,8 @@ export const ParticipantsPage = () => {
     if (!activeOrganizationId) return;
     setLoading(true); setError(null);
     try {
-      const [m, c] = await Promise.all([
-        getMembers(activeOrganizationId),
-        listExternalContractors(activeOrganizationId),
-      ]);
+      const m = await getMembers(activeOrganizationId);
       setMembers(m);
-      setContractors(c);
       // Invitations, requests and places are for those who manage people; we know that only from the list
       const manages = isOwner || m.some((x) => x.user.id === user?.id && x.role_tag === 'admin');
       if (manages) {
@@ -249,13 +228,10 @@ export const ParticipantsPage = () => {
         await removeMember(activeOrganizationId, confirmAction.id);
         setMembers((prev) => prev.filter((m) => m.user.id !== confirmAction.id));
         void refreshSeats();
-      } else if (confirmAction.type === 'revoke') {
+      } else {
         await revokeInvitation(confirmAction.id);
         setInvitations((prev) => prev.filter((i) => i.id !== confirmAction.id));
         void refreshSeats();
-      } else {
-        await deleteExternalContractor(activeOrganizationId, confirmAction.id);
-        setContractors((prev) => prev.filter((c) => c.id !== confirmAction.id));
       }
       setConfirmAction(null);
     } catch (err) {
@@ -521,85 +497,6 @@ export const ParticipantsPage = () => {
     [busyId, canManage, changeRole, freeSeatsKnown, handleResend, hasPool, isOwner, poolMax, teamBilling, user?.id],
   );
 
-  const contractorColumns = useMemo<ColumnsType<ExternalContractor>>(
-    () => [
-      {
-        title: 'Подрядчик',
-        dataIndex: 'full_name',
-        key: 'full_name',
-        sorter: (a, b) => a.full_name.localeCompare(b.full_name, 'ru'),
-        render: (name: string, record) => (
-          <div>
-            <div>{name}</div>
-            {record.organization || record.position ? (
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
-                {[record.position, record.organization].filter(Boolean).join(' · ')}
-              </div>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        title: 'Сфера деятельности',
-        dataIndex: 'specialization',
-        key: 'specialization',
-        render: (value: string | null, record) => (
-          <div>
-            <div>{value ?? <span style={{ color: 'var(--app-text-secondary)' }}>—</span>}</div>
-            {record.geography ? (
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{record.geography}</div>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        title: 'Контакт',
-        key: 'contact',
-        render: (_, record) =>
-          record.contact_value ? (
-            <div>
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
-                {CONTACT_KIND_LABELS[record.contact_kind ?? ''] ?? 'Контакт'}
-              </div>
-              <div>{record.contact_value}</div>
-            </div>
-          ) : (
-            <span style={{ color: 'var(--app-text-secondary)' }}>—</span>
-          ),
-      },
-      ...(isOwner
-        ? [
-            {
-              title: 'Действия',
-              key: 'actions',
-              width: 100,
-              render: (_: unknown, record: ExternalContractor) => (
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <Button
-                    type="text"
-                    size="small"
-                    icon={<EditOutlined />}
-                    aria-label="Редактировать подрядчика"
-                    onClick={() => setContractorModal({ open: true, contractor: record })}
-                  />
-                  <Button
-                    type="text"
-                    size="small"
-                    danger
-                    icon={<DeleteOutlined />}
-                    aria-label="Удалить подрядчика"
-                    disabled={busyId === record.id}
-                    onClick={() => setConfirmAction({ type: 'delete-contractor', id: record.id, name: record.full_name })}
-                  />
-                </div>
-              ),
-            },
-          ]
-        : []),
-    ],
-    [busyId, isOwner],
-  );
-
   const inviteColumns = useMemo<ColumnsType<InvitationResponse>>(
     () => [
       {
@@ -709,13 +606,6 @@ export const ParticipantsPage = () => {
               ]
             : []),
           { key: 'manual', icon: <UserAddOutlined />, label: 'Добавить вручную', extra: 'аккаунт + письмо' },
-          // Outside contractors are kept by the owner only (the server refuses an admin)
-          ...(isOwner && !IS_SURVEYS_APP
-            ? [
-                { type: 'divider' as const },
-                { key: 'contractor', icon: <SolutionOutlined />, label: 'Добавить подрядчика', extra: 'без входа' },
-              ]
-            : []),
         ],
         onClick: ({ key }) => {
           if (key === 'link') setJoinLinkOpen(true);
@@ -724,7 +614,6 @@ export const ParticipantsPage = () => {
             setInviteRole(freeSeatsKnown === 0 ? 'reader' : 'editor');
             setInviteOpen(true);
           }
-          else setContractorModal({ open: true, contractor: null });
         },
       }}
     >
@@ -738,9 +627,7 @@ export const ParticipantsPage = () => {
   const confirmTitle =
     confirmAction?.type === 'remove'
       ? `Исключить ${confirmAction.name}?`
-      : confirmAction?.type === 'delete-contractor'
-        ? `Удалить подрядчика ${confirmAction.name}?`
-        : 'Отозвать приглашение?';
+      : 'Отозвать приглашение?';
 
   return (
     <div className="registry-page">
@@ -839,22 +726,6 @@ export const ParticipantsPage = () => {
                 }
               />
               </>
-            ) : activeTab === 'contractors' ? (
-              <>
-                <p style={{ margin: '0 0 12px', color: 'var(--app-text-secondary)', fontSize: 13 }}>
-                  Внешние исполнители без доступа к сервису. Их можно назначать на этапы заявок —
-                  так команда видит, кто выполняет работу и как с ним связаться.
-                </p>
-                <Table<ExternalContractor>
-                  rowKey="id"
-                  columns={contractorColumns}
-                  dataSource={contractors}
-                  loading={loading}
-                  locale={{ emptyText: 'Подрядчиков пока нет' }}
-                  pagination={false}
-                  size="middle"
-                />
-              </>
             ) : activeTab === 'requests' ? (
               <JoinRequestsTable
                 requests={joinRequests}
@@ -941,21 +812,6 @@ export const ParticipantsPage = () => {
         open={joinLinkOpen}
         organizationId={activeOrganization.id}
         onClose={() => setJoinLinkOpen(false)}
-      />
-
-      <ContractorModal
-        open={contractorModal.open}
-        organizationId={activeOrganization.id}
-        contractor={contractorModal.contractor}
-        onClose={() => setContractorModal({ open: false, contractor: null })}
-        onSaved={(saved) => {
-          setContractors((prev) => {
-            const exists = prev.some((c) => c.id === saved.id);
-            const next = exists ? prev.map((c) => (c.id === saved.id ? saved : c)) : [...prev, saved];
-            return next.sort((a, b) => a.full_name.localeCompare(b.full_name, 'ru'));
-          });
-          setContractorModal({ open: false, contractor: null });
-        }}
       />
 
       <Modal

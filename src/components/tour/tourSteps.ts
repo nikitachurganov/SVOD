@@ -5,7 +5,6 @@
  * page, and moves on by itself when the person does the thing (see TourProvider), or by «Далее».
  */
 
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 
 export type TourStepId =
   | 'project'
@@ -45,7 +44,7 @@ export interface TourStepConfig {
   freeInteraction?: boolean;
 }
 
-export const TOUR_START_PATH = IS_SURVEYS_APP ? '/surveys/projects' : '/surveys';
+export const TOUR_START_PATH = '/surveys/projects';
 
 const surveyPath = (data: TourData) => `/surveys/${data.surveyId ?? ''}`;
 const onSurvey = (path: string, data: TourData) =>

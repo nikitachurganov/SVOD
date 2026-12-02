@@ -5,7 +5,6 @@ import { IS_CLASSIC, switchDesign } from '../../shared/config/design';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useThemeMode, type ThemePreference } from '../../shared/context/theme.context';
-import { IS_SURVEYS_APP } from '../../shared/config/appMode';
 
 export interface HeaderProfileMenuContentProps {
   onClose: () => void;
@@ -68,7 +67,7 @@ export const HeaderProfileMenuContent = ({
         Профиль
       </button>
 
-      {IS_SURVEYS_APP && (
+      {(
         <button
           type="button"
           className="app-profile-dropdown__item"
@@ -136,7 +135,7 @@ export const HeaderProfileMenuContent = ({
 
       <hr className="app-profile-dropdown__divider" />
 
-      {IS_SURVEYS_APP && isAdmin && (
+      {isAdmin && (
         <button type="button" className="app-profile-dropdown__item" onClick={handleOpenAdmin}>
           Админка
         </button>

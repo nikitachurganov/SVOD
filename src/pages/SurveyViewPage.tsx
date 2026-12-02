@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Button, Dropdown, Empty, Grid, Modal, Spin, Switch, Tabs, Tag } from 'antd';
+import { Alert, Dropdown, Empty, Grid, Spin, Switch, Tabs, Tag } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { MenuProps } from 'antd';
 import {
   InboxOutlined,
@@ -30,7 +32,6 @@ import { useTour } from '../components/tour/useTour';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { IS_SURVEYS_APP } from '../shared/config/appMode';
 import { AiConsentModal } from '../shared/ui/survey/AiConsentModal';
 import { hasAiConsent, rememberAiConsent } from '../shared/ui/survey/aiConsent';
 import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportModal';
@@ -329,7 +330,7 @@ const SurveyViewContent = () => {
       </div>
     );
   }
-  if (survey.organization_id !== activeOrganization?.id) return <Alert type="warning" showIcon message="Исследование находится в другом пространстве" description="Выберите нужную команду или вернитесь к проектам текущего пространства." action={<Button onClick={() => navigate(IS_SURVEYS_APP ? '/surveys/projects' : '/surveys')}>К проектам</Button>} />;
+  if (survey.organization_id !== activeOrganization?.id) return <Alert type="warning" showIcon message="Исследование находится в другом пространстве" description="Выберите нужную команду или вернитесь к проектам текущего пространства." action={<Button onClick={() => navigate('/surveys/projects')}>К проектам</Button>} />;
 
   const isArchived = survey.status === 'archived';
   const base = `/surveys/${survey.id}`;

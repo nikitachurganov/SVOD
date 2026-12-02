@@ -8,18 +8,18 @@
 - [docs/DEPLOYMENT_VPS.md](docs/DEPLOYMENT_VPS.md) — первичная установка на VPS
 - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — обзор продукта и стека
 
-## Сервис «Опросы» (отдельная сборка)
+## Сервис «Опросы»
 
-Тот же код и тот же backend собираются в самостоятельный сервис опросов: вход и регистрация прежние, после входа — раздел «Опросы» без остальных модулей платформы (заявки, формы, участники, настройки). Режим выбирается при сборке:
+Фронтенд — только сервис опросов (модуль заявок удалён):
 
 ```bash
-npm run dev:surveys     # dev-сервер на http://localhost:5174
-npm run build:surveys   # сборка в dist-surveys/
+npm run dev             # dev-сервер на http://localhost:5173
+npm run dev:surveys     # то же на порту 5174
+npm run build           # сборка в dist/
+npm run build:surveys   # то же в dist-surveys/
 ```
 
-В сервисе нет организаций: у каждого пользователя одно личное пространство (организация с флагом `is_personal`), оно создаётся на сервере при первом входе (`POST /organizations/personal`). Опросы, созданные в организациях платформы, в этом сервисе не видны.
-
-В Docker: `--build-arg VITE_APP_MODE=surveys`. Для хостинга нужен тот же SPA-fallback на `index.html`. Ссылки респондентов (`/survey/:token`) работают в обоих режимах.
+Для хостинга нужен SPA-fallback на `index.html`.
 
 ## Routing and refresh (404 fix)
 

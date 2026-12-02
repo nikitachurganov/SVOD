@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Collapse, Form, Input, InputNumber, Modal, message } from 'antd';
+import { Collapse, Form, Input, InputNumber, message } from 'antd';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { adminErrorText, grantAdminPlan } from '../../shared/api/admin.api';
 import type { AdminLimits, AdminUserDetail, LimitOverrides } from '../../types/admin';
 import { LIMIT_LABELS } from './adminLabels';

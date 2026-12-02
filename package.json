@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:surveys": "vite --mode surveys --port 5174",
+    "dev:surveys": "vite --port 5174",
     "build": "tsc -b && vite build",
-    "build:surveys": "tsc -b && vite build --mode surveys --outDir dist-surveys",
+    "build:surveys": "tsc -b && vite build --outDir dist-surveys",
     "lint": "eslint .",
     "test:logic": "node scripts/test-survey-logic.ts",
     "test:research": "node scripts/test-research-navigation.ts",

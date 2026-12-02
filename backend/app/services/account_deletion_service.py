@@ -85,16 +85,9 @@ async def _purge_files(object_keys: list[str]) -> None:
 async def _purge(session: AsyncSession, user: User, owned: list) -> None:
     """Remove the account and what belongs to it, then the stored files (after the commit)."""
     org_ids = [org.id for org in owned]
-    request_ids = await repo.list_request_ids(session, org_ids, user.id)
-    form_urls, artifact_keys = await repo.list_storage_references(session, request_ids)
-    object_keys = [
-        key for key in (storage_service.key_from_url(url) for url in form_urls) if key
-    ] + artifact_keys
     avatar_key = storage_service.key_from_url(user.avatar_url) if user.avatar_url else None
-    if avatar_key:
-        object_keys.append(avatar_key)
+    object_keys = [avatar_key] if avatar_key else []
 
-    await repo.delete_requests(session, request_ids)
     await repo.delete_organization_content(session, org_ids)
     await repo.delete_invitations_for(session, user.id, user.email)
     await repo.delete_user(session, user.id)
