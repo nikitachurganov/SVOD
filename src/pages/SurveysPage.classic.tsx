@@ -18,7 +18,6 @@ import {
   type SurveyProjectPayload,
 } from '../shared/api/surveys.api';
 import { resolveFolderColor } from '../shared/lib/folderColors';
-import { BetaBanner } from '../components/layout/BetaBanner';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useNotifications } from '../shared/context/notifications.context';
 import { CreateSurveyModal } from '../shared/ui/survey/CreateSurveyModal';
@@ -308,7 +307,6 @@ export const SurveysPageClassic = () => {
             )}
           </ul>
         )}
-        {canEdit && <BetaBanner onCreateSurvey={() => setCreateOpen(true)} />}
         <section className="home-section" aria-label="Недавние опросы">
           <h2 className="home-section__title">Недавние опросы</h2>
           {surveysLoading ? (

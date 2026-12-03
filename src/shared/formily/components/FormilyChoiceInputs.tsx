@@ -40,7 +40,7 @@ export const FormilyRadioChoice = ({ fieldMeta }: FormilyRadioChoiceProps) => {
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
       {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {fieldMeta.description}
         </div>
       ) : null}
@@ -73,7 +73,7 @@ export const FormilyCheckboxChoice = ({ fieldMeta }: FormilyCheckboxChoiceProps)
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
       {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {fieldMeta.description}
         </div>
       ) : null}

@@ -53,6 +53,14 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-dashboard-section-header p a, .app-resource-article > a { color: var(--app-primary); }
 .app-dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
 .app-dashboard-page { width: 100%; margin-inline: auto; padding: 32px; overflow-y: auto; color: var(--app-text); }
+/* One content column for every section page, as in «Исследования»: 1024px, centred, same title size */
+.app-dashboard-page:not(.app-resource-article) > * { width: 100%; max-width: 1024px; margin-inline: auto; }
+.app-dashboard-page > .app-dashboard-section-header h1 { font-size: 18px; line-height: 1.4; }
+.app-surveys-shell .registry-page__header,
+.app-surveys-shell .registry-page__content { padding-inline: max(24px, calc((100% - 1024px) / 2)); }
+.app-surveys-shell .registry-page__header { padding-top: 32px; }
+.app-surveys-shell .registry-page__tabs { margin-inline: 0; padding-inline: 0; }
+.app-surveys-shell .registry-page__title { font-size: 18px; font-weight: 700; line-height: 1.4; }
 .app-dashboard-muted { color: var(--app-text-helper); line-height: 1.6; }
 .app-research-table-wrap { border: 1px solid var(--app-border-secondary); border-radius: var(--app-radius-md); overflow: hidden; }
 .app-research-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
@@ -118,7 +126,7 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 /* Table (home) vs separate rows (studies) */
 .app-research-table-wrap--table .app-research-icon { display: none; }
 .app-research-name { flex-wrap: wrap; row-gap: 4px; }
-.app-research-author > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-research-author > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Template previews */
 /* Resources */
 @media (max-width: 1250px) {
@@ -140,6 +148,8 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   .app-home-card > .app-research-state { margin: 8px 12px 0; }
   .app-home-surface > section:not(.app-home-card) { padding-inline: 12px; }
   .app-dashboard-page { padding: 24px 16px; }
+  .app-surveys-shell .registry-page__header, .app-surveys-shell .registry-page__content { padding-inline: 16px; }
+  .app-surveys-shell .registry-page__header { padding-top: 16px; }
   .app-dashboard-section-header { align-items: flex-start; gap: 16px; }
   .app-dashboard-section-header h1, .app-dashboard-section-header h2 { font-size: 22px; }
   .app-dashboard-actions { justify-content: flex-start; flex-shrink: 1; }
@@ -152,7 +162,6 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   .app-research-table td::before { content: attr(data-label); color: var(--app-text-helper); text-align: left; font-size: 12px; flex-shrink: 0; }
   .app-research-table td:first-child { text-align: left; padding-left: 0; }
   .app-research-table td:last-child { padding-right: 0; }
-  .app-research-author > span:last-child { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
   .app-research-table td:first-child::before { display: none; }
   .app-research-table td:last-child > button { min-width: 44px; min-height: 44px; }
   .app-dashboard-sidebar .ant-btn { min-height: 44px; }

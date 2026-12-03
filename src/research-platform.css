@@ -48,9 +48,20 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .research-workspace { color: var(--app-text); }
 .research-workspace .survey-page__body { overflow-y: auto; }
 .survey-page.research-workspace .survey-ai-dock { flex-basis: 340px; width: 340px; }
-.research-editor-navigation { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+.research-editor-navigation { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
 .research-editor-navigation .ant-tabs { flex: 1; min-width: 240px; }
 .research-editor-navigation .ant-tabs-nav { margin-bottom: 0; }
+/* The tabs stand on the border of the editor header: no line of their own, or there are two */
+.research-editor-navigation .ant-tabs-nav::before { border-bottom: 0; }
+/* The name of the form in the editor header: edited in place, as wide as its text */
+.form-editor__title { min-width: 0; display: flex; flex-direction: column; }
+.form-editor__title-box { display: inline-grid; min-width: 0; max-width: 100%; }
+.form-editor__title-box::after { content: attr(data-value); grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 4px 8px; font-size: 16px; font-weight: 600; min-width: 120px; overflow: hidden; }
+.form-editor__title-input { grid-area: 1 / 1; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--app-radius-sm); outline: 0; background: transparent; color: var(--app-text); font-family: var(--app-font-display); font-size: 16px; font-weight: 600; line-height: 1.5; text-overflow: ellipsis; }
+.form-editor__title-input:hover { background: var(--app-surface-hover); }
+.form-editor__title-input:focus-visible { background: var(--app-surface-hover); box-shadow: 0 0 0 2px var(--app-focus); }
+.form-editor__title-input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--app-text-error); }
+.form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
 .research-save-status, .research-ai-pending { font-size: 12px; color: var(--app-text-secondary); }
 .research-workspace .survey-ai-dock__title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .research-workspace .survey-ai-dock__title { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }

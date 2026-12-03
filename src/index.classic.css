@@ -2549,13 +2549,128 @@ html[data-theme='dark'] .survey-heat--4 {
   gap: 10px;
 }
 
+/* The «about the platform» button at the right end of the button row */
+.app-form-fill__info {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.public-form-info__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--app-text-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.public-form-info__button:hover {
+  color: var(--app-text);
+  background: var(--app-bg-hover);
+}
+
+.public-form-info__button:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.public-form-info {
+  max-width: 320px;
+}
+
+.public-form-info__text {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--app-text-secondary);
+}
+
+.public-form-info__link {
+  font-size: 14px;
+  color: var(--app-text);
+  text-decoration: underline;
+}
+
+/* Top bar of the public form: the service logo, and the page number and title next to it */
+.app-form-fill__header {
+  flex-shrink: 0;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-form-fill__header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 720px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.app-form-fill__logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 24px;
+}
+
+html[data-theme='dark'] .app-form-fill__logo {
+  content: url('./assets/logo-dark.svg');
+}
+
+.app-form-fill__header-page {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--app-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Field titles while filling in: one size up from the base label and in the main text colour */
+.app-form-fill .app-field-label {
+  color: var(--app-text);
+  font-size: 0.875rem;
+  line-height: 1.5715;
+  letter-spacing: normal;
+}
+
 @media (max-width: 576px) {
   .app-form-fill__inner {
     padding: 16px;
   }
 
+  .app-form-fill__header-inner,
   .app-form-fill__actions-inner {
-    padding: 0 16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* On a phone the bar takes two lines: the logo, then the page number and title under it */
+  .app-form-fill__header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .app-form-fill__header-page {
+    max-width: 100%;
+    text-align: left;
   }
 
   .app-form-fill__actions-inner .ant-btn {
@@ -2602,9 +2717,16 @@ html[data-theme='dark'] .survey-heat--4 {
 
 .public-form-flow__submit-bar {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 10px;
-  width: 100%;
+  min-width: 0;
+}
+
+/* The row of the public form: the buttons take the room, the «i» button stays at the right end */
+.public-form-flow .app-form-fill__actions-inner {
+  flex-wrap: nowrap;
+  align-items: center;
 }
 
 /* «Назад» on the left, the main action on the right — also when «Назад» is absent */
@@ -2671,6 +2793,11 @@ html[data-theme='dark'] .survey-heat--4 {
 
 .app-choice-field__card--other-active {
   border-color: transparent;
+}
+
+/* In the form being filled in, the option cards sit on the page itself */
+.app-form-fill .app-choice-field__card {
+  background: var(--app-bg);
 }
 
 .app-choice-field__row {
@@ -3660,103 +3787,6 @@ html[data-theme='dark'] .recent-surveys__status--closed { color: #ffa940; }
   .recent-surveys__side { flex-wrap: wrap; gap: 10px 12px; }
   .recent-surveys__project { width: auto; max-width: 220px; }
   .recent-surveys__status { width: auto; }
-}
-
-/* ── Beta banner under the projects ───────────────────────────────────────── */
-
-.beta-banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-height: 112px;
-  margin-top: 32px;
-  padding: 20px 64px 20px 150px;
-  overflow: hidden;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 20px;
-}
-
-/* The illustration sits in the bottom-left corner and bleeds off the rounded edges */
-.beta-banner__art {
-  position: absolute;
-  bottom: -34px;
-  left: -12px;
-  line-height: 0;
-  pointer-events: none;
-}
-
-.beta-banner__art img {
-  display: block;
-  object-fit: contain;
-}
-
-.beta-banner__link {
-  margin-top: 6px;
-  padding: 0;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--app-menu-active-text);
-  cursor: pointer;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid currentcolor;
-}
-
-.beta-banner__link:hover {
-  opacity: 0.8;
-}
-
-.beta-banner__link:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
-}
-
-.beta-banner__text {
-  max-width: 640px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--app-text-secondary);
-}
-
-.beta-banner__close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  color: var(--app-text);
-  cursor: pointer;
-  background: var(--app-bg-hover);
-  border: 0;
-  border-radius: 50%;
-}
-
-.beta-banner__close:hover {
-  background: var(--app-menu-active-bg);
-}
-
-.beta-banner__close:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 575px) {
-  .beta-banner {
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 24px;
-    padding: 16px 52px 16px 84px;
-    min-height: 96px;
-  }
-  .beta-banner__art { bottom: -4px; left: -8px; }
-  .beta-banner__art img { width: 80px; height: 80px; }
 }
 
 /* ── Project page: one card per survey ────────────────────────────────────── */

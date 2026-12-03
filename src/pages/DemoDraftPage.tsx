@@ -8,6 +8,7 @@ import { createSurveyFromDemo } from '../shared/api/surveys.api';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { HOME_PATH } from '../shared/config/appMode';
+import { demoSurveyPath, rememberPendingDemoDraft } from '../shared/lib/pendingDemoDraft';
 
 const LANDING_URL = 'https://svodservice.ru';
 
@@ -17,16 +18,19 @@ const FullPageSpin = () => (
   </div>
 );
 
-/** Where the protected page takes the draft; the sign-up keeps it as the page to come back to */
-const demoSurveyPath = (token: string) => `/surveys/from-demo/${encodeURIComponent(token)}`;
-
 /**
  * /demo/:token — the button «continue in the service» on svodservice.ru leads here.
  * A guest is asked to create an account (or sign in) first; the draft waits on the server.
+ * The token is also kept in this browser: confirming the mailbox or signing in later,
+ * outside the page that was opened here, still brings the survey in (see App: ProtectedLayout).
  */
 export const DemoDraftEntryPage = () => {
   const { token = '' } = useParams();
   const { user, isAuthLoading } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthLoading && !user && token) rememberPendingDemoDraft(token);
+  }, [isAuthLoading, user, token]);
 
   if (isAuthLoading) return <FullPageSpin />;
   if (user) return <Navigate to={demoSurveyPath(token)} replace />;

@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.survey import Survey, SurveyProject
 from app.repositories import survey_repository
+from app.services import survey_demo_service
 
 WELCOME_PROJECT_NAME = "Добро пожаловать"
 WELCOME_SURVEY_NAME = "Пример опроса: знакомство с СВОД"
+# Made-up answers the sample survey starts with: few enough for the free plan to analyse them all
+WELCOME_RESPONSES_COUNT = 5
+WELCOME_RESPONSES_SPREAD_DAYS = 3
 
 
 def _id() -> str:
@@ -116,17 +121,28 @@ async def seed_welcome_project(
             name=WELCOME_PROJECT_NAME,
         ),
     )
-    await survey_repository.create(
+    survey = await survey_repository.create(
         session,
         Survey(
             organization_id=organization_id,
             project=project,
             created_by_user_id=user_id,
             name=WELCOME_SURVEY_NAME,
-            description="Образец: посмотрите, как выглядит опрос, и попробуйте его изменить.",
+            description="Образец: посмотрите, как выглядит опрос и как разбираются его ответы.",
             pages=welcome_survey_pages(),
-            status="draft",
+            # Open, with answers already in: the analysis can be tried on the first visit
+            status="open",
             public_token=secrets.token_urlsafe(24),
             anonymous=True,
         ),
     )
+    now = datetime.now(timezone.utc)
+    for response in survey_demo_service.build_responses(
+        survey,
+        WELCOME_RESPONSES_COUNT,
+        now=now,
+        spread_from=now - timedelta(days=WELCOME_RESPONSES_SPREAD_DAYS),
+    ):
+        # Marked ``demo``: the author can remove them in one go, and they do not count against the plan
+        session.add(response)
+    await session.flush()

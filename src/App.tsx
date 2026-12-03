@@ -63,6 +63,7 @@ import { TourProvider } from './components/tour/TourProvider';
 import { CreateOrganizationModal } from './components/layout/CreateOrganizationModal';
 import { WorkspaceUnavailableState } from './components/layout/WorkspaceUnavailableState';
 import { lazyPage, preloadWhenIdle } from './shared/lib/lazyPage';
+import { takePendingDemoDraftPath } from './shared/lib/pendingDemoDraft';
 import { trackPageview } from './shared/analytics/metrika';
 import { AppShellSkeleton, PublicFormSkeleton, RouteSkeleton } from './shared/ui/skeletons/PageSkeletons';
 import './research-platform.css';
@@ -510,6 +511,18 @@ const ProtectedLayout = () => {
   const { user, isAuthLoading } = useAuth();
 
   const location = useLocation();
+
+  const navigate = useNavigate();
+
+  // A survey built on the landing waits for its owner: whenever the person gets in (also after
+  // confirming the mailbox or signing in again later), it becomes a survey of the account.
+  // The note is spent by reading, so a person who cannot edit is not sent round in circles.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const path = takePendingDemoDraftPath();
+    if (path) navigate(path, { replace: true });
+  }, [userId, navigate]);
 
   if (isAuthLoading) return <AppShellSkeleton />;
 

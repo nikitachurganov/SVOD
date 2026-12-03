@@ -272,6 +272,57 @@ class BlockingTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(self.kinds(), ["ai_disabled", "ai_enabled"])
 
+    async def test_a_person_can_be_made_an_administrator_with_a_journal_entry(self):
+        await admin_service.update_user(
+            self.session, self.admin, self.target.id, AdminUserPatch(role="admin")
+        )
+
+        self.assertEqual(self.target.role, ROLE_ADMIN)
+        self.assertEqual(self.kinds(), ["admin_role_granted"])
+        self.assertEqual(self.add_event.await_args.kwargs["actor_user_id"], self.admin.id)
+
+    async def test_an_administrator_can_be_demoted_while_another_remains(self):
+        other = person(role=ROLE_ADMIN)
+        patch.object(
+            admin_service.admin_repository, "get_user", AsyncMock(return_value=other)
+        ).start()
+
+        await admin_service.update_user(
+            self.session, self.admin, other.id, AdminUserPatch(role="user")
+        )
+
+        self.assertEqual(other.role, "user")
+        self.assertEqual(self.kinds(), ["admin_role_removed"])
+
+    async def test_an_administrator_cannot_demote_themselves(self):
+        patch.object(
+            admin_service.admin_repository, "get_user", AsyncMock(return_value=self.admin)
+        ).start()
+
+        with self.assertRaises(HTTPException) as ctx:
+            await admin_service.update_user(
+                self.session, self.admin, self.admin.id, AdminUserPatch(role="user")
+            )
+
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertEqual(ctx.exception.detail["code"], "cannot_demote_self")
+        self.assertEqual(self.admin.role, ROLE_ADMIN)
+
+    async def test_the_last_administrator_cannot_be_demoted(self):
+        last = person(role=ROLE_ADMIN)
+        patch.object(
+            admin_service.admin_repository, "get_user", AsyncMock(return_value=last)
+        ).start()
+        self.other_admins.return_value = 0
+
+        with self.assertRaises(HTTPException) as ctx:
+            await admin_service.update_user(
+                self.session, self.admin, last.id, AdminUserPatch(role="user")
+            )
+
+        self.assertEqual(ctx.exception.detail["code"], "last_admin")
+        self.assertEqual(last.role, ROLE_ADMIN)
+
     async def test_nothing_is_journaled_when_nothing_changes(self):
         await admin_service.update_user(
             self.session,

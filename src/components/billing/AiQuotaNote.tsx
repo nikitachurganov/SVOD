@@ -12,10 +12,12 @@ import './billing.css';
 
 /** «Осталось 142 из 150 кредитов ИИ» under an AI button; nothing while the service has no plans.
  * In the team model it counts the team's Токены+ (or its free tokens) instead of the person's credits. */
-export const AiQuotaNote = ({ className }: { className?: string }) => {
+export const AiQuotaNote = ({ className, warningsOnly = false }: { className?: string; warningsOnly?: boolean }) => {
   const { subscription, team } = useSubscription();
   const quota = getAiQuota(subscription, team);
   if (!quota.visible) return null;
+  // The everyday «осталось N» stays out of the way; only a shortage is worth the room
+  if (warningsOnly && !quota.suspended && !quota.exhausted && !quota.low) return null;
   const extra = className ? ` ${className}` : '';
 
   if (quota.suspended || quota.exhausted) {

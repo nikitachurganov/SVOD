@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Input } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
 
 // ─── Color config for tool-panel field groups ─────────────────────────────────
@@ -143,7 +144,9 @@ export const ToolPanel = ({
         }}
       >
         <span style={{ fontWeight: 600, fontSize: 14 }}>Поля формы</span>
-        <Input.Search
+        {/* One field with the icon inside: the old search box had its input and its button framed differently */}
+        <Input
+          prefix={<SearchOutlined aria-hidden />}
           placeholder="Поиск поля"
           allowClear
           aria-label="Поиск по полям формы"

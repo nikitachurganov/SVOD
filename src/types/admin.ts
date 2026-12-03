@@ -152,6 +152,7 @@ export interface AdminUserDetail {
 export interface AdminUserPatch {
   is_active?: boolean;
   ai_enabled?: boolean;
+  role?: 'user' | 'admin';
 }
 
 export interface AdminGrantPayload {

@@ -254,5 +254,29 @@ class RemoveDemoResponsesTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(survey.ai_summary)
 
 
+class WelcomeSurveyAnswersTests(unittest.TestCase):
+    """A new account's sample survey starts with answers, so the analysis can be tried at once."""
+
+    def test_sample_survey_gets_five_valid_marked_responses_over_a_few_days(self):
+        from app.services import welcome_seed_service as seed
+
+        form = seed.welcome_survey_pages()
+        survey = survey_ns(form=form, created_at=NOW)  # created «just now»
+        responses = survey_demo_service.build_responses(
+            survey,
+            seed.WELCOME_RESPONSES_COUNT,
+            random.Random(3),
+            NOW,
+            spread_from=NOW - timedelta(days=seed.WELCOME_RESPONSES_SPREAD_DAYS),
+        )
+
+        self.assertEqual(len(responses), 5)
+        self.assertTrue(all(r.respondent_meta == {"demo": True} for r in responses))
+        for response in responses:
+            survey_answers.validate_answers(form, response.answers)
+        spread = timedelta(days=seed.WELCOME_RESPONSES_SPREAD_DAYS)
+        self.assertTrue(all(NOW - spread <= r.submitted_at <= NOW for r in responses))
+
+
 if __name__ == "__main__":
     unittest.main()

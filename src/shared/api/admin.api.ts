@@ -99,7 +99,8 @@ export const adminErrorText = (err: unknown, fallback: string): string => {
     if (typeof message === 'string') return message;
     if (code === 'plan_request_processed') return 'Эта заявка уже обработана.';
     if (code === 'cannot_block_self') return 'Нельзя заблокировать себя.';
-    if (code === 'last_admin') return 'Нельзя заблокировать последнего администратора.';
+    if (code === 'cannot_demote_self') return 'Нельзя снять права администратора с себя.';
+    if (code === 'last_admin') return 'Нельзя отключить последнего администратора.';
   }
   return fallback;
 };

@@ -56,7 +56,7 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
 
   return <>
     {variant === 'rows' ? <ul className="app-research-rows space-y-2.5" aria-label="Исследования">{surveys.map((survey) => {
-      const author = survey.author ? [survey.author.first_name, survey.author.last_name].filter(Boolean).join(' ') : 'Автор неизвестен';
+      const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
       return <li key={survey.id} title={`${survey.project_name} · ${author}`} className="app-research-row group relative flex h-11 items-center justify-between rounded-xl border border-border/70 bg-card px-5 shadow-2xs transition-colors hover:bg-muted/40 sm:h-12 sm:rounded-2xl sm:px-6 dark:border-border/50">
         <div className="min-w-0 flex-1 truncate pr-4"><Link to={`/surveys/${survey.id}`} className="text-[13px] font-medium text-foreground after:absolute after:inset-0 after:content-[''] sm:text-sm">{survey.name}</Link></div>
         <span className="app-research-status-text shrink-0 text-right text-xs font-normal text-muted-foreground transition-[margin] group-focus-within:mr-8 group-hover:mr-8 pointer-coarse:mr-8 sm:text-[13px]">{SURVEY_STATUS_LABEL[survey.status]}{survey.responses_count > 0 && ` · ${survey.responses_count} отв.`}</span>
@@ -66,8 +66,9 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
       <table className="app-research-table" aria-label="Исследования">
         <thead><tr>{['Название исследования', 'Статус', 'Проект', 'Ответы', 'Создатель'].map((label) => <th key={label} scope="col">{label}</th>)}<th scope="col"><span className="sr-only">Действия</span></th></tr></thead>
         <tbody>{surveys.map((survey) => {
-          const author = survey.author ? [survey.author.first_name, survey.author.last_name].filter(Boolean).join(' ') : 'Автор неизвестен';
-          const initials = survey.author ? `${survey.author.first_name?.[0] ?? ''}${survey.author.last_name?.[0] ?? ''}` : '?';
+          // «Фамилия Имя»; the initials follow the same order
+          const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
+          const initials = survey.author ? `${survey.author.last_name?.[0] ?? ''}${survey.author.first_name?.[0] ?? ''}` : '?';
           return <tr key={survey.id}>
             <td data-label="Название"><div className="app-research-name"><Link to={`/surveys/${survey.id}`}>{survey.name}</Link><span className="app-research-icon" aria-hidden="true" title="Опрос"><FileText className="size-3.5" /></span></div></td>
             <td data-label="Статус"><span className={`app-research-status app-research-status--${survey.status}`}>{SURVEY_STATUS_LABEL[survey.status]}</span></td>

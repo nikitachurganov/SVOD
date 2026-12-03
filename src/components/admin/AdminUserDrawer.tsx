@@ -402,6 +402,35 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
             }
           />
         </div>
+        <div className="admin-actions__row">
+          <span>Администратор</span>
+          <Tooltip title={isSelf ? 'Нельзя снять права с себя' : ''}>
+            <Popconfirm
+              title={user.role === 'admin' ? 'Снять права администратора?' : 'Назначить администратором?'}
+              description={
+                user.role === 'admin'
+                  ? 'Человек потеряет доступ к админке.'
+                  : 'Человек получит доступ к админке: пользователям, тарифам и платежам.'
+              }
+              okText={user.role === 'admin' ? 'Снять' : 'Назначить'}
+              cancelText="Отмена"
+              okButtonProps={{ danger: user.role === 'admin' }}
+              disabled={isSelf}
+              onConfirm={() =>
+                void apply(
+                  () => patchAdminUser(user.id, { role: user.role === 'admin' ? 'user' : 'admin' }),
+                  user.role === 'admin' ? 'Права администратора сняты' : 'Назначен администратором',
+                )
+              }
+            >
+              <Switch
+                checked={user.role === 'admin'}
+                disabled={isSelf || busy}
+                aria-label="Администратор"
+              />
+            </Popconfirm>
+          </Tooltip>
+        </div>
         <Space wrap>
           <Button type="primary" disabled={busy} onClick={() => setGrantOpen(true)}>
             Выдать тариф

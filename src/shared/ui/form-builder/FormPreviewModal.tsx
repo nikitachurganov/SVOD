@@ -118,7 +118,7 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
         <p style={{ margin: 0 }}>{getFileUploadPrompt(field.type)}</p>
       </Upload.Dragger>
       {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {field.description}
         </div>
       )}
@@ -685,7 +685,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
       )}
       {renderControl()}
       {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {field.description}
         </div>
       )}

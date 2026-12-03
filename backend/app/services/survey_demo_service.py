@@ -243,9 +243,18 @@ def _duration(questions: int, rng: random.Random) -> int:
 
 
 def build_responses(
-    survey: Survey, count: int, rng: random.Random | None = None, now: datetime | None = None
+    survey: Survey,
+    count: int,
+    rng: random.Random | None = None,
+    now: datetime | None = None,
+    spread_from: datetime | None = None,
 ) -> list[SurveyResponse]:
-    """The responses (not saved) for the survey's current form."""
+    """The responses (not saved) for the survey's current form.
+
+    ``spread_from`` sets the start of the period the responses are spread over; by default it is
+    the survey's creation (at most ``SPREAD_DAYS`` back). The sample survey of a new account
+    passes an earlier date, so it looks like it has been collecting answers for a while.
+    """
     rng = rng or random.Random()
     now = now or datetime.now(timezone.utc)
     pages = survey.pages if isinstance(survey.pages, list) else []
@@ -259,7 +268,7 @@ def build_responses(
         )
 
     profiles = _option_profiles(fields, rng)
-    window_start = max(survey.created_at, now - timedelta(days=SPREAD_DAYS))
+    window_start = spread_from or max(survey.created_at, now - timedelta(days=SPREAD_DAYS))
     window = max((now - window_start).total_seconds(), 60.0)
 
     responses: list[SurveyResponse] = []

@@ -246,7 +246,7 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
       ) : null}
 
       {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {field.description}
         </div>
       ) : null}

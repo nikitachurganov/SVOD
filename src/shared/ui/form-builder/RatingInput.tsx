@@ -165,7 +165,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
       )}
       {renderControl()}
       {field.description && !hideMeta ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
           {field.description}
         </div>
       ) : null}

@@ -54,6 +54,7 @@ import { SurveyLogicContext } from './SurveyLogicContext';
 import { PageLogicBar } from './PageLogicBar';
 import { moveFieldByOffset } from '../../utils/fieldMove.utils';
 import { useResearchUnsavedChanges } from '../../hooks/useResearchUnsavedChanges';
+import { IS_CLASSIC } from '../../config/design';
 
 // ─── Public props ─────────────────────────────────────────────────────────────
 
@@ -74,8 +75,48 @@ export interface FormEditorProps {
   initialMethodology?: MethodologyState;
   initialAiEntries?: ChatEntry[];
   headerContent?: ReactNode;
+  /** The new design: a mark right after the name in the header (the survey status) */
+  titleBadge?: ReactNode;
   aiHistoryStorageKey?: string;
 }
+
+// ─── HeaderTitleInput ─────────────────────────────────────────────────────────
+
+/**
+ * The new design: the name of the form is edited right in the header. The field is as wide as its text
+ * (a hidden copy of the text sets the width), so the badge can stand right after the name.
+ */
+const HeaderTitleInput = ({
+  value,
+  onChange,
+  error,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  error?: string | null;
+  placeholder: string;
+  label: string;
+}) => (
+  <div className="form-editor__title">
+    <div className="form-editor__title-box" data-value={value || placeholder}>
+      <input
+        className="form-editor__title-input"
+        value={value}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        maxLength={200}
+        onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+        }}
+      />
+    </div>
+    {error ? <div className="form-editor__title-error">{error}</div> : null}
+  </div>
+);
 
 // ─── FormTitleInput ───────────────────────────────────────────────────────────
 
@@ -503,6 +544,7 @@ export const FormEditor = ({
   initialMethodology,
   initialAiEntries = [],
   headerContent,
+  titleBadge,
   aiHistoryStorageKey,
 }: FormEditorProps) => {
   const isSurvey = mode === 'survey';
@@ -1150,6 +1192,8 @@ export const FormEditor = ({
             background: 'var(--app-surface)',
             borderBottom: '1px solid var(--app-border-secondary)',
             padding: isMobile ? '8px 12px' : '12px 24px',
+            // The tabs of the header stand on its border: one line, not two
+            ...(!IS_CLASSIC && headerContent ? { paddingBottom: 0 } : null),
             flexShrink: 0,
           }}
         >
@@ -1170,17 +1214,35 @@ export const FormEditor = ({
                 aria-label={isSurvey ? 'Вернуться к списку опросов' : 'Вернуться к списку форм'}
                 onClick={onBack}
               />
-              <h4
-                style={{
-                  margin: 0,
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {pageTitle}
-              </h4>
+              {IS_CLASSIC ? (
+                <h4
+                  style={{
+                    margin: 0,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {pageTitle}
+                </h4>
+              ) : (
+                <>
+                  <HeaderTitleInput
+                    label={pageTitle}
+                    placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
+                    value={formTitle}
+                    error={titleError}
+                    onChange={(next) => {
+                      setFormTitle(next);
+                      if (titleError && next.trim()) {
+                        setTitleError(null);
+                      }
+                    }}
+                  />
+                  {titleBadge}
+                </>
+              )}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -1288,20 +1350,24 @@ export const FormEditor = ({
                     flexShrink: 0,
                   }}
                 >
-                <div style={{ padding: isMobile ? '0 12px' : '0 20px' }}>
-                <FormTitleInput
-                  placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
-                  value={formTitle}
-                  onChange={(next) => {
-                    setFormTitle(next);
-                    if (titleError && next.trim()) {
-                      setTitleError(null);
-                    }
-                  }}
-                  error={titleError}
-                />
-                </div>
-                <div style={{ marginBottom: 16 }} />
+                {IS_CLASSIC && (
+                  <>
+                    <div style={{ padding: isMobile ? '0 12px' : '0 20px' }}>
+                      <FormTitleInput
+                        placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
+                        value={formTitle}
+                        onChange={(next) => {
+                          setFormTitle(next);
+                          if (titleError && next.trim()) {
+                            setTitleError(null);
+                          }
+                        }}
+                        error={titleError}
+                      />
+                    </div>
+                    <div style={{ marginBottom: 16 }} />
+                  </>
+                )}
 
                 {/* ── Page tabs (antd editable tabs: keyboard navigation, overflow scroll, close) ── */}
                 <Tabs

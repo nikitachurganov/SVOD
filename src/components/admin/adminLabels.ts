@@ -67,6 +67,8 @@ export const EVENT_LABELS: Record<string, string> = {
   account_unblocked: 'Аккаунт разблокирован',
   ai_disabled: 'ИИ отключён',
   ai_enabled: 'ИИ включён',
+  admin_role_granted: 'Назначен администратором',
+  admin_role_removed: 'Права администратора сняты',
   admin_revoked: 'Тариф снят администратором',
   payment_succeeded: 'Оплата получена, тариф продлён',
   payment_canceled: 'Оплата не прошла',

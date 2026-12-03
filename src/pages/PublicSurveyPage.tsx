@@ -19,11 +19,11 @@ import {
   type FormFillRendererHandle,
 } from '../shared/ui/form-fill/FormFillRenderer';
 import { FormFillWizardLayout } from '../shared/ui/form-fill/FormFillWizardLayout';
+import { PublicFormInfo } from '../shared/ui/form-fill/PublicFormInfo';
 import { useFormStore } from '../shared/hooks/useFormStore';
 import { FormTextBlock } from '../shared/formily/components/FormTextBlock';
 import { pruneAnswers, surveyPath } from '../shared/survey-logic/surveyLogic';
 import { useSurveyNavigation } from '../shared/survey-logic/useSurveyNavigation';
-import { LEGAL } from '../shared/config/legal';
 import { PublicFormSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 
 type LoadState =
@@ -327,6 +327,8 @@ export const PublicSurveyPage = ({
             ) : null
           }
           actions={hasQuestions ? actions : undefined}
+          branded={!onClose}
+          info={onClose ? undefined : <PublicFormInfo />}
         >
           <h1 className="public-form-flow__form-title">{survey?.name}</h1>
           {isFirst && survey?.description && (
@@ -350,23 +352,6 @@ export const PublicSurveyPage = ({
             <p style={{ color: 'var(--app-text-secondary)' }}>В этом опросе пока нет вопросов.</p>
           )}
         </FormFillWizardLayout>
-        {!onClose && <footer
-          style={{
-            marginTop: 20,
-            marginBottom: 20,
-            textAlign: 'center',
-            fontSize: 12,
-            color: 'var(--app-text-tertiary, #8c8c8c)',
-          }}
-        >
-          <span>Платформа {LEGAL.serviceName}. Сервис предоставляет техническую инфраструктуру и не является организатором опроса.{' '}</span>
-          <a
-            href={`mailto:${LEGAL.email}?subject=Жалоба на опрос`}
-            style={{ color: 'inherit', textDecoration: 'underline' }}
-          >
-            Пожаловаться на опрос
-          </a>
-        </footer>}
       </div>
     </div>
   );

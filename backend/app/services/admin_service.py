@@ -66,6 +66,8 @@ EVENT_ACCOUNT_BLOCKED = "account_blocked"
 EVENT_ACCOUNT_UNBLOCKED = "account_unblocked"
 EVENT_AI_DISABLED = "ai_disabled"
 EVENT_AI_ENABLED = "ai_enabled"
+EVENT_ROLE_GRANTED = "admin_role_granted"
+EVENT_ROLE_REMOVED = "admin_role_removed"
 EVENT_REVOKED = "admin_revoked"
 EVENT_TOKEN_PACK_GRANTED = "token_pack_granted"
 
@@ -352,7 +354,10 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
 async def update_user(
     session: AsyncSession, admin: User, user_id: uuid.UUID, patch: AdminUserPatch
 ) -> User:
-    """Block or unblock an account, switch AI on or off for it. Every change is journaled."""
+    """Block or unblock an account, switch AI on or off, give or take the administrator role.
+
+    Every change is journaled.
+    """
     target = await _require_user(session, user_id)
     now = _now()
     changes: list[str] = []
@@ -381,6 +386,26 @@ async def update_user(
     if patch.ai_enabled is not None and patch.ai_enabled != target.ai_enabled:
         target.ai_enabled = patch.ai_enabled
         changes.append(EVENT_AI_ENABLED if patch.ai_enabled else EVENT_AI_DISABLED)
+
+    if patch.role is not None and patch.role != target.role:
+        if patch.role != ROLE_ADMIN:
+            if target.id == admin.id:
+                raise _error(
+                    status.HTTP_409_CONFLICT,
+                    "cannot_demote_self",
+                    "Нельзя снять права администратора с себя",
+                )
+            if (
+                await admin_repository.count_other_active_admins(session, ROLE_ADMIN, target.id)
+                == 0
+            ):
+                raise _error(
+                    status.HTTP_409_CONFLICT,
+                    "last_admin",
+                    "Нельзя снять права у последнего администратора",
+                )
+        target.role = patch.role
+        changes.append(EVENT_ROLE_GRANTED if patch.role == ROLE_ADMIN else EVENT_ROLE_REMOVED)
 
     if changes:
         await session.flush()

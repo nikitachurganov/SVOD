@@ -9,7 +9,7 @@ import { FormEditor } from '../shared/ui/form-builder/FormEditor';
 import type { FormPageInstance } from '../shared/types/form-builder.types';
 import type { ChatEntry, MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { ResearchNavigation } from '../shared/ui/survey/ResearchNavigation';
+import { ResearchNavigation, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { FormEditorSkeleton } from '../shared/ui/skeletons/PageSkeletons';
@@ -141,6 +141,7 @@ export const EditSurveyPage = () => {
       initialAiEntries={initialAiEntries}
       aiHistoryStorageKey={`survey-preparation:${userId}:${organizationId}:${id}`}
       headerContent={<ResearchNavigation survey={survey} />}
+      titleBadge={<SurveyStatusTag survey={survey} />}
       onSave={handleSave}
       onBack={() => navigate(`/surveys/${id}/form`)}
     />

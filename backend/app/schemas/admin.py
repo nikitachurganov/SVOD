@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -149,6 +149,8 @@ class AdminUserDetail(BaseModel):
 class AdminUserPatch(BaseModel):
     is_active: bool | None = None
     ai_enabled: bool | None = None
+    # The platform role: "admin" opens the administrator's pages, "user" takes them away
+    role: Literal["user", "admin"] | None = None
 
 
 class AdminGrantRequest(BaseModel):

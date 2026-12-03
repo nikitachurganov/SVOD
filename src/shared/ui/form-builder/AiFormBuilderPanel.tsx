@@ -38,6 +38,7 @@ import { MethodologyReportModal } from '../survey/MethodologyReportModal';
 import { MethodologyPickerModal } from '../survey/MethodologyPickerModal';
 import { answerKindLabel } from '../survey/surveyFormat';
 import { AiModelSelect } from '../survey/AiModelSelect';
+import { IS_CLASSIC } from '../../config/design';
 
 const ProposalFields = ({ fields }: { fields: CreateFormFieldPayload[] }) => (
   <ol>{fields.map((field, index) => <li key={field.id ?? index}>
@@ -497,8 +498,9 @@ export const AiFormBuilderPanel = ({
         )}
       </div>
 
-      {isSurvey && <AiQuotaNote className="ai-quota-note" />}
-      {isSurvey && <div style={{ padding: '0 12px' }}><AiModelSelect /></div>}
+      {/* Only a shortage is shown here: the balance and the price of an action live on the tariffs page */}
+      {isSurvey && <AiQuotaNote className="ai-quota-note" warningsOnly={!IS_CLASSIC} />}
+      {isSurvey && IS_CLASSIC && <div style={{ padding: '0 12px' }}><AiModelSelect /></div>}
 
       {/* Composer: the Gemini input pill — the text and a round send button in one rounded field */}
       <div style={{ padding: '8px 12px 12px', flexShrink: 0 }}>
@@ -531,6 +533,7 @@ export const AiFormBuilderPanel = ({
           loading={isLoading}
         />
       </div>
+      {isSurvey && !IS_CLASSIC && <div className="ai-composer__tools"><AiModelSelect variant="menu" /></div>}
       </div>
 
       {isSurvey && (

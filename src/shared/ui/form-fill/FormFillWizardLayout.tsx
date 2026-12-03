@@ -1,6 +1,8 @@
 import type { ReactNode, RefObject } from 'react';
 import { Steps } from 'antd';
 
+import logoUrl from '../../../assets/logo.svg';
+
 export interface FormFillWizardLayoutProps {
   contentRef?: RefObject<HTMLDivElement | null>;
   notification?: ReactNode;
@@ -10,6 +12,10 @@ export interface FormFillWizardLayoutProps {
   showSteps?: boolean;
   children: ReactNode;
   actions?: ReactNode;
+  /** A small control at the right end of the button row (the «about the platform» button) */
+  info?: ReactNode;
+  /** A top bar with the service logo; the page number and title move into it from the body */
+  branded?: boolean;
 }
 
 export const FormFillWizardLayout = ({
@@ -21,21 +27,31 @@ export const FormFillWizardLayout = ({
   showSteps = false,
   children,
   actions,
+  info,
+  branded = false,
 }: FormFillWizardLayoutProps) => {
   const showProgress =
     pageCount > 1 && pageIndex !== undefined && pageIndex >= 0;
+  const progressText = showProgress
+    ? `Страница ${pageIndex! + 1} из ${pageCount}${pageTitle ? ` — ${pageTitle}` : ''}`
+    : null;
 
   return (
     <div className="app-form-fill">
+      {branded && (
+        <header className="app-form-fill__header">
+          <div className="app-form-fill__header-inner">
+            <img src={logoUrl} alt="СВОД" className="app-form-fill__logo" />
+            {progressText && <p className="app-form-fill__header-page">{progressText}</p>}
+          </div>
+        </header>
+      )}
       <div className="app-form-fill__body" ref={contentRef}>
         <div className="app-form-fill__inner">
           {notification}
-          {showProgress && (
+          {showProgress && !branded && (
             <div className="app-form-fill__progress">
-              <p className="app-form-fill__progress-label">
-                Страница {pageIndex! + 1} из {pageCount}
-                {pageTitle ? ` — ${pageTitle}` : ''}
-              </p>
+              <p className="app-form-fill__progress-label">{progressText}</p>
               {showSteps && (
                 <Steps
                   size="small"
@@ -51,9 +67,12 @@ export const FormFillWizardLayout = ({
           {children}
         </div>
       </div>
-      {actions ? (
+      {actions || info ? (
         <div className="app-form-fill__actions">
-          <div className="app-form-fill__actions-inner">{actions}</div>
+          <div className="app-form-fill__actions-inner">
+            {actions}
+            {info ? <div className="app-form-fill__info">{info}</div> : null}
+          </div>
         </div>
       ) : null}
     </div>
