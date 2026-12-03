@@ -23,6 +23,7 @@ from app.constants.billing_plans import (
     PERIOD_DAYS,
     PLAN_START,
     STATUS_ACTIVE,
+    TEAM_FREE_TOKENS,
     Plan,
     get_plan,
 )
@@ -58,6 +59,7 @@ from app.schemas.admin import (
     AdminUserPatch,
     AdminUserRow,
     AdminUserStats,
+    AdminUserTeam,
 )
 from app.schemas.billing import UsageMetric
 from app.services import billing_service, team_billing_service
@@ -112,28 +114,83 @@ def _entitlements(sub: Subscription | None, now: datetime) -> billing_service.En
 
 @dataclass(frozen=True)
 class _TeamTokens:
-    """The tokens of the person's own workspace in the team model: spent, quota, what the packs hold."""
+    """The tokens of all the teams a person owns, added up: spent, quota, what the packs hold."""
 
     used: int
     quota: int
     extra: int
+    # The nearest moment one of the balances is renewed
     resets_at: datetime | None
+
+
+def _team_model_on() -> bool:
+    return settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED
 
 
 async def _team_tokens(
     session: AsyncSession, owner_ids: list[uuid.UUID], now: datetime
 ) -> dict[uuid.UUID, _TeamTokens]:
     """In the team model the tokens come out of the balances of the team, never out of a personal
-    counter, so the personal counter stays at zero. Empty when the model is off and for a person
-    who owns no workspace yet: those keep the personal numbers."""
-    if not (settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED):
+    counter, so the personal counter stays at zero. The numbers of a person are the sum of the teams
+    they own (the breakdown is in ``_user_teams``). Empty when the model is off and for a person who
+    owns no team yet: those keep the personal numbers."""
+    if not _team_model_on():
         return {}
     found = await admin_repository.team_billing_by_owner(session, owner_ids)
     result: dict[uuid.UUID, _TeamTokens] = {}
-    for owner_id, (created_at, row) in found.items():
-        state = team_billing_service.state_of(row, created_at, now)
-        used, quota, resets_at = team_billing_service.spent_of(state)
-        result[owner_id] = _TeamTokens(used, quota, state.purchased_tokens, resets_at)
+    for owner_id, teams in found.items():
+        used = quota = extra = 0
+        resets: list[datetime] = []
+        for created_at, row in teams:
+            state = team_billing_service.state_of(row, created_at, now)
+            team_used, team_quota, team_resets = team_billing_service.spent_of(state)
+            used += team_used
+            quota += team_quota
+            extra += state.purchased_tokens
+            if team_resets is not None:
+                resets.append(team_resets)
+        result[owner_id] = _TeamTokens(used, quota, extra, min(resets) if resets else None)
+    return result
+
+
+async def _user_teams(
+    session: AsyncSession, user_id: uuid.UUID, now: datetime
+) -> list[AdminUserTeam]:
+    """Every team of the person with the tokens it keeps and how much of them the person spent."""
+    if not _team_model_on():
+        return []
+    teams = await admin_repository.teams_of_user(session, user_id)
+    org_ids = [team.id for team in teams]
+    since = now - timedelta(days=30)
+    spent = await admin_repository.charged_tokens_by_team(session, org_ids, since=since)
+    own = await admin_repository.charged_tokens_by_team(
+        session, org_ids, since=since, user_id=user_id
+    )
+    result: list[AdminUserTeam] = []
+    for team in teams:
+        state = team_billing_service.state_of(team.billing, team.created_at, now)
+        result.append(
+            AdminUserTeam(
+                id=team.id,
+                name=team.name,
+                role=team.role_tag,
+                is_owner=team.owner_user_id == user_id,
+                members_count=team.members_count,
+                plan_title=state.plan.title if state.plan else None,
+                plan_ends_at=state.period_end,
+                ai_mode=state.ai_mode,
+                plan_tokens=state.plan_tokens,
+                plan_quota=state.plan.quota_tokens if state.plan else 0,
+                purchased_tokens=state.purchased_tokens,
+                free_tokens=state.free_tokens,
+                free_quota=TEAM_FREE_TOKENS,
+                free_resets_at=state.free_cycle_end,
+                spent_30d=spent.get(team.id, 0),
+                user_spent_30d=own.get(team.id, 0),
+                member_cap=team.member_cap,
+                created_at=team.created_at,
+            )
+        )
     return result
 
 
@@ -323,6 +380,7 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
             first_paid_at=sub.first_paid_at if sub else None,
             seat_window_ends_at=sub.seat_window_ends_at if sub else None,
         ),
+        teams=await _user_teams(session, user_id, now),
         usage=AdminUsage(
             ai_tokens=UsageMetric(
                 used=team.used if team else ai_used,

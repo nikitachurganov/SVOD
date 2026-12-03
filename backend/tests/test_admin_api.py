@@ -19,6 +19,7 @@ from app.models.plan_request import (
 )
 from app.models.subscription import Subscription
 from app.models.team_billing import TeamBilling
+from app.repositories.admin_repository import TeamOfUser
 from app.schemas.admin import (
     AdminApproveRequest,
     AdminGrantRequest,
@@ -28,7 +29,7 @@ from app.schemas.admin import (
 )
 from app.schemas.auth import LoginRequest
 from app.schemas.billing import PlanRequestCreate
-from app.services import admin_service, auth_service, plan_request_service
+from app.services import admin_service, auth_service, plan_request_service, team_billing_service
 
 NOW = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -246,14 +247,14 @@ class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
         return result.items
 
     async def test_free_tokens_spent_by_the_team_are_shown_as_spent(self):
-        self.balances = {self.owner.id: (self.created, self.balance(free_tokens=120_000))}
+        self.balances = {self.owner.id: [(self.created, self.balance(free_tokens=120_000))]}
 
         row = (await self.rows())[0]
 
         self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (30_000, 150_000))
 
     async def test_a_team_that_never_ran_the_ai_has_spent_nothing(self):
-        self.balances = {self.owner.id: (self.created, None)}
+        self.balances = {self.owner.id: [(self.created, None)]}
 
         row = (await self.rows())[0]
 
@@ -267,7 +268,7 @@ class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
             plan_tokens=1_500_000,
             purchased_tokens=40_000,
         )
-        self.balances = {self.owner.id: (self.created, paid)}
+        self.balances = {self.owner.id: [(self.created, paid)]}
 
         row = (await self.rows())[0]
 
@@ -275,18 +276,116 @@ class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row.ai_extra_tokens, 40_000)
 
     async def test_a_person_without_a_workspace_keeps_the_personal_numbers(self):
-        self.balances = {self.owner.id: (self.created, self.balance(free_tokens=120_000))}
+        self.balances = {self.owner.id: [(self.created, self.balance(free_tokens=120_000))]}
 
         row = (await self.rows())[1]
 
         self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (0, 150_000))
         self.assertEqual(row.ai_extra_tokens, 0)
 
+    async def test_the_table_adds_up_all_the_teams_the_person_owns(self):
+        self.balances = {
+            self.owner.id: [
+                (self.created, self.balance(free_tokens=120_000)),
+                (self.created, self.balance(free_tokens=100_000, purchased_tokens=7_000)),
+            ]
+        }
+
+        row = (await self.rows())[0]
+
+        self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (80_000, 300_000))
+        self.assertEqual(row.ai_extra_tokens, 7_000)
+
     async def test_nothing_is_read_from_the_teams_when_the_model_is_off(self):
         with patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", False):
             await self.rows()
 
         admin_service.admin_repository.team_billing_by_owner.assert_not_awaited()
+
+
+class UserTeamsBreakdownTests(unittest.IsolatedAsyncioTestCase):
+    """The card of a person lists every team with its balances and the tokens spent there."""
+
+    def setUp(self):
+        self.session = session_mock()
+        self.person = person(email="member@example.com")
+        self.stranger_id = uuid.uuid4()
+        self.created = NOW - 40 * DAY
+        self.own = TeamOfUser(
+            id=uuid.uuid4(),
+            name="Моя команда",
+            created_at=self.created,
+            owner_user_id=self.person.id,
+            role_tag="owner",
+            member_cap=None,
+            members_count=1,
+            billing=TeamBilling(
+                organization_id=uuid.uuid4(),
+                plan_code=None,
+                plan_tokens=0,
+                purchased_tokens=500_000,
+                free_tokens=120_000,
+                free_cycle_start=team_billing_service.free_cycle(self.created, NOW)[0],
+            ),
+        )
+        self.foreign = TeamOfUser(
+            id=uuid.uuid4(),
+            name="Чужая команда",
+            created_at=self.created,
+            owner_user_id=self.stranger_id,
+            role_tag="editor",
+            member_cap=20_000,
+            members_count=4,
+            billing=None,
+        )
+        patch.object(
+            admin_service.admin_repository,
+            "teams_of_user",
+            AsyncMock(return_value=[self.own, self.foreign]),
+        ).start()
+        patch.object(
+            admin_service.admin_repository,
+            "charged_tokens_by_team",
+            AsyncMock(
+                side_effect=lambda _session, _ids, since, user_id=None: (
+                    {self.foreign.id: 3_000} if user_id else {self.own.id: 9_000, self.foreign.id: 5_000}
+                )
+            ),
+        ).start()
+        patch.object(admin_service.settings, "BILLING_ENABLED", True).start()
+        patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", True).start()
+        self.addCleanup(patch.stopall)
+
+    async def test_every_team_is_listed_with_its_own_balances_and_role(self):
+        own, foreign = await admin_service._user_teams(self.session, self.person.id, NOW)
+
+        self.assertEqual((own.name, own.is_owner, own.role), ("Моя команда", True, "owner"))
+        self.assertEqual(
+            (own.free_tokens, own.free_quota, own.purchased_tokens, own.ai_mode),
+            (120_000, 150_000, 500_000, "paid"),
+        )
+        self.assertEqual((foreign.is_owner, foreign.role, foreign.member_cap), (False, "editor", 20_000))
+        # A team that never ran the AI still has its whole free allowance
+        self.assertEqual((foreign.free_tokens, foreign.purchased_tokens), (150_000, 0))
+
+    async def test_the_spending_of_the_team_and_of_the_person_are_told_apart(self):
+        own, foreign = await admin_service._user_teams(self.session, self.person.id, NOW)
+
+        self.assertEqual((own.spent_30d, own.user_spent_30d), (9_000, 0))
+        self.assertEqual((foreign.spent_30d, foreign.user_spent_30d), (5_000, 3_000))
+
+    async def test_the_spending_is_counted_over_the_last_30_days(self):
+        await admin_service._user_teams(self.session, self.person.id, NOW)
+
+        since = admin_service.admin_repository.charged_tokens_by_team.await_args.kwargs["since"]
+        self.assertEqual(since, NOW - 30 * DAY)
+
+    async def test_nothing_is_listed_while_the_team_model_is_off(self):
+        with patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", False):
+            teams = await admin_service._user_teams(self.session, self.person.id, NOW)
+
+        self.assertEqual(teams, [])
+        admin_service.admin_repository.teams_of_user.assert_not_awaited()
 
 
 class BlockingTests(unittest.IsolatedAsyncioTestCase):

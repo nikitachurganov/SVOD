@@ -28,6 +28,7 @@ import type {
   AdminPayment,
   AdminPlanRequest,
   AdminUserDetail,
+  AdminUserTeam,
   UsageMetric,
 } from '../../types/admin';
 import { formatNumber, formatTokens, isUnlimited } from '../billing/billingFormat';
@@ -83,6 +84,63 @@ const UsageBar = ({
           status={metric.max > 0 && metric.used >= metric.max ? 'exception' : 'normal'}
         />
       )}
+    </div>
+  );
+};
+
+const TEAM_ROLE_LABELS: Record<string, string> = {
+  owner: 'Владелец',
+  admin: 'Администратор',
+  editor: 'Редактор',
+  reader: 'Читатель',
+};
+
+const AI_MODE_LABELS: Record<string, { label: string; color: string }> = {
+  paid: { label: 'платные токены', color: 'blue' },
+  free: { label: 'бесплатные токены', color: 'default' },
+  suspended: { label: 'ИИ приостановлен', color: 'error' },
+};
+
+/** Tokens of one team: what is left in each balance and what was spent in 30 days */
+const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
+  const mode = AI_MODE_LABELS[team.ai_mode];
+  const rows: Array<[string, string]> = [];
+  if (team.plan_title) {
+    rows.push([
+      `Тариф ${team.plan_title}`,
+      `${formatTokens(team.plan_tokens)} из ${formatTokens(team.plan_quota)}` +
+        (team.plan_ends_at ? `, до ${formatDate(team.plan_ends_at)}` : ''),
+    ]);
+  }
+  rows.push([
+    'Бесплатные',
+    `${formatTokens(team.free_tokens)} из ${formatTokens(team.free_quota)}` +
+      (team.free_resets_at ? `, обновятся ${formatDate(team.free_resets_at)}` : ''),
+  ]);
+  rows.push(['В пакетах', formatTokens(team.purchased_tokens)]);
+  rows.push([
+    'Потрачено за 30 дней',
+    `команда ${formatTokens(team.spent_30d)}, этот человек ${formatTokens(team.user_spent_30d)}`,
+  ]);
+  if (team.member_cap !== null) {
+    rows.push(['Личный лимит человека', formatTokens(team.member_cap)]);
+  }
+  return (
+    <div className="admin-team">
+      <div className="admin-team__head">
+        <strong>{team.name}</strong>
+        <Space size={4} wrap>
+          <Tag color={team.is_owner ? 'purple' : 'default'}>{TEAM_ROLE_LABELS[team.role] ?? team.role}</Tag>
+          {mode ? <Tag color={mode.color}>{mode.label}</Tag> : null}
+        </Space>
+      </div>
+      <div style={{ fontSize: 12, ...muted }}>Участников: {team.members_count}</div>
+      {rows.map(([label, value]) => (
+        <div key={label} className="admin-usage__head">
+          <span style={muted}>{label}</span>
+          <span>{value}</span>
+        </div>
+      ))}
     </div>
   );
 };
@@ -356,6 +414,18 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
           </>
         ) : null}
       </p>
+
+      {detail.teams.length > 0 ? (
+        <>
+          <h3 className="admin-section">Команды и токены</h3>
+          <p style={{ margin: '0 0 8px', fontSize: 12, ...muted }}>
+            Токены принадлежат команде, а не человеку: расход в таблице — сумма по командам, где он владелец.
+          </p>
+          {detail.teams.map((team) => (
+            <TeamTokens key={team.id} team={team} />
+          ))}
+        </>
+      ) : null}
 
       <h3 className="admin-section">Действия</h3>
       <div className="admin-actions">

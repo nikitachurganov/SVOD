@@ -141,10 +141,38 @@ export interface AdminPayment {
   is_test: boolean;
 }
 
+/** One team of the person with the tokens the team keeps (the team model) */
+export interface AdminUserTeam {
+  id: string;
+  name: string;
+  role: string;
+  is_owner: boolean;
+  members_count: number;
+  /** null: the team is on the free tokens */
+  plan_title: string | null;
+  plan_ends_at: string | null;
+  /** paid / free / suspended: which balance pays for the AI now */
+  ai_mode: string;
+  plan_tokens: number;
+  plan_quota: number;
+  purchased_tokens: number;
+  free_tokens: number;
+  free_quota: number;
+  free_resets_at: string | null;
+  /** What all the members took from the team in 30 days */
+  spent_30d: number;
+  /** The share of this person */
+  user_spent_30d: number;
+  member_cap: number | null;
+  created_at: string;
+}
+
 export interface AdminUserDetail {
   user: AdminUserRow;
   subscription: AdminSubscription;
   usage: AdminUsage;
+  /** Empty while the team model is off */
+  teams: AdminUserTeam[];
   events: AdminEvent[];
   ai_usage: AdminAiLogRow[];
   plan_requests: AdminPlanRequest[];

@@ -35,6 +35,24 @@
   font-size: 13px;
 }
 
+.admin-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  border: 1px solid var(--app-border, rgba(127, 127, 127, 0.25));
+  border-radius: 8px;
+}
+
+.admin-team__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
 .admin-overrides {
   margin-top: 8px;
   display: flex;

@@ -138,10 +138,46 @@ class AdminPayment(BaseModel):
     is_test: bool
 
 
+class AdminUserTeam(BaseModel):
+    """One team of the person with the balances the team keeps (the team model).
+
+    The tokens belong to the team, not to the person: ``spent_30d`` is what all the members took in 30
+    days, ``user_spent_30d`` is the share of this person.
+    """
+
+    id: uuid.UUID
+    name: str
+    # owner / admin / editor / reader
+    role: str
+    is_owner: bool
+    members_count: int
+    # The running paid plan of the team; None: the team is on the free tokens
+    plan_title: str | None
+    plan_ends_at: datetime | None
+    # paid / free / suspended: which balance pays for the AI now
+    ai_mode: str
+    # Токены+ left of the paid month and its quota; 0 when there is no paid month
+    plan_tokens: int
+    plan_quota: int
+    # Токены+ left in the packs, no expiry
+    purchased_tokens: int
+    # Free tokens of the monthly cycle
+    free_tokens: int
+    free_quota: int
+    free_resets_at: datetime | None
+    spent_30d: int
+    user_spent_30d: int
+    # The personal cap the owner set for this person in the team; None: no cap
+    member_cap: int | None
+    created_at: datetime
+
+
 class AdminUserDetail(BaseModel):
     user: AdminUserRow
     subscription: AdminSubscription
     usage: AdminUsage
+    # Every team of the person with its own tokens; empty while the team model is off
+    teams: list[AdminUserTeam] = []
     events: list[AdminEvent]
     ai_usage: list[AdminAiLogRow]
     plan_requests: list[AdminPlanRequest]

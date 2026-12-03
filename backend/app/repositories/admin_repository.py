@@ -5,6 +5,7 @@ SQL conditions built from ``now`` and mirror ``billing_service.effective_plan_co
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, case, false, func, or_, select, tuple_
@@ -17,7 +18,7 @@ from app.constants.billing_plans import (
     STATUS_TRIALING,
 )
 from app.models.ai_usage_log import AIUsageLog
-from app.models.organization import Organization
+from app.models.organization import Organization, OrganizationMember
 from app.models.subscription import Subscription
 from app.core.request_service import SERVICE_SURVEYS
 from app.models.survey import Survey, SurveyProject, SurveyResponse
@@ -200,11 +201,10 @@ async def usage_by_user(
 
 async def team_billing_by_owner(
     session: AsyncSession, owner_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[datetime, TeamBilling | None]]:
-    """The first workspace each person owns in the surveys service: (its creation time, its balances).
+) -> dict[uuid.UUID, list[tuple[datetime, TeamBilling | None]]]:
+    """Every team each person owns in the surveys service: (its creation time, its balances).
 
-    The balances are None for a team that never ran the AI. It is the workspace the person opens first,
-    the same pick as ``organization_service._first_workspace``.
+    The balances are None for a team that never ran the AI. The oldest team comes first.
     """
     if not owner_ids:
         return {}
@@ -214,10 +214,76 @@ async def team_billing_by_owner(
         .where(Organization.owner_user_id.in_(owner_ids), Organization.service == SERVICE_SURVEYS)
         .order_by(Organization.created_at)
     )
-    first: dict[uuid.UUID, tuple[datetime, TeamBilling | None]] = {}
+    teams: dict[uuid.UUID, list[tuple[datetime, TeamBilling | None]]] = {}
     for owner_id, created_at, row in result.all():
-        first.setdefault(owner_id, (created_at, row))
-    return first
+        teams.setdefault(owner_id, []).append((created_at, row))
+    return teams
+
+
+@dataclass(frozen=True)
+class TeamOfUser:
+    """One team of the surveys service a person belongs to, with the balances it keeps."""
+
+    id: uuid.UUID
+    name: str
+    created_at: datetime
+    owner_user_id: uuid.UUID
+    role_tag: str
+    member_cap: int | None
+    members_count: int
+    billing: TeamBilling | None
+
+
+async def teams_of_user(session: AsyncSession, user_id: uuid.UUID) -> list[TeamOfUser]:
+    """All the teams of the surveys service the person is in, the ones they own first."""
+    members = (
+        select(OrganizationMember.organization_id, func.count(OrganizationMember.id).label("n"))
+        .group_by(OrganizationMember.organization_id)
+        .subquery()
+    )
+    result = await session.execute(
+        select(Organization, OrganizationMember, members.c.n, TeamBilling)
+        .join(OrganizationMember, OrganizationMember.organization_id == Organization.id)
+        .outerjoin(members, members.c.organization_id == Organization.id)
+        .outerjoin(TeamBilling, TeamBilling.organization_id == Organization.id)
+        .where(OrganizationMember.user_id == user_id, Organization.service == SERVICE_SURVEYS)
+    )
+    teams = [
+        TeamOfUser(
+            id=org.id,
+            name=org.name,
+            created_at=org.created_at,
+            owner_user_id=org.owner_user_id,
+            role_tag=member.role_tag,
+            member_cap=member.token_plus_limit,
+            members_count=count or 0,
+            billing=billing,
+        )
+        for org, member, count, billing in result.all()
+    ]
+    teams.sort(key=lambda team: (team.owner_user_id != user_id, team.created_at))
+    return teams
+
+
+async def charged_tokens_by_team(
+    session: AsyncSession,
+    org_ids: list[uuid.UUID],
+    *,
+    since: datetime,
+    user_id: uuid.UUID | None = None,
+) -> dict[uuid.UUID, int]:
+    """Токены+ the AI took from each team since a moment: all members, or one person's share."""
+    if not org_ids:
+        return {}
+    stmt = (
+        select(AIUsageLog.organization_id, func.coalesce(func.sum(AIUsageLog.charged_tokens), 0))
+        .where(AIUsageLog.organization_id.in_(org_ids), AIUsageLog.created_at >= since)
+        .group_by(AIUsageLog.organization_id)
+    )
+    if user_id is not None:
+        stmt = stmt.where(AIUsageLog.user_id == user_id)
+    result = await session.execute(stmt)
+    return {org_id: int(total) for org_id, total in result.all()}
 
 
 async def survey_counts_by_owner(
