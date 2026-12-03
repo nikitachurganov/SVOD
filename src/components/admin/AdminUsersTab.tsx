@@ -164,7 +164,14 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         title: 'Токены ИИ',
         key: 'ai',
         width: 130,
-        render: (_, row) => `${formatTokens(row.ai_tokens_used)} / ${formatTokens(row.ai_tokens_max)}`,
+        render: (_, row) => (
+          <div>
+            {formatTokens(row.ai_tokens_used)} / {formatTokens(row.ai_tokens_max)}
+            {row.ai_extra_tokens > 0 ? (
+              <div style={{ fontSize: 12, ...muted }}>+ {formatTokens(row.ai_extra_tokens)} в пакетах</div>
+            ) : null}
+          </div>
+        ),
       },
       { title: 'Опросов', dataIndex: 'surveys_count', key: 'surveys', width: 90 },
       { title: 'Ответов', dataIndex: 'responses_count', key: 'responses', width: 90 },

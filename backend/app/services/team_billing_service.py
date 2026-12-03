@@ -293,10 +293,26 @@ async def get_state(session: AsyncSession, org_id: uuid.UUID, now: datetime | No
     row = (
         await session.execute(select(TeamBilling).where(TeamBilling.organization_id == org_id))
     ).scalar_one_or_none()
+    return state_of(row, created_at, now)
+
+
+def state_of(row: TeamBilling | None, created_at: datetime, now: datetime) -> TeamState:
+    """The state of a team that may have no row yet (a team that never used the AI). Pure."""
     if row is None:
         cycle_start, cycle_end = free_cycle(created_at, now)
         return TeamState(None, None, None, 0, 0, TEAM_FREE_TOKENS, cycle_start, cycle_end, False)
     return view(row, created_at, now)
+
+
+def spent_of(state: TeamState) -> tuple[int, int, datetime | None]:
+    """(spent, quota, resets_at) of the balance a team spends first: the paid month, else the free cycle.
+
+    The packs are not here: they have no quota, so they are shown as what is left of them.
+    """
+    if state.plan is not None:
+        quota = state.plan.quota_tokens
+        return max(quota - state.plan_tokens, 0), quota, state.period_end
+    return max(TEAM_FREE_TOKENS - state.free_tokens, 0), TEAM_FREE_TOKENS, state.free_cycle_end
 
 
 # ─── What the guards and the meter ask ───────────────────────────────────────

@@ -18,6 +18,7 @@ from app.models.plan_request import (
     PLAN_REQUEST_REJECTED,
 )
 from app.models.subscription import Subscription
+from app.models.team_billing import TeamBilling
 from app.schemas.admin import (
     AdminApproveRequest,
     AdminGrantRequest,
@@ -125,6 +126,8 @@ class UserTableTests(unittest.IsolatedAsyncioTestCase):
             AsyncMock(return_value={self.payer.id: 120}),
         ).start()
         patch.object(admin_service, "_now", return_value=NOW).start()
+        # The personal counters are the old model; the team model has its own tests below
+        patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", False).start()
         self.addCleanup(patch.stopall)
 
     async def table(self, **overrides):
@@ -176,6 +179,114 @@ class UserTableTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertNotIn("password", dumped)
         self.assertNotIn("secret-hash", dumped)
+
+
+class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
+    """In the team model the tokens are spent from the balances of the workspace, so the table must read
+    those and not the personal counter, which never moves."""
+
+    def setUp(self):
+        self.session = session_mock()
+        self.owner = person(email="owner@example.com")
+        self.stranger = person(email="stranger@example.com")
+        self.created = NOW - 5 * DAY
+        self.balances = {}
+        patch.object(
+            admin_service.admin_repository,
+            "list_users",
+            AsyncMock(return_value=([(self.owner, None), (self.stranger, None)], 2)),
+        ).start()
+        patch.object(
+            admin_service.admin_repository, "usage_by_user", AsyncMock(return_value={})
+        ).start()
+        patch.object(
+            admin_service.admin_repository, "survey_counts_by_owner", AsyncMock(return_value={})
+        ).start()
+        patch.object(
+            admin_service.admin_repository, "response_counts_by_owner", AsyncMock(return_value={})
+        ).start()
+        patch.object(
+            admin_service.admin_repository,
+            "team_billing_by_owner",
+            AsyncMock(side_effect=lambda _session, _ids: self.balances),
+        ).start()
+        patch.object(admin_service, "_now", return_value=NOW).start()
+        patch.object(admin_service.settings, "BILLING_ENABLED", True).start()
+        patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", True).start()
+        self.addCleanup(patch.stopall)
+
+    def balance(self, **fields):
+        data = dict(
+            plan_code=None,
+            period_start=None,
+            period_end=None,
+            plan_tokens=0,
+            purchased_tokens=0,
+            free_tokens=150_000,
+            free_cycle_start=self.created,
+            permanent_tools_at=None,
+        )
+        data.update(fields)
+        return TeamBilling(organization_id=uuid.uuid4(), **data)
+
+    async def rows(self):
+        result = await admin_service.list_users(
+            self.session,
+            query=None,
+            tier=None,
+            email_verified=None,
+            is_active=None,
+            role=None,
+            deletion_requested=None,
+            sort="created_at",
+            descending=True,
+            page=1,
+            page_size=25,
+        )
+        return result.items
+
+    async def test_free_tokens_spent_by_the_team_are_shown_as_spent(self):
+        self.balances = {self.owner.id: (self.created, self.balance(free_tokens=120_000))}
+
+        row = (await self.rows())[0]
+
+        self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (30_000, 150_000))
+
+    async def test_a_team_that_never_ran_the_ai_has_spent_nothing(self):
+        self.balances = {self.owner.id: (self.created, None)}
+
+        row = (await self.rows())[0]
+
+        self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (0, 150_000))
+
+    async def test_a_paid_month_shows_its_own_quota_and_the_packs_apart(self):
+        paid = self.balance(
+            plan_code="plus",
+            period_start=NOW - 5 * DAY,
+            period_end=NOW + 25 * DAY,
+            plan_tokens=1_500_000,
+            purchased_tokens=40_000,
+        )
+        self.balances = {self.owner.id: (self.created, paid)}
+
+        row = (await self.rows())[0]
+
+        self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (500_000, 2_000_000))
+        self.assertEqual(row.ai_extra_tokens, 40_000)
+
+    async def test_a_person_without_a_workspace_keeps_the_personal_numbers(self):
+        self.balances = {self.owner.id: (self.created, self.balance(free_tokens=120_000))}
+
+        row = (await self.rows())[1]
+
+        self.assertEqual((row.ai_tokens_used, row.ai_tokens_max), (0, 150_000))
+        self.assertEqual(row.ai_extra_tokens, 0)
+
+    async def test_nothing_is_read_from_the_teams_when_the_model_is_off(self):
+        with patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", False):
+            await self.rows()
+
+        admin_service.admin_repository.team_billing_by_owner.assert_not_awaited()
 
 
 class BlockingTests(unittest.IsolatedAsyncioTestCase):

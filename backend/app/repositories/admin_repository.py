@@ -19,7 +19,9 @@ from app.constants.billing_plans import (
 from app.models.ai_usage_log import AIUsageLog
 from app.models.organization import Organization
 from app.models.subscription import Subscription
+from app.core.request_service import SERVICE_SURVEYS
 from app.models.survey import Survey, SurveyProject, SurveyResponse
+from app.models.team_billing import TeamBilling
 from app.models.usage_counter import UsageCounter
 from app.models.user import User
 from app.repositories.survey_repository import WELCOME_PROJECT_NAME
@@ -194,6 +196,28 @@ async def usage_by_user(
         )
     )
     return {user_id: value for user_id, value in result.all()}
+
+
+async def team_billing_by_owner(
+    session: AsyncSession, owner_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, tuple[datetime, TeamBilling | None]]:
+    """The first workspace each person owns in the surveys service: (its creation time, its balances).
+
+    The balances are None for a team that never ran the AI. It is the workspace the person opens first,
+    the same pick as ``organization_service._first_workspace``.
+    """
+    if not owner_ids:
+        return {}
+    result = await session.execute(
+        select(Organization.owner_user_id, Organization.created_at, TeamBilling)
+        .outerjoin(TeamBilling, TeamBilling.organization_id == Organization.id)
+        .where(Organization.owner_user_id.in_(owner_ids), Organization.service == SERVICE_SURVEYS)
+        .order_by(Organization.created_at)
+    )
+    first: dict[uuid.UUID, tuple[datetime, TeamBilling | None]] = {}
+    for owner_id, created_at, row in result.all():
+        first.setdefault(owner_id, (created_at, row))
+    return first
 
 
 async def survey_counts_by_owner(

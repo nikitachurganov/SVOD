@@ -7,6 +7,7 @@ creating the row. Changes do not commit; the route owns the transaction.
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -59,7 +60,7 @@ from app.schemas.admin import (
     AdminUserStats,
 )
 from app.schemas.billing import UsageMetric
-from app.services import billing_service
+from app.services import billing_service, team_billing_service
 from app.services import subscription_lifecycle_service as lifecycle
 
 EVENT_ACCOUNT_BLOCKED = "account_blocked"
@@ -109,6 +110,33 @@ def _entitlements(sub: Subscription | None, now: datetime) -> billing_service.En
     )
 
 
+@dataclass(frozen=True)
+class _TeamTokens:
+    """The tokens of the person's own workspace in the team model: spent, quota, what the packs hold."""
+
+    used: int
+    quota: int
+    extra: int
+    resets_at: datetime | None
+
+
+async def _team_tokens(
+    session: AsyncSession, owner_ids: list[uuid.UUID], now: datetime
+) -> dict[uuid.UUID, _TeamTokens]:
+    """In the team model the tokens come out of the balances of the team, never out of a personal
+    counter, so the personal counter stays at zero. Empty when the model is off and for a person
+    who owns no workspace yet: those keep the personal numbers."""
+    if not (settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED):
+        return {}
+    found = await admin_repository.team_billing_by_owner(session, owner_ids)
+    result: dict[uuid.UUID, _TeamTokens] = {}
+    for owner_id, (created_at, row) in found.items():
+        state = team_billing_service.state_of(row, created_at, now)
+        used, quota, resets_at = team_billing_service.spent_of(state)
+        result[owner_id] = _TeamTokens(used, quota, state.purchased_tokens, resets_at)
+    return result
+
+
 def _row(
     user: User,
     ent: billing_service.Entitlements,
@@ -116,6 +144,7 @@ def _row(
     ai_used: int,
     surveys: int,
     responses: int,
+    team: _TeamTokens | None = None,
 ) -> AdminUserRow:
     paid = ent.plan.code != PLAN_START
     return AdminUserRow(
@@ -135,8 +164,9 @@ def _row(
         plan_title=ent.plan.title,
         subscription_status=ent.status,
         plan_ends_at=ent.period_end if paid else None,
-        ai_tokens_used=ai_used,
-        ai_tokens_max=ent.plan.ai_tokens_per_period,
+        ai_tokens_used=team.used if team else ai_used,
+        ai_tokens_max=team.quota if team else ent.plan.ai_tokens_per_period,
+        ai_extra_tokens=team.extra if team else 0,
         surveys_count=surveys,
         responses_count=responses,
         deletion_requested_at=user.deletion_requested_at,
@@ -184,6 +214,7 @@ async def list_users(
     )
     surveys = await admin_repository.survey_counts_by_owner(session, ids)
     responses = await admin_repository.response_counts_by_owner(session, ids)
+    team = await _team_tokens(session, ids, now)
     return AdminUserList(
         items=[
             _row(
@@ -192,6 +223,7 @@ async def list_users(
                 ai_used=used.get(user.id, 0),
                 surveys=surveys.get(user.id, 0),
                 responses=responses.get(user.id, 0),
+                team=team.get(user.id),
             )
             for user, _ in rows
         ],
@@ -268,8 +300,12 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
 
     plan = ent.plan
     ai_used = ai_counters.get(METRIC_AI_TOKENS, 0)
+    team = (await _team_tokens(session, [user_id], now)).get(user_id)
+    extra_tokens = (
+        team.extra if team else await token_grant_repository.remaining(session, user_id, now)
+    )
     return AdminUserDetail(
-        user=_row(user, ent, ai_used=ai_used, surveys=surveys, responses=responses),
+        user=_row(user, ent, ai_used=ai_used, surveys=surveys, responses=responses, team=team),
         subscription=AdminSubscription(
             plan_code=plan.code,
             plan_title=plan.title,
@@ -289,7 +325,9 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
         ),
         usage=AdminUsage(
             ai_tokens=UsageMetric(
-                used=ai_used, max=plan.ai_tokens_per_period, resets_at=ent.ai_window_end
+                used=team.used if team else ai_used,
+                max=team.quota if team else plan.ai_tokens_per_period,
+                resets_at=team.resets_at if team else ent.ai_window_end,
             ),
             responses=UsageMetric(
                 used=counters.get(METRIC_RESPONSES, 0), max=plan.responses_per_period
@@ -303,7 +341,7 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
                 max=plan.max_projects,
             ),
             locked_responses=await survey_repository.count_locked_for_owner(session, user_id),
-            ai_extra_tokens=await token_grant_repository.remaining(session, user_id, now),
+            ai_extra_tokens=extra_tokens,
             ai_cost_usd_30d=float(cost),
         ),
         events=[

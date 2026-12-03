@@ -29,6 +29,8 @@ class AdminUserRow(BaseModel):
     plan_ends_at: datetime | None
     ai_tokens_used: int
     ai_tokens_max: int
+    # Токены+ left in the packs (the team model); the quota above does not include them
+    ai_extra_tokens: int = 0
     surveys_count: int
     responses_count: int
     deletion_requested_at: datetime | None

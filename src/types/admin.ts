@@ -26,6 +26,8 @@ export interface AdminUserRow {
   plan_ends_at: string | null;
   ai_tokens_used: number;
   ai_tokens_max: number;
+  /** Токены+ left in the packs (the team model), on top of the quota */
+  ai_extra_tokens: number;
   surveys_count: number;
   responses_count: number;
   deletion_requested_at: string | null;
