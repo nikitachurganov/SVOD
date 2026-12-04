@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
@@ -7,6 +7,7 @@ import { ReloadOutlined } from '../../shared/ui/materialIcons';
 import { adminErrorText, listAdminUsers } from '../../shared/api/admin.api';
 import type {
   AdminSortField,
+  AdminTeamBalance,
   AdminTier,
   AdminUserRow,
   AdminUsersQuery,
@@ -35,6 +36,48 @@ const ACTIVE_OPTIONS = [
 ];
 
 const muted = { color: 'var(--app-text-secondary)' } as const;
+
+const TEAM_ROLE_LABELS: Record<string, string> = {
+  owner: 'владелец',
+  admin: 'админ',
+  editor: 'редактор',
+  reader: 'читатель',
+};
+
+/** The teams shown in a cell; every column uses the same order, so the lines of one team stay level */
+const MAX_TEAM_LINES = 4;
+
+const plusText = (team: AdminTeamBalance): ReactNode => {
+  const parts: string[] = [];
+  if (team.plan_title) {
+    parts.push(`${team.plan_title}: ${formatTokens(team.plan_tokens)} / ${formatTokens(team.plan_quota)}`);
+  }
+  if (team.purchased_tokens > 0) {
+    parts.push(`${team.plan_title ? '+ ' : 'пакеты '}${formatTokens(team.purchased_tokens)}`);
+  }
+  return parts.length > 0 ? parts.join(' ') : <span style={muted}>—</span>;
+};
+
+const TeamLines = ({
+  row,
+  cell,
+  more = false,
+}: {
+  row: AdminUserRow;
+  cell: (team: AdminTeamBalance) => ReactNode;
+  more?: boolean;
+}) => (
+  <div>
+    {row.teams.slice(0, MAX_TEAM_LINES).map((team) => (
+      <div key={team.id} style={{ lineHeight: '22px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {cell(team)}
+      </div>
+    ))}
+    {more && row.teams.length > MAX_TEAM_LINES ? (
+      <div style={{ fontSize: 12, ...muted }}>и ещё {row.teams.length - MAX_TEAM_LINES}</div>
+    ) : null}
+  </div>
+);
 
 interface Props {
   onOpenUser: (userId: string) => void;
@@ -161,17 +204,55 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         ),
       },
       {
-        title: 'Токены ИИ',
-        key: 'ai',
-        width: 130,
-        render: (_, row) => (
-          <div>
-            {formatTokens(row.ai_tokens_used)} / {formatTokens(row.ai_tokens_max)}
-            {row.ai_extra_tokens > 0 ? (
-              <div style={{ fontSize: 12, ...muted }}>+ {formatTokens(row.ai_extra_tokens)} в пакетах</div>
-            ) : null}
-          </div>
-        ),
+        title: 'Команда',
+        key: 'teams',
+        width: 220,
+        render: (_, row) =>
+          row.teams.length === 0 ? (
+            <span style={muted}>—</span>
+          ) : (
+            <TeamLines
+              row={row}
+              more
+              cell={(team) => (
+                <>
+                  {team.name}
+                  {team.is_owner ? null : <span style={muted}> · {TEAM_ROLE_LABELS[team.role] ?? team.role}</span>}
+                </>
+              )}
+            />
+          ),
+      },
+      {
+        title: 'Токены (потрачено)',
+        key: 'tokens',
+        width: 170,
+        render: (_, row) =>
+          row.teams.length === 0 ? (
+            <>
+              {formatTokens(row.ai_tokens_used)} / {formatTokens(row.ai_tokens_max)}
+            </>
+          ) : (
+            <TeamLines
+              row={row}
+              cell={(team) => (
+                <>
+                  {formatTokens(team.free_quota - team.free_tokens)} / {formatTokens(team.free_quota)}
+                </>
+              )}
+            />
+          ),
+      },
+      {
+        title: 'Токены+ (остаток)',
+        key: 'tokens_plus',
+        width: 220,
+        render: (_, row) =>
+          row.teams.length === 0 ? (
+            <span style={muted}>—</span>
+          ) : (
+            <TeamLines row={row} cell={(team) => plusText(team)} />
+          ),
       },
       { title: 'Опросов', dataIndex: 'surveys_count', key: 'surveys', width: 90 },
       { title: 'Ответов', dataIndex: 'responses_count', key: 'responses', width: 90 },

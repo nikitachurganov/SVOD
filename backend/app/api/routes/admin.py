@@ -17,12 +17,15 @@ from app.schemas.admin import (
     AdminPlanRequestList,
     AdminRejectRequest,
     AdminTokenPackRequest,
+    AdminResponsesPage,
     AdminStats,
+    AdminSurveyItem,
     AdminUserDetail,
     AdminUserList,
     AdminUserPatch,
 )
-from app.services import admin_service, plan_request_service
+from app.schemas.survey import SurveyResponseDetail
+from app.services import admin_service, admin_survey_service, plan_request_service
 
 router = APIRouter(dependencies=[Depends(get_admin_user)])
 
@@ -59,6 +62,32 @@ async def list_users(
 @router.get("/users/{user_id}", response_model=AdminUserDetail)
 async def get_user(user_id: uuid.UUID, session: DbSession) -> AdminUserDetail:
     return await admin_service.get_user_detail(session, user_id)
+
+
+@router.get("/users/{user_id}/surveys", response_model=list[AdminSurveyItem])
+async def list_user_surveys(user_id: uuid.UUID, session: DbSession) -> list[AdminSurveyItem]:
+    """The surveys a person made, with how many responses each has."""
+    return await admin_survey_service.list_user_surveys(session, user_id)
+
+
+@router.get("/surveys/{survey_id}/responses", response_model=AdminResponsesPage)
+async def list_survey_responses(
+    survey_id: uuid.UUID,
+    session: DbSession,
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    flagged: bool | None = None,
+) -> AdminResponsesPage:
+    return await admin_survey_service.list_responses(
+        session, survey_id, limit=limit, offset=offset, flagged=flagged
+    )
+
+
+@router.get("/surveys/{survey_id}/responses/{response_id}", response_model=SurveyResponseDetail)
+async def get_survey_response(
+    survey_id: uuid.UUID, response_id: uuid.UUID, session: DbSession
+) -> SurveyResponseDetail:
+    return await admin_survey_service.get_response(session, survey_id, response_id)
 
 
 @router.patch("/users/{user_id}", response_model=AdminUserDetail)

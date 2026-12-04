@@ -5,6 +5,35 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.billing import PlanLimits, UsageMetric
+from app.schemas.survey import SurveyResponseItem
+
+
+class AdminTeamBalance(BaseModel):
+    """One team of the person with the balances the team keeps (the team model).
+
+    The tokens belong to the team, not to the person. The free tokens (``free_*``) are the ordinary
+    ones, renewed every month; Токены+ are the paid month (``plan_*``) and the packs.
+    """
+
+    id: uuid.UUID
+    name: str
+    # owner / admin / editor / reader: the role of this person in the team
+    role: str
+    is_owner: bool
+    # paid / free / suspended: which balance pays for the AI now
+    ai_mode: str
+    # The running paid plan of the team; None: the team is on the free tokens
+    plan_title: str | None
+    plan_ends_at: datetime | None
+    # Токены+ left of the paid month and its quota; 0 when there is no paid month
+    plan_tokens: int
+    plan_quota: int
+    # Токены+ left in the packs, no expiry
+    purchased_tokens: int
+    # Free tokens of the monthly cycle: what is left and the allowance
+    free_tokens: int
+    free_quota: int
+    free_resets_at: datetime | None
 
 
 class AdminUserRow(BaseModel):
@@ -31,6 +60,8 @@ class AdminUserRow(BaseModel):
     ai_tokens_max: int
     # Токены+ left in the packs (the team model); the quota above does not include them
     ai_extra_tokens: int = 0
+    # Every team of the person with its own tokens; empty while the team model is off
+    teams: list[AdminTeamBalance] = []
     surveys_count: int
     responses_count: int
     deletion_requested_at: datetime | None
@@ -138,38 +169,61 @@ class AdminPayment(BaseModel):
     is_test: bool
 
 
-class AdminUserTeam(BaseModel):
-    """One team of the person with the balances the team keeps (the team model).
+class AdminUserTeam(AdminTeamBalance):
+    """A team in the card of the person: the balances and what was spent.
 
-    The tokens belong to the team, not to the person: ``spent_30d`` is what all the members took in 30
-    days, ``user_spent_30d`` is the share of this person.
+    ``spent_30d`` is what all the members took from the team in 30 days, ``user_spent_30d`` is the
+    share of this person.
     """
 
-    id: uuid.UUID
-    name: str
-    # owner / admin / editor / reader
-    role: str
-    is_owner: bool
     members_count: int
-    # The running paid plan of the team; None: the team is on the free tokens
-    plan_title: str | None
-    plan_ends_at: datetime | None
-    # paid / free / suspended: which balance pays for the AI now
-    ai_mode: str
-    # Токены+ left of the paid month and its quota; 0 when there is no paid month
-    plan_tokens: int
-    plan_quota: int
-    # Токены+ left in the packs, no expiry
-    purchased_tokens: int
-    # Free tokens of the monthly cycle
-    free_tokens: int
-    free_quota: int
-    free_resets_at: datetime | None
     spent_30d: int
     user_spent_30d: int
     # The personal cap the owner set for this person in the team; None: no cap
     member_cap: int | None
     created_at: datetime
+
+
+class AdminSurveyItem(BaseModel):
+    """A survey of the person, for the administrator's list."""
+
+    id: uuid.UUID
+    name: str
+    status: str
+    team_id: uuid.UUID
+    team_name: str
+    project_name: str
+    anonymous: bool
+    questions_count: int
+    # All the responses that came in, with those kept back by the owner's quota and the made-up ones
+    responses_count: int
+    locked_count: int
+    demo_count: int
+    # Responses that carry the key of a browser, and how many different browsers sent them
+    identified_count: int
+    respondents_count: int
+    last_response_at: datetime | None
+    created_at: datetime
+
+
+class AdminResponseItem(SurveyResponseItem):
+    """A response in the administrator's list, with who sent it as far as it is known."""
+
+    # Short code of the browser (Р-4F2A91); None: the response has no key
+    respondent_code: str | None = None
+    # Responses of this browser in this survey, this one included
+    repeats_in_survey: int = 0
+    # Other surveys this browser has answered
+    other_surveys: int = 0
+
+
+class AdminResponsesPage(BaseModel):
+    total: int
+    flagged: int
+    # In the whole survey: responses with a key and different browsers among them
+    identified: int
+    respondents: int
+    items: list[AdminResponseItem]
 
 
 class AdminUserDetail(BaseModel):

@@ -2715,6 +2715,19 @@ html[data-theme='dark'] .app-form-fill__logo {
   height: auto;
 }
 
+/* The short note under the last page of a public form: the browser identifier of the respondent */
+.public-form-flow__privacy-note {
+  margin: 24px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-text-secondary);
+}
+
+.public-form-flow__privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .public-form-flow__submit-bar {
   display: flex;
   flex: 1 1 auto;

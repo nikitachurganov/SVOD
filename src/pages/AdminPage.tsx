@@ -48,7 +48,7 @@ export const AdminPage = () => {
   const changed = useCallback(() => setRefreshKey((key) => key + 1), []);
 
   return (
-    <div className="registry-page">
+    <div className="registry-page registry-page--wide">
       <div className="registry-page__header">
         <div className="registry-page__title-row">
           <h1 className="registry-page__title">Администрирование</h1>

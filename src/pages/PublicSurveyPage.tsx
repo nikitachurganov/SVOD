@@ -351,6 +351,17 @@ export const PublicSurveyPage = ({
           ) : (
             <p style={{ color: 'var(--app-text-secondary)' }}>В этом опросе пока нет вопросов.</p>
           )}
+          {hasQuestions && isLast && !onClose && (
+            <p className="public-form-flow__privacy-note">
+              Отправляя ответы, вы соглашаетесь, что мы сохраним в вашем браузере анонимный
+              идентификатор (cookie). Он нужен, чтобы отличать повторные ответы с одного устройства от
+              ответов разных людей. Имя, почту и IP-адрес мы не сохраняем. Подробнее — в{' '}
+              <a href="/legal#privacy" target="_blank" rel="noreferrer">
+                политике конфиденциальности
+              </a>
+              .
+            </p>
+          )}
         </FormFillWizardLayout>
       </div>
     </div>

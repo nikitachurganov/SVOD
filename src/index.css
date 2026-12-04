@@ -2904,6 +2904,19 @@ html[data-theme='dark'] .app-form-fill__logo {
   gap: 10px;
   min-width: 0;
 }
+/* The short note under the last page of a public form: the browser identifier of the respondent */
+.public-form-flow__privacy-note {
+  margin: 24px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-text-secondary);
+}
+
+.public-form-flow__privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 
 /* The row of the public form: the buttons take the room, the «i» button stays at the right end */
 .public-form-flow .app-form-fill__actions-inner {

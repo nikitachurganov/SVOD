@@ -110,6 +110,9 @@ class SurveyResponse(Base):
         Boolean, nullable=False, default=False, server_default=false()
     )
     respondent_meta: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    # A keyed hash of the cookie of the browser that sent it (app.services.respondent_key); None for
+    # responses from before the key existed and for browsers that refuse tracking
+    respondent_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now

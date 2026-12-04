@@ -199,27 +199,6 @@ async def usage_by_user(
     return {user_id: value for user_id, value in result.all()}
 
 
-async def team_billing_by_owner(
-    session: AsyncSession, owner_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[tuple[datetime, TeamBilling | None]]]:
-    """Every team each person owns in the surveys service: (its creation time, its balances).
-
-    The balances are None for a team that never ran the AI. The oldest team comes first.
-    """
-    if not owner_ids:
-        return {}
-    result = await session.execute(
-        select(Organization.owner_user_id, Organization.created_at, TeamBilling)
-        .outerjoin(TeamBilling, TeamBilling.organization_id == Organization.id)
-        .where(Organization.owner_user_id.in_(owner_ids), Organization.service == SERVICE_SURVEYS)
-        .order_by(Organization.created_at)
-    )
-    teams: dict[uuid.UUID, list[tuple[datetime, TeamBilling | None]]] = {}
-    for owner_id, created_at, row in result.all():
-        teams.setdefault(owner_id, []).append((created_at, row))
-    return teams
-
-
 @dataclass(frozen=True)
 class TeamOfUser:
     """One team of the surveys service a person belongs to, with the balances it keeps."""
@@ -234,8 +213,15 @@ class TeamOfUser:
     billing: TeamBilling | None
 
 
-async def teams_of_user(session: AsyncSession, user_id: uuid.UUID) -> list[TeamOfUser]:
-    """All the teams of the surveys service the person is in, the ones they own first."""
+async def teams_of_users(
+    session: AsyncSession, user_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[TeamOfUser]]:
+    """The teams of the surveys service each person is in, the ones they own first, then by age.
+
+    The balances (``billing``) are None for a team that never ran the AI.
+    """
+    if not user_ids:
+        return {}
     members = (
         select(OrganizationMember.organization_id, func.count(OrganizationMember.id).label("n"))
         .group_by(OrganizationMember.organization_id)
@@ -246,22 +232,24 @@ async def teams_of_user(session: AsyncSession, user_id: uuid.UUID) -> list[TeamO
         .join(OrganizationMember, OrganizationMember.organization_id == Organization.id)
         .outerjoin(members, members.c.organization_id == Organization.id)
         .outerjoin(TeamBilling, TeamBilling.organization_id == Organization.id)
-        .where(OrganizationMember.user_id == user_id, Organization.service == SERVICE_SURVEYS)
+        .where(OrganizationMember.user_id.in_(user_ids), Organization.service == SERVICE_SURVEYS)
     )
-    teams = [
-        TeamOfUser(
-            id=org.id,
-            name=org.name,
-            created_at=org.created_at,
-            owner_user_id=org.owner_user_id,
-            role_tag=member.role_tag,
-            member_cap=member.token_plus_limit,
-            members_count=count or 0,
-            billing=billing,
+    teams: dict[uuid.UUID, list[TeamOfUser]] = {}
+    for org, member, count, billing in result.all():
+        teams.setdefault(member.user_id, []).append(
+            TeamOfUser(
+                id=org.id,
+                name=org.name,
+                created_at=org.created_at,
+                owner_user_id=org.owner_user_id,
+                role_tag=member.role_tag,
+                member_cap=member.token_plus_limit,
+                members_count=count or 0,
+                billing=billing,
+            )
         )
-        for org, member, count, billing in result.all()
-    ]
-    teams.sort(key=lambda team: (team.owner_user_id != user_id, team.created_at))
+    for user_id, items in teams.items():
+        items.sort(key=lambda team: (team.owner_user_id != user_id, team.created_at))
     return teams
 
 
@@ -284,6 +272,103 @@ async def charged_tokens_by_team(
         stmt = stmt.where(AIUsageLog.user_id == user_id)
     result = await session.execute(stmt)
     return {org_id: int(total) for org_id, total in result.all()}
+
+
+@dataclass(frozen=True)
+class SurveyOfAuthor:
+    """A survey with what came in: all the responses, the ones kept back by a quota, the made-up ones."""
+
+    survey: Survey
+    responses: int
+    locked: int
+    demo: int
+    # Responses that carry the key of a browser, and how many different browsers they came from
+    identified: int
+    respondents: int
+    last_response_at: datetime | None
+
+
+async def surveys_of_author(
+    session: AsyncSession, user_id: uuid.UUID, *, limit: int
+) -> list[SurveyOfAuthor]:
+    """The surveys a person made, the newest first; the sample survey every workspace starts with is left out."""
+    response_id = SurveyResponse.id
+    counts = (
+        select(
+            SurveyResponse.survey_id.label("survey_id"),
+            func.count(response_id).label("total"),
+            func.count(response_id).filter(SurveyResponse.locked.is_(True)).label("locked"),
+            func.count(response_id)
+            .filter(SurveyResponse.respondent_meta["demo"].astext == "true")
+            .label("demo"),
+            func.count(response_id).filter(SurveyResponse.respondent_key.is_not(None)).label("identified"),
+            func.count(func.distinct(SurveyResponse.respondent_key)).label("respondents"),
+            func.max(SurveyResponse.submitted_at).label("last"),
+        )
+        .group_by(SurveyResponse.survey_id)
+        .subquery()
+    )
+    result = await session.execute(
+        select(
+            Survey,
+            counts.c.total,
+            counts.c.locked,
+            counts.c.demo,
+            counts.c.identified,
+            counts.c.respondents,
+            counts.c.last,
+        )
+        .outerjoin(counts, counts.c.survey_id == Survey.id)
+        .outerjoin(SurveyProject, SurveyProject.id == Survey.project_id)
+        .where(Survey.created_by_user_id == user_id, _not_the_sample())
+        .order_by(Survey.created_at.desc())
+        .limit(limit)
+    )
+    return [
+        SurveyOfAuthor(
+            survey,
+            int(total or 0),
+            int(locked or 0),
+            int(demo or 0),
+            int(identified or 0),
+            int(respondents or 0),
+            last,
+        )
+        for survey, total, locked, demo, identified, respondents, last in result.all()
+    ]
+
+
+async def respondent_summary(session: AsyncSession, survey_id: uuid.UUID) -> tuple[int, int]:
+    """(responses that carry a key, different browsers among them) for one survey."""
+    result = await session.execute(
+        select(
+            func.count(SurveyResponse.id).filter(SurveyResponse.respondent_key.is_not(None)),
+            func.count(func.distinct(SurveyResponse.respondent_key)),
+        ).where(SurveyResponse.survey_id == survey_id)
+    )
+    identified, respondents = result.one()
+    return int(identified or 0), int(respondents or 0)
+
+
+async def respondent_activity(
+    session: AsyncSession, survey_id: uuid.UUID, keys: list[str]
+) -> dict[str, tuple[int, int]]:
+    """For each key: (its responses in this survey, other surveys it has answered)."""
+    if not keys:
+        return {}
+    here = await session.execute(
+        select(SurveyResponse.respondent_key, func.count(SurveyResponse.id))
+        .where(SurveyResponse.survey_id == survey_id, SurveyResponse.respondent_key.in_(keys))
+        .group_by(SurveyResponse.respondent_key)
+    )
+    elsewhere = await session.execute(
+        select(SurveyResponse.respondent_key, func.count(func.distinct(SurveyResponse.survey_id)))
+        .where(SurveyResponse.survey_id != survey_id, SurveyResponse.respondent_key.in_(keys))
+        .group_by(SurveyResponse.respondent_key)
+    )
+    in_survey = {key: int(count) for key, count in here.all()}
+    others = {key: int(count) for key, count in elsewhere.all()}
+    return {key: (in_survey.get(key, 0), others.get(key, 0)) for key in keys}
 
 
 async def survey_counts_by_owner(

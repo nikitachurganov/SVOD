@@ -1,10 +1,35 @@
 /** Shapes of the administrator API (backend/app/schemas/admin.py); the server speaks snake_case */
 
+import type { SurveyResponseItem } from '../shared/api/surveys.api';
+
 export type AdminTier = 'free' | 'paid' | 'trial' | 'past_due';
 
 export type AdminSortField = 'created_at' | 'last_login_at' | 'email' | 'name' | 'plan_ends_at';
 
 export type PlanRequestStatus = 'pending' | 'approved' | 'rejected';
+
+/** One team of the person with the balances the team keeps (the team model) */
+export interface AdminTeamBalance {
+  id: string;
+  name: string;
+  /** owner / admin / editor / reader: the role of this person in the team */
+  role: string;
+  is_owner: boolean;
+  /** paid / free / suspended: which balance pays for the AI now */
+  ai_mode: string;
+  /** null: the team is on the free tokens */
+  plan_title: string | null;
+  plan_ends_at: string | null;
+  /** Токены+ left of the paid month and its quota */
+  plan_tokens: number;
+  plan_quota: number;
+  /** Токены+ left in the packs */
+  purchased_tokens: number;
+  /** Free tokens of the monthly cycle: what is left and the allowance */
+  free_tokens: number;
+  free_quota: number;
+  free_resets_at: string | null;
+}
 
 export interface AdminUserRow {
   id: string;
@@ -28,6 +53,8 @@ export interface AdminUserRow {
   ai_tokens_max: number;
   /** Токены+ left in the packs (the team model), on top of the quota */
   ai_extra_tokens: number;
+  /** Every team of the person with its own tokens; empty while the team model is off */
+  teams: AdminTeamBalance[];
   surveys_count: number;
   responses_count: number;
   deletion_requested_at: string | null;
@@ -141,30 +168,55 @@ export interface AdminPayment {
   is_test: boolean;
 }
 
-/** One team of the person with the tokens the team keeps (the team model) */
-export interface AdminUserTeam {
-  id: string;
-  name: string;
-  role: string;
-  is_owner: boolean;
+/** A team in the card of the person: the balances and what was spent */
+export interface AdminUserTeam extends AdminTeamBalance {
   members_count: number;
-  /** null: the team is on the free tokens */
-  plan_title: string | null;
-  plan_ends_at: string | null;
-  /** paid / free / suspended: which balance pays for the AI now */
-  ai_mode: string;
-  plan_tokens: number;
-  plan_quota: number;
-  purchased_tokens: number;
-  free_tokens: number;
-  free_quota: number;
-  free_resets_at: string | null;
   /** What all the members took from the team in 30 days */
   spent_30d: number;
   /** The share of this person */
   user_spent_30d: number;
   member_cap: number | null;
   created_at: string;
+}
+
+/** A survey of the person, for the administrator's list */
+export interface AdminSurveyItem {
+  id: string;
+  name: string;
+  status: string;
+  team_id: string;
+  team_name: string;
+  project_name: string;
+  anonymous: boolean;
+  questions_count: number;
+  /** All that came in, with those kept back by the owner's quota and the made-up ones */
+  responses_count: number;
+  locked_count: number;
+  demo_count: number;
+  /** Responses that carry the key of a browser, and how many different browsers sent them */
+  identified_count: number;
+  respondents_count: number;
+  last_response_at: string | null;
+  created_at: string;
+}
+
+/** A response in the administrator's list, with who sent it as far as it is known */
+export interface AdminResponseItem extends SurveyResponseItem {
+  /** Short code of the browser (Р-4F2A91); null: the response has no key */
+  respondent_code: string | null;
+  /** Responses of this browser in this survey, this one included */
+  repeats_in_survey: number;
+  /** Other surveys this browser has answered */
+  other_surveys: number;
+}
+
+export interface AdminResponsesPage {
+  total: number;
+  flagged: number;
+  /** In the whole survey: responses with a key and different browsers among them */
+  identified: number;
+  respondents: number;
+  items: AdminResponseItem[];
 }
 
 export interface AdminUserDetail {

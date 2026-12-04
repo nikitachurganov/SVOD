@@ -483,6 +483,26 @@ async def get_methodology_report(
 # ─── Responses (for members) ──────────────────────────────────────────────────
 
 
+def response_item(survey: Survey, r: SurveyResponse, number: int) -> SurveyResponseItem:
+    """One line of the list of responses (also used by the administrator's view)."""
+    return SurveyResponseItem(
+        id=str(r.id),
+        number=number,
+        submitted_at=r.submitted_at.isoformat(),
+        duration_seconds=r.duration_seconds,
+        quality_flags=r.quality_flags,
+        quality_status=survey_quality.status_of(r.quality_flags),
+        answers=r.answers if isinstance(r.answers, dict) else {},
+        preview=[
+            ResponsePreview(**item)
+            for item in survey_answers.preview_items(
+                r.schema_snapshot if survey_answers.question_defs(r.schema_snapshot) else survey.pages,
+                r.answers if isinstance(r.answers, dict) else {},
+            )
+        ],
+    )
+
+
 async def list_responses(
     session: AsyncSession,
     user: User,
@@ -506,25 +526,7 @@ async def list_responses(
     return SurveyResponsesPage(
         total=total,
         flagged=await survey_repository.count_responses(session, survey.id, flagged_only=True),
-        items=[
-            SurveyResponseItem(
-                id=str(r.id),
-                number=number,
-                submitted_at=r.submitted_at.isoformat(),
-                duration_seconds=r.duration_seconds,
-                quality_flags=r.quality_flags,
-                quality_status=survey_quality.status_of(r.quality_flags),
-                answers=r.answers if isinstance(r.answers, dict) else {},
-                preview=[
-                    ResponsePreview(**item)
-                    for item in survey_answers.preview_items(
-                        r.schema_snapshot if survey_answers.question_defs(r.schema_snapshot) else survey.pages,
-                        r.answers if isinstance(r.answers, dict) else {},
-                    )
-                ],
-            )
-            for r, number in rows
-        ],
+        items=[response_item(survey, r, number) for r, number in rows],
     )
 
 
@@ -532,6 +534,13 @@ async def get_response_detail(
     session: AsyncSession, user: User, survey_id: str, response_id: str
 ) -> SurveyResponseDetail:
     survey = await _get_for_member(session, survey_id, user)
+    return await response_detail(session, survey, response_id)
+
+
+async def response_detail(
+    session: AsyncSession, survey: Survey, response_id: str
+) -> SurveyResponseDetail:
+    """The full response as the respondent saw the form (also used by the administrator's view)."""
     response = await survey_repository.get_response(
         session, survey.id, _parse_uuid(response_id, "Response not found")
     )
@@ -836,6 +845,7 @@ async def submit_public_response(
     payload: SubmitSurveyRequest,
     *,
     user_agent: str | None = None,
+    respondent_key: str | None = None,
 ) -> SurveySubmittedResponse:
     survey = await _resolve_open_survey(session, token)
     try:
@@ -861,6 +871,7 @@ async def submit_public_response(
         quality_flags=flags,
         locked=locked,
         respondent_meta=None if survey.anonymous else {"user_agent": (user_agent or "")[:200]},
+        respondent_key=respondent_key,
         duration_seconds=payload.duration_seconds,
     )
     response = await survey_repository.add_response(session, response)

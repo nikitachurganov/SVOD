@@ -48,6 +48,7 @@ from app.services import (
     billing_guard,
     email_service,
     landing_demo_service,
+    respondent_key,
     survey_ai_builder_service,
     survey_demo_service,
     survey_methodology_service,
@@ -405,7 +406,11 @@ async def get_public_survey(token: str, session: DbSession) -> PublicSurveyRespo
     "/{token}/responses", response_model=SurveySubmittedResponse, status_code=201
 )
 async def submit_public_response(
-    token: str, payload: SubmitSurveyRequest, session: DbSession, request: Request
+    token: str,
+    payload: SubmitSurveyRequest,
+    session: DbSession,
+    request: Request,
+    response: Response,
 ) -> SurveySubmittedResponse:
     ip = client_ip(request)
     if not check_public_suggest_limit(f"survey-submit:{token}:{ip}"):
@@ -414,5 +419,9 @@ async def submit_public_response(
             detail="Слишком много запросов. Подождите минуту и попробуйте снова.",
         )
     return await survey_service.submit_public_response(
-        session, token, payload, user_agent=request.headers.get("user-agent")
+        session,
+        token,
+        payload,
+        user_agent=request.headers.get("user-agent"),
+        respondent_key=respondent_key.identify(request, response),
     )

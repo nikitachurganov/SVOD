@@ -1,5 +1,19 @@
 /* Administrator pages: the user table, plan requests and the summary */
 
+/* The tables take the whole width: the surveys shell centres its pages in a 1024px column. The new
+   design scopes that rule with html[data-design], hence the longer selector to outweigh it. */
+html .app-surveys-shell .registry-page.registry-page--wide .registry-page__header,
+html .app-surveys-shell .registry-page.registry-page--wide .registry-page__content {
+  padding-inline: 24px;
+}
+
+@media (max-width: 767px) {
+  html .app-surveys-shell .registry-page.registry-page--wide .registry-page__header,
+  html .app-surveys-shell .registry-page.registry-page--wide .registry-page__content {
+    padding-inline: 16px;
+  }
+}
+
 .admin-filters {
   display: flex;
   flex-wrap: wrap;

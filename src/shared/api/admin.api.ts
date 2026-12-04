@@ -1,8 +1,11 @@
 import api from '../lib/api';
+import type { SurveyResponseDetail } from './surveys.api';
 import type {
   AdminGrantPayload,
   AdminPlanRequest,
+  AdminResponsesPage,
   AdminStats,
+  AdminSurveyItem,
   AdminUserDetail,
   AdminUserPatch,
   AdminUserRow,
@@ -23,11 +26,42 @@ export const listAdminUsers = async (query: AdminUsersQuery): Promise<Paged<Admi
   if (query.email_verified !== undefined) params.email_verified = query.email_verified;
   if (query.is_active !== undefined) params.is_active = query.is_active;
   const { data } = await api.get<Paged<AdminUserRow>>('/admin/users', { params });
-  return data;
+  // A server older than this page has no teams in the rows: show the table as it was, not a crash
+  return {
+    ...data,
+    items: data.items.map((row) => ({ ...row, teams: row.teams ?? [], ai_extra_tokens: row.ai_extra_tokens ?? 0 })),
+  };
 };
 
 export const getAdminUser = async (userId: string): Promise<AdminUserDetail> => {
   const { data } = await api.get<AdminUserDetail>(`/admin/users/${userId}`);
+  return {
+    ...data,
+    user: { ...data.user, teams: data.user.teams ?? [], ai_extra_tokens: data.user.ai_extra_tokens ?? 0 },
+    teams: data.teams ?? [],
+  };
+};
+
+export const listAdminUserSurveys = async (userId: string): Promise<AdminSurveyItem[]> => {
+  const { data } = await api.get<AdminSurveyItem[]>(`/admin/users/${userId}/surveys`);
+  return data;
+};
+
+export const listAdminSurveyResponses = async (
+  surveyId: string,
+  params: { limit: number; offset: number; flagged?: boolean },
+): Promise<AdminResponsesPage> => {
+  const { data } = await api.get<AdminResponsesPage>(`/admin/surveys/${surveyId}/responses`, { params });
+  return data;
+};
+
+export const getAdminSurveyResponse = async (
+  surveyId: string,
+  responseId: string,
+): Promise<SurveyResponseDetail> => {
+  const { data } = await api.get<SurveyResponseDetail>(
+    `/admin/surveys/${surveyId}/responses/${responseId}`,
+  );
   return data;
 };
 

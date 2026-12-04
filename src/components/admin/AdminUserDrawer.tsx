@@ -32,6 +32,7 @@ import type {
   UsageMetric,
 } from '../../types/admin';
 import { formatNumber, formatTokens, isUnlimited } from '../billing/billingFormat';
+import { AdminUserSurveys } from './AdminUserSurveys';
 import { GrantPlanModal } from './GrantPlanModal';
 import {
   AI_ACTION_LABELS,
@@ -105,19 +106,19 @@ const AI_MODE_LABELS: Record<string, { label: string; color: string }> = {
 const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
   const mode = AI_MODE_LABELS[team.ai_mode];
   const rows: Array<[string, string]> = [];
+  rows.push([
+    'Токены (потрачено)',
+    `${formatTokens(team.free_quota - team.free_tokens)} из ${formatTokens(team.free_quota)}` +
+      (team.free_resets_at ? `, обновятся ${formatDate(team.free_resets_at)}` : ''),
+  ]);
   if (team.plan_title) {
     rows.push([
-      `Тариф ${team.plan_title}`,
+      `Токены+, тариф ${team.plan_title} (остаток)`,
       `${formatTokens(team.plan_tokens)} из ${formatTokens(team.plan_quota)}` +
         (team.plan_ends_at ? `, до ${formatDate(team.plan_ends_at)}` : ''),
     ]);
   }
-  rows.push([
-    'Бесплатные',
-    `${formatTokens(team.free_tokens)} из ${formatTokens(team.free_quota)}` +
-      (team.free_resets_at ? `, обновятся ${formatDate(team.free_resets_at)}` : ''),
-  ]);
-  rows.push(['В пакетах', formatTokens(team.purchased_tokens)]);
+  rows.push(['Токены+, пакеты (остаток)', formatTokens(team.purchased_tokens)]);
   rows.push([
     'Потрачено за 30 дней',
     `команда ${formatTokens(team.spent_30d)}, этот человек ${formatTokens(team.user_spent_30d)}`,
@@ -401,7 +402,9 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
       ) : null}
 
       <h3 className="admin-section">Использование за период</h3>
-      <UsageBar label="Токены ИИ" metric={usage.ai_tokens} format={formatTokens} />
+      {detail.teams.length === 0 ? (
+        <UsageBar label="Токены ИИ" metric={usage.ai_tokens} format={formatTokens} />
+      ) : null}
       <UsageBar label="Ответы" metric={usage.responses} />
       <UsageBar label="Открытые опросы" metric={usage.active_surveys} />
       <UsageBar label="Проекты" metric={usage.projects} />
@@ -419,7 +422,7 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
         <>
           <h3 className="admin-section">Команды и токены</h3>
           <p style={{ margin: '0 0 8px', fontSize: 12, ...muted }}>
-            Токены принадлежат команде, а не человеку: расход в таблице — сумма по командам, где он владелец.
+            Токены принадлежат команде, а не человеку. «Токены» — бесплатные 150 тыс. в месяц, «Токены+» — оплаченный месяц и пакеты.
           </p>
           {detail.teams.map((team) => (
             <TeamTokens key={team.id} team={team} />
@@ -562,6 +565,7 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
         <Tabs
           items={[
             { key: 'overview', label: 'Обзор', children: overview },
+            { key: 'surveys', label: 'Опросы', children: <AdminUserSurveys key={detail.user.id} userId={detail.user.id} /> },
             { key: 'events', label: 'Журнал', children: <EventList events={detail.events} /> },
             {
               key: 'ai',
