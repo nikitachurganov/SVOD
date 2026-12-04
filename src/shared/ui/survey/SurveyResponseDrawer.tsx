@@ -35,6 +35,8 @@ interface SurveyResponseDrawerProps {
   responseId: string | null;
   onClose: () => void;
   onNavigate: (responseId: string) => void;
+  /** Where the response comes from; by default the survey's own route (the administrator passes his) */
+  load?: (surveyId: string, responseId: string) => Promise<SurveyResponseDetail>;
 }
 
 /** One submission: every question of the form the respondent saw, with the answer given */
@@ -43,6 +45,7 @@ export const SurveyResponseDrawer = ({
   responseId,
   onClose,
   onNavigate,
+  load = getSurveyResponseDetail,
 }: SurveyResponseDrawerProps) => {
   const isMobile = Grid.useBreakpoint().md === false;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -51,7 +54,7 @@ export const SurveyResponseDrawer = ({
   useEffect(() => {
     if (!key || !responseId) return;
     let cancelled = false;
-    getSurveyResponseDetail(surveyId, responseId)
+    load(surveyId, responseId)
       .then((data) => {
         if (!cancelled) setLoaded({ key, data, notFound: false });
       })
@@ -63,7 +66,7 @@ export const SurveyResponseDrawer = ({
     return () => {
       cancelled = true;
     };
-  }, [key, surveyId, responseId]);
+  }, [key, surveyId, responseId, load]);
 
   const current = loaded && loaded.key === key ? loaded : null;
   const detail = current?.data ?? null;
