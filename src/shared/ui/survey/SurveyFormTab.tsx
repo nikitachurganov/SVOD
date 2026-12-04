@@ -122,10 +122,12 @@ interface SurveyFormTabProps {
   readOnly?: boolean;
   onPreview: () => void;
   onOpenReport: () => void;
+  /** The page header already has «Предпросмотр» and «Редактировать» and shows the warning about answers itself */
+  actionsInHeader?: boolean;
 }
 
 /** What the respondent is asked: the questions of the form, plus the way to change or preview them */
-export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onOpenReport }: SurveyFormTabProps) => {
+export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onOpenReport, actionsInHeader = false }: SurveyFormTabProps) => {
   const [warningOpen, setWarningOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width: 767px)');
   const archived = survey.status === 'archived';
@@ -139,12 +141,13 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
 
   // The limits on editing a form that already has answers are explained when the researcher
   // is about to edit it, not as a permanent banner above the questions
-  const startEditing = () => (hasResponses ? setWarningOpen(true) : onEdit());
+  const startEditing = () => (hasResponses && !actionsInHeader ? setWarningOpen(true) : onEdit());
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <Card styles={{ body: { padding: isMobile ? '16px' : '20px 24px' } }}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        {/* In the new design the page header names the survey and holds the actions, so the form goes without its own title row */}
+        {!actionsInHeader && <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>Форма опроса</h2>
             <span style={{ color: 'var(--app-text-secondary)' }}>{pluralizeQuestions(survey.questions_count)}</span>
@@ -161,7 +164,7 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
               </Button>
             )}
           </div>
-        </div>
+        </div>}
 
         {hasQuestions ? (
           <div className="survey-form-outline">

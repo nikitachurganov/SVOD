@@ -1,5 +1,6 @@
 import { Progress } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
+import { IS_CLASSIC } from '../../shared/config/design';
 import { daysWord } from '../billing/billingText';
 import { formatCredits, formatDay } from '../billing/billingFormat';
 import type { SeatUsage } from '../../types/organization';
@@ -35,8 +36,45 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
   const poolPercent = sharePercent(poolUsed, poolMax);
   const paid = usage.plan_code !== 'start';
 
+  const classicLabel = team
+    ? team.plan_code === 'pro'
+      ? 'Тарифы команды'
+      : full
+        ? 'Больше мест — на Plus и Pro'
+        : 'Тарифы команды'
+    : paid
+      ? 'Докупить места'
+      : 'Подключить тариф для команды';
+  // The new design puts the way to the plans inside the tile of the plan, and says what it leads to
+  const newLabel = team
+    ? !team.plan_title
+      ? 'Подключить тариф'
+      : team.plan_code === 'pro'
+        ? 'Продлить тариф'
+        : full
+          ? 'Больше мест — перейти на Pro'
+          : 'Сменить или продлить тариф'
+    : classicLabel;
+  const offer =
+    usage.seat_window_days_left > 0 && !team ? (
+      <small className="team-quota__offer">
+        Места 2 и 3 по цене комплекта (300 ₽) — ещё {usage.seat_window_days_left} {daysWord(usage.seat_window_days_left)}
+      </small>
+    ) : null;
+  const planAction =
+    !IS_CLASSIC && (canBuy || offer) ? (
+      <div className="team-quota__plan-action">
+        {offer}
+        {canBuy ? (
+          <Button type={full || !paid ? 'primary' : 'default'} onClick={onBuy}>
+            {newLabel}
+          </Button>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
-    <section className="team-quota" aria-label="Квота команды">
+    <section className={`team-quota${IS_CLASSIC ? '' : ' team-quota--two'}`} aria-label="Квота команды">
       <div className="team-quota__item">
         <span className="team-quota__label">Места</span>
         <strong className="team-quota__value">
@@ -87,6 +125,7 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
                 : `Бесплатных токенов: ${formatNumber(team.free.remaining)} из ${formatNumber(team.free.quota)}, обновятся ${formatDay(team.free.resets_at)}`}
             </small>
           )}
+          {planAction}
         </div>
       ) : hasPool ? (
         <div className="team-quota__item">
@@ -105,6 +144,7 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
               ? ` · вы потратили ${formatCredits(usage.ai_spent_me)} (${sharePercent(usage.ai_spent_me, poolMax).text})`
               : ''}
           </small>
+          {planAction}
         </div>
       ) : (
         <div className="team-quota__item">
@@ -113,30 +153,20 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
           <small className="team-quota__hint">
             Общего пула кредитов ИИ нет: каждый тратит свой бесплатный лимит
           </small>
+          {planAction}
         </div>
       )}
 
-      <div className="team-quota__item team-quota__item--action">
-        {usage.seat_window_days_left > 0 && !team ? (
-          <small className="team-quota__offer">
-            Места 2 и 3 по цене комплекта (300 ₽) — ещё {usage.seat_window_days_left}{' '}
-            {daysWord(usage.seat_window_days_left)}
-          </small>
-        ) : null}
-        {canBuy ? (
-          <Button type={full || !paid ? 'primary' : 'default'} onClick={onBuy}>
-            {team
-              ? team.plan_code === 'pro'
-                ? 'Тарифы команды'
-                : full
-                  ? 'Больше мест — на Plus и Pro'
-                  : 'Тарифы команды'
-              : paid
-                ? 'Докупить места'
-                : 'Подключить тариф для команды'}
-          </Button>
-        ) : null}
-      </div>
+      {IS_CLASSIC ? (
+        <div className="team-quota__item team-quota__item--action">
+          {offer}
+          {canBuy ? (
+            <Button type={full || !paid ? 'primary' : 'default'} onClick={onBuy}>
+              {classicLabel}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 };

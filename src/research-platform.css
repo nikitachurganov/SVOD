@@ -40,45 +40,192 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .app-content-header__left .workspace-switcher { max-width: 280px; flex-shrink: 0; }
 .app-content-header__left .workspace-switcher__main { min-width: 0; }
 .app-content-header__left .workspace-switcher__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.research-workspace__heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 16px; }
-.research-workspace__heading h1 { flex: 1; min-width: 160px; margin: 0; font-size: 24px; font-weight: 400; overflow-wrap: anywhere; }
-.research-workspace__heading .survey-page__back-link { flex-basis: 100%; justify-content: flex-start; }
-.research-workspace__heading .survey-page__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.research-workspace .survey-page__header { flex-shrink: 0; }
+/* Everything sits on the first line of the title: when the title wraps, the arrow, status and buttons stay up.
+   The name and the status are one group on the left; the actions are one group on the right that moves to
+   the next line as a whole when there is no room, and is never split */
+.research-workspace__heading { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding-block: 16px; }
+/* The title asks for its full one-line width: when it does not fit beside the actions, the actions move to
+   the next line as a group and the title keeps the whole row instead of being squeezed into a narrow column */
+.research-workspace__title { display: flex; flex: 1 1 auto; align-items: flex-start; gap: 12px; min-width: 0; max-width: 100%; }
+.research-workspace__heading:has(> .survey-page__back-link) .research-workspace__title { max-width: calc(100% - 36px); }
+.research-workspace__title h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; overflow-wrap: break-word; }
+.research-workspace__title .survey-page__status { flex: none; margin: 5px 0 0; }
+/* The arrow itself, not the 32px button around it, stands on the left edge of the content */
+.research-workspace__heading .survey-page__back-link { flex: none; margin-left: -8px; color: var(--app-text-secondary); }
+.research-workspace__heading .survey-page__actions { display: flex; flex: none; flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+.research-workspace .survey-page__header { flex-shrink: 0; border-bottom: 0; box-shadow: none; }
+/* The section tabs; the AI button is in the header actions, like in the editor */
+.research-workspace .survey-page__tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+.research-workspace .survey-page__tabs-row .survey-page__section-tabs[data-slot='tabs'] { padding-bottom: 0; min-width: 0; }
+/* «Спросить ИИ», «ИИ-конструктор» and the AI card of the create dialog (.survey-ai-glow, it lives in a portal):
+   while the panel is closed an orange light runs along the border (<AiGlow />), with no glow outside the edge.
+   The spark travels along the outline itself (offset-path), so it keeps one speed on the long sides
+   and at the corners, unlike a rotating conic gradient. An open panel stops the light */
+@keyframes survey-ai-glow { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+/* Its opaque background and the orange border of the open state are Tailwind classes on the button
+   (SurveyViewPage.tsx, FormEditor.tsx): the button's utilities are imported as important and plain CSS cannot override them */
+:is(:is(.research-workspace, .app-form-editor) .survey-ai-toggle, .survey-ai-glow) { position: relative; }
+:is(:is(.research-workspace, .app-form-editor) .survey-ai-toggle, .survey-ai-glow) .anticon { color: var(--primary); }
+/* In a button the glow sits in the icon slot: pass the button's corners down to it */
+:is(.research-workspace, .app-form-editor) .survey-ai-toggle [data-icon] { border-radius: inherit; }
+.ai-glow__ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Only the 1px band of the border lets the spark through */
+.ai-glow__ring {
+  padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.ai-glow__spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* A round spark that does not turn: an elongated one swings around at every corner and the light jerks */
+  width: var(--ai-glow-size, 56px);
+  height: var(--ai-glow-size, 56px);
+  background: radial-gradient(closest-side, #ffd08a, #ff8a00 35%, rgb(255 138 0 / 0.35) 65%, transparent);
+  offset-path: border-box;
+  offset-rotate: 0deg;
+  animation: survey-ai-glow var(--ai-glow-duration, 3.2s) linear infinite;
+}
+/* A card is longer around than a button: a bigger spark, and the same lap would race */
+.survey-ai-glow { --ai-glow-size: 96px; --ai-glow-duration: 8s; }
+[aria-pressed='true'] > .ai-glow__ring,
+[aria-pressed='true'] > [data-icon] > .ai-glow__ring { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-glow__spark { animation: none; offset-distance: 25%; }
+}
+/* The form outline is the page content itself, not a card on it */
+.research-workspace .ant-card:has(.survey-form-outline) { border: 0; background: transparent; box-shadow: none; }
+.research-workspace .ant-card:has(.survey-form-outline) > .ant-card-body { padding: 0 !important; }
+.research-workspace .survey-form-outline { margin-top: 0; }
+/* Builder: a section reads above its groups, counters and the answer type labels step back,
+   a long question wraps beside its label with the label on the first line */
+.research-workspace .survey-form-outline__page-title { font-size: 16px; font-weight: 600; }
+.research-workspace .survey-form-outline__group-title { padding: 4px 0 8px; font-size: 14px; font-weight: 500; }
+.research-workspace .survey-form-outline__row { align-items: start; }
+/* Questions of a group share the left edge with the rest: the group title above them marks the hierarchy */
+.research-workspace .survey-form-outline__sublist { padding-left: 0; }
+.research-workspace .survey-form-outline__row .survey-type-tag { color: var(--app-text-secondary); }
 .research-workspace { color: var(--app-text); }
-.research-workspace .survey-page__body { overflow-y: auto; }
-.survey-page.research-workspace .survey-ai-dock { flex-basis: 340px; width: 340px; }
-.research-editor-navigation { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+/* One container for the header, the tabs and the body of every tab: 24px fields, 24px from the tabs to the body.
+   The scroll area stops 24px above the bottom edge of the panel, like on its sides */
+.research-workspace .survey-page__container { padding-inline: 24px; }
+.research-workspace .survey-page__body { overflow-y: auto; margin-bottom: 24px; padding: 24px 0 0; container: survey-body / inline-size; }
+/* A long tab gets a scrollbar and a short one does not: both the header and the body keep room for it,
+   so the tabs and the body share one left edge on every tab */
+.research-workspace .survey-page__header,
+.research-workspace .survey-page__body { scrollbar-gutter: stable; }
+.research-workspace .survey-page__header { overflow: hidden; }
+/* With the AI column open, the content keeps where it stood when there is room for it, instead of
+   centring anew in the narrower panel; with less room it fills the panel from the left edge */
+@media (min-width: 768px) {
+  .survey-page--ai-docked .survey-page__container { margin-left: max(0px, min((100% - 1128px) / 2, 100% - 1480px)); margin-right: 0; }
+}
+/* Charts: two columns only when the body itself is wide enough, not when the window is */
+@media (min-width: 1100px) { .research-workspace .survey-chart-grid { grid-template-columns: minmax(0, 1fr); } }
+@container survey-body (min-width: 900px) { .research-workspace .survey-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The one empty state of the survey tabs */
+.survey-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 560px; margin: 24px auto; padding: 32px 24px; text-align: center; }
+.survey-empty__title { margin: 0; color: var(--app-text); font-size: 18px; font-weight: 600; line-height: 1.4; }
+.survey-empty__text { margin: 0; color: var(--app-text-secondary); line-height: 1.6; }
+.survey-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+/* An empty tab: the body, its container and the open panel stretch to the full height and the empty state
+   stands in the middle of what is left (on «Обзор» under the figures). Only while the open tab is empty */
+.research-workspace .survey-page__body:has(> .survey-page__container > [role='tabpanel']:not([hidden]) .survey-empty) { display: flex; flex-direction: column; }
+.research-workspace .survey-page__body > .survey-page__container:has(> [role='tabpanel']:not([hidden]) .survey-empty) { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+.research-workspace [role='tabpanel']:not([hidden]):has(.survey-empty) { flex: 1 0 auto; display: flex; flex-direction: column; }
+.research-workspace [role='tabpanel'] .survey-overview-empty:has(.survey-empty) { flex: 1 0 auto; }
+.research-workspace [role='tabpanel'] .survey-empty { margin: auto; }
+.survey-overview-empty { display: flex; flex-direction: column; gap: 8px; }
+.survey-overview-empty__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 220px)); gap: 12px; }
+.survey-overview-empty__stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: var(--app-radius-md); background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface)); }
+.survey-overview-empty__stat span { color: var(--app-text-secondary); font-size: 13px; }
+.survey-overview-empty__stat strong { color: var(--app-text); font-size: 20px; font-weight: 500; }
+.survey-feed__empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0; }
+.survey-feed__empty p { margin: 0; color: var(--app-text-secondary); }
+/* The AI column is a card like the survey beside it: its surface on the canvas, no outline, no line under the head */
+.survey-page.research-workspace .survey-ai-dock { flex-basis: 340px; width: 340px; border: 0; }
+/* The head of the column stands on the line of the survey title beside it: the page header has 16px of its own
+   and the title row 16px more, so the helper's name and the cross sit on the same line as the title */
+.survey-page.research-workspace .survey-ai-dock__head { border-bottom: 0; padding: 32px 24px 8px; }
+/* The column rolls out from the right edge of the screen: its width grows from 0 while the survey beside it
+   gives the room up, and the content keeps its own width so the text does not reflow on the way.
+   Closing runs it back (the panel stays mounted for 240ms, DOCK_SLIDE_MS in SurveyAiChatPanel.tsx) */
+@keyframes survey-ai-dock-in { from { flex-basis: 0; width: 0; margin-left: -12px; opacity: 0; } to { flex-basis: 340px; width: 340px; margin-left: 0; opacity: 1; } }
+@keyframes survey-ai-dock-out { from { flex-basis: 340px; width: 340px; margin-left: 0; opacity: 1; } to { flex-basis: 0; width: 0; margin-left: -12px; opacity: 0; } }
+.survey-page.research-workspace .survey-ai-dock { animation: survey-ai-dock-in 240ms cubic-bezier(.2, .8, .2, 1) both; }
+.survey-page.research-workspace .survey-ai-dock--closing { animation: survey-ai-dock-out 240ms cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+.survey-page.research-workspace .survey-ai-dock > * { min-width: 340px; }
+@media (prefers-reduced-motion: reduce) {
+  .survey-page.research-workspace .survey-ai-dock, .survey-page.research-workspace .survey-ai-dock--closing { animation: none; }
+}
+/* The message field repeats the composer of the home page (.research-home-hero__composer): the same tinted
+   capsule, focus ring and orange send button, so asking the AI looks the same everywhere in the service */
+.survey-page.research-workspace .ag-composer { align-items: flex-end; gap: 8px; padding: 6px 6px 6px 16px; border: 1px solid color-mix(in srgb, var(--app-primary) 30%, var(--app-border)); border-radius: 20px; background: linear-gradient(125deg, color-mix(in srgb, var(--app-primary) 8%, var(--app-surface)), var(--app-surface) 70%); box-shadow: var(--app-elevation-1); }
+.survey-page.research-workspace .ag-composer:focus-within { border-color: var(--app-primary); outline: 2px solid color-mix(in srgb, var(--app-primary) 20%, transparent); }
+.survey-page.research-workspace .ag-composer textarea.ant-input { align-self: center; padding: 7px 0; background: transparent; color: var(--app-text); font-size: 14px; line-height: 1.5; }
+.survey-page.research-workspace .ag-send { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 12px; background: var(--primary); color: #fff; }
+.survey-page.research-workspace .ag-send:hover:not(:disabled) { background: #e07504; }
+.survey-page.research-workspace .ag-send:disabled { opacity: .5; }
+.survey-page.research-workspace .ag-send:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
+/* The same tabs stand in the header of the editor while it loads: they sit where the page header has them */
+.survey-page__tabs-row .research-editor-navigation { margin-top: 0; flex: 0 1 auto; }
+.research-editor-navigation { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
 .research-editor-navigation .ant-tabs { flex: 1; min-width: 240px; }
 .research-editor-navigation .ant-tabs-nav { margin-bottom: 0; }
 /* The tabs stand on the border of the editor header: no line of their own, or there are two */
 .research-editor-navigation .ant-tabs-nav::before { border-bottom: 0; }
-/* The name of the form in the editor header: edited in place, as wide as its text */
-.form-editor__title { min-width: 0; display: flex; flex-direction: column; }
-.form-editor__title-box { display: inline-grid; min-width: 0; max-width: 100%; }
-.form-editor__title-box::after { content: attr(data-value); grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 4px 8px; font-size: 16px; font-weight: 600; min-width: 120px; overflow: hidden; }
-.form-editor__title-input { grid-area: 1 / 1; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--app-radius-sm); outline: 0; background: transparent; color: var(--app-text); font-family: var(--app-font-display); font-size: 16px; font-weight: 600; line-height: 1.5; text-overflow: ellipsis; }
+/* The name of the form in the editor header: edited in place, as wide as its text. It is the title of the
+   survey page (.research-workspace__title h1): 24/32, weight 400, and wraps onto the next line like it does */
+.form-editor__title { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; }
+/* The 8px padding of the field shows on hover; the negative margins keep the text where the h1 stands */
+.form-editor__title-box { display: inline-grid; min-width: 0; max-width: calc(100% + 16px); margin: -4px -8px; }
+.form-editor__title-box::after { content: attr(data-value); grid-area: 1 / 1; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 8px; font-family: var(--app-font-display); font-size: 24px; font-weight: 400; line-height: 32px; min-width: 120px; }
+.form-editor__title-input { grid-area: 1 / 1; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--app-radius-sm); outline: 0; background: transparent; color: var(--app-text); font-family: var(--app-font-display); font-size: 24px; font-weight: 400; line-height: 32px; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; overflow: hidden; }
 .form-editor__title-input:hover { background: var(--app-surface-hover); }
 .form-editor__title-input:focus-visible { background: var(--app-surface-hover); box-shadow: 0 0 0 2px var(--app-focus); }
 .form-editor__title-input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--app-text-error); }
 .form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
 .research-save-status, .research-ai-pending { font-size: 12px; color: var(--app-text-secondary); }
-.research-workspace .survey-ai-dock__title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.research-workspace .survey-ai-dock__title { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.survey-page__actions > .research-save-status { align-self: center; white-space: nowrap; }
+.form-editor__header { flex-shrink: 0; }
+/* The editor body sits in the container of the header (.research-workspace .survey-page__container):
+   no wider than 1480px, centred, 24px fields (12px on a phone) */
+/* The scrollbar room the header keeps (scrollbar-gutter) is kept here too, so the right edge of the canvas
+   panel stands under the header actions */
+.form-editor__body { box-sizing: border-box; width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: 24px; scrollbar-gutter: stable; }
+@media (max-width: 767px) { .form-editor__body { padding-inline: 12px; } }
+.research-workspace .survey-ai-dock__title-row { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
+.research-workspace .survey-ai-dock__title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.research-workspace .survey-ai-dock__title-icon { color: var(--primary); font-size: 18px; }
 .research-workspace .ag-msg { margin-bottom: 20px; line-height: 1.6; overflow-wrap: anywhere; }
 .research-workspace .ag-msg--user { padding: 10px 14px; background: var(--app-surface-accent); border-radius: 16px; white-space: pre-wrap; }
 .research-workspace .ag-msg--error { color: var(--app-error); }
 .research-workspace .ag-quote { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--app-primary); }
 .research-workspace .ag-quote span { display: block; color: var(--app-text-secondary); font-size: 12px; }
+/* Share dialog: the QR code under the link, on its own white plate with a quiet zone in both themes */
+/* The QR code, its note and the download sit on one tinted panel, so they read as one block in both themes */
+.share-survey__qr { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 16px; border-radius: var(--app-radius-md); background: color-mix(in srgb, var(--app-text) 5%, transparent); }
+.share-survey__qr-code.ant-qrcode { flex: none; padding: 8px; border-radius: 12px; background: #fff; }
+.share-survey__qr-text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.share-survey__qr-text p { margin: 0; color: var(--app-text-secondary); font-size: 13px; line-height: 1.5; }
 .research-publication { display: flex; flex-direction: column; gap: 24px; max-width: 800px; padding-bottom: 32px; }
 .research-publication h2 { margin-top: 0; font-size: 24px; font-weight: 400; }
 .research-publication p { color: var(--app-text-secondary); line-height: 1.6; }
+.research-publication__status { display: flex; flex-direction: column; gap: 16px; }
+.research-publication__status h2, .research-publication__status > p { margin: 0; }
+.research-publication__status-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .research-publication__checklist { padding: 24px; border-radius: var(--app-radius-md); background: var(--app-surface-accent); }
 .research-publication__checklist h3 { margin-top: 0; }
 .research-publication__checklist ul { padding-left: 20px; line-height: 2; }
 .research-publication__link label { display: block; margin-bottom: 8px; }
-.research-publication__link > div { display: flex; gap: 8px; }
-.research-ai-proposal { padding: 16px; border: 1px solid var(--app-primary); border-radius: var(--app-radius-md); background: var(--app-surface-accent); font-size: 13px; }
+.research-publication__link > div { display: flex; gap: 8px; }.research-ai-proposal { padding: 16px; border: 1px solid var(--app-primary); border-radius: var(--app-radius-md); background: var(--app-surface-accent); font-size: 13px; }
 .research-ai-proposal ol { max-height: 240px; overflow: auto; padding-left: 20px; }
 .research-ai-proposal > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .research-ai-proposal li { margin-block: 8px; }
@@ -110,8 +257,19 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .app-content-header__left:has(.workspace-switcher) .app-content-header__breadcrumb { display: none; }
   .research-global-create.ant-btn { width: 40px; padding-inline: 8px; }
   .research-global-create > span:not(.ant-btn-icon) { display: none; }
-  .research-workspace__heading h1 { font-size: 22px; }
+  /* .app-form-editor: above the 16px that every editor field gets on a phone against the iOS zoom */
+  .research-workspace__title h1, .form-editor__title-box::after, .app-form-editor .form-editor__title-input { font-size: 22px; }
   .research-publication__link > div { flex-direction: column; align-items: flex-start; }
+  /* Phones: the page scrolls as a whole, only the row of tabs stays pinned (index.css), so the body is not a scroll area */
+  .research-workspace .survey-page__container { padding-inline: 12px; }
+  /* At least a screen minus the app header (64) and the pinned tabs row (51): a short tab or a skeleton
+     can still keep the tabs pinned when it is opened from a scrolled page */
+  .research-workspace .survey-page__body { overflow: visible; min-height: calc(100dvh - 115px); margin-bottom: 0; padding-top: 16px; }
+  /* clip still rounds the card but, unlike hidden, does not make it a scroll box, so the tabs row can pin to the page */
+  .survey-page.research-workspace:not(.survey-page--glass) .survey-page__main { overflow: clip; }
+  .research-workspace .survey-page__tabs-row { gap: 8px; }
+  .research-workspace .survey-page__pinned-actions { display: flex; flex: none; gap: 8px; margin-left: auto; }
+  .research-workspace__heading .survey-page__actions { flex-wrap: wrap; margin-left: 0; }
 }
 @media (max-width: 480px) {
   .research-home-hero__composer > .ant-btn { width: 40px; padding-inline: 0; }

@@ -8,13 +8,13 @@ import {
   Space,
   Switch,
   Table,
-  Tabs,
   Tag,
   Tooltip,
   message,
 } from 'antd';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
 import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AppTabs as Tabs } from '@/shared/ui/AppTabs';
 import {
   adminErrorText,
   getAdminUser,

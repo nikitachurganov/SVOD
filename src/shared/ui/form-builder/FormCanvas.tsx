@@ -8,6 +8,7 @@ import {
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { DroppedFieldCard } from './DroppedFieldCard';
 import type { FormFieldInstance } from '../../types/form-builder.types';
+import { IS_CLASSIC } from '../../config/design';
 
 export const CANVAS_DROPPABLE_ID = 'form-canvas' as const;
 
@@ -76,7 +77,8 @@ export const FormCanvas = ({
           </span>
         </div>
       ) : (
-        <div style={{ padding: '12px 12px 32px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        // New design: no side inset, so the cards share the edges of the page bar above and of the header actions
+        <div style={{ padding: IS_CLASSIC ? '12px 12px 32px 12px' : '12px 0 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <SortableContext
             items={fields.map((f) => f.id)}
             strategy={verticalListSortingStrategy}

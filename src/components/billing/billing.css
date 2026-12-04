@@ -383,10 +383,24 @@
 }
 
 .plans-page__section-title {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--app-text);
+}
+
+/* Each block after the cards starts with a rule, so the page reads as separate parts */
+.plans-page__cards + section,
+.plans-page > section + section {
+  padding-top: 24px;
+  border-top: 1px solid var(--app-border-secondary);
+}
+
+/* The balances of the plan the team has, inside its card */
+.plan-card__details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .plans-page__faq {

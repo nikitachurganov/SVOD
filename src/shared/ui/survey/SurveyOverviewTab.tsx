@@ -104,7 +104,8 @@ export const SurveyOverviewTab = ({ survey, results, onShare, onOpenTab }: Surve
           <Button type="primary" onClick={() => onOpenTab('responses')}>
             Смотреть ответы
           </Button>
-          <Button onClick={() => onOpenTab('analytics')}>Открыть аналитику</Button>
+          {/* The tab itself is «Аналитика» now; this one opens «Вопросы» */}
+          <Button onClick={() => onOpenTab('analytics')}>Статистика по вопросам</Button>
         </div>
       )}
     </div>

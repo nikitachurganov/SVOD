@@ -57,7 +57,7 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
   return <>
     {variant === 'rows' ? <ul className="app-research-rows space-y-2.5" aria-label="Исследования">{surveys.map((survey) => {
       const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
-      return <li key={survey.id} title={`${survey.project_name} · ${author}`} className="app-research-row group relative flex h-11 items-center justify-between rounded-xl border border-border/70 bg-card px-5 shadow-2xs transition-colors hover:bg-muted/40 sm:h-12 sm:rounded-2xl sm:px-6 dark:border-border/50">
+      return <li key={survey.id} title={`${survey.project_name} · ${author}`} className="app-research-row group relative flex h-11 items-center justify-between rounded-xl bg-muted/60 px-5 transition-colors hover:bg-muted sm:h-12 sm:rounded-2xl sm:px-6">
         <div className="min-w-0 flex-1 truncate pr-4"><Link to={`/surveys/${survey.id}`} className="text-[13px] font-medium text-foreground after:absolute after:inset-0 after:content-[''] sm:text-sm">{survey.name}</Link></div>
         <span className="app-research-status-text shrink-0 text-right text-xs font-normal text-muted-foreground transition-[margin] group-focus-within:mr-8 group-hover:mr-8 pointer-coarse:mr-8 sm:text-[13px]">{SURVEY_STATUS_LABEL[survey.status]}{survey.responses_count > 0 && ` · ${survey.responses_count} отв.`}</span>
         {actions(survey, 'absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100')}

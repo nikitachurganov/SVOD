@@ -78,6 +78,20 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-research-table td:last-child { text-align: right; }
 .app-research-table td a { color: var(--app-text); text-decoration: none; }
 
+/* The antd tables of the team pages look like the research table above: a framed block, a tinted header, thin row lines */
+.app-data-table .ant-table { background: transparent; font-size: 14px; border: 1px solid var(--app-border-secondary); border-radius: var(--app-radius-md); overflow: hidden; }
+.app-data-table .ant-table-container, .app-data-table .ant-table-content > table { border-radius: 0; }
+.app-data-table .ant-table-thead > tr > th { background: var(--app-surface-accent); color: var(--app-text-helper); font-size: 12px; font-weight: 500; padding: 10px 12px; border-bottom: 0; border-radius: 0; }
+.app-data-table .ant-table-thead > tr > th::before { display: none; }
+.app-data-table .ant-table-thead > tr > th.ant-table-column-has-sorters:hover { background: var(--app-surface-accent); }
+.app-data-table .ant-table-column-sorter { opacity: 0; transition: opacity .15s; }
+.app-data-table .ant-table-thead > tr > th:hover .ant-table-column-sorter, .app-data-table .ant-table-column-sort .ant-table-column-sorter { opacity: 1; }
+.app-data-table .ant-table-tbody > tr > td, .app-data-table .ant-table-summary > tr > td { padding: 14px 12px; border-top: 1px solid var(--app-border-secondary); border-bottom: 0; }
+.app-data-table .ant-table-thead > tr > th:first-child, .app-data-table .ant-table-tbody > tr > td:first-child { padding-left: 24px; }
+.app-data-table .ant-table-thead > tr > th:last-child, .app-data-table .ant-table-tbody > tr > td:last-child { padding-right: 16px; }
+.app-data-table .ant-table-tbody > tr.ant-table-row:hover > td, .app-data-table .ant-table-tbody > tr.ant-table-row > td.ant-table-cell-row-hover { background: var(--app-surface-hover); }
+.app-data-table .ant-table-summary .ant-table-cell:has(.team-quota-free-row) { padding-inline: 24px 16px; }
+
 .app-research-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .app-research-name > div { min-width: 0; }
 .app-research-name a { font-weight: 600; font-size: 14px; }
@@ -110,6 +124,18 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   .app-surveys-shell .app-dashboard-sidebar.sv-sidebar { --sidebar: transparent; background: transparent; border: 0; border-radius: 0; }
   .app-surveys-shell .app-shell-content { border-radius: 20px; }
   .app-surveys-shell .research-header { background: transparent; border-radius: 0; border-bottom: 0; }
+  /* The breadcrumb row is as tall as the first row of the sidebar (the team switcher, 40px) and starts at
+     the same top, so the trail and the sidebar toggle share one centre line, collapsed or not */
+  .app-surveys-shell .research-header { height: 40px; margin-bottom: 12px; }
+  /* Collapsing and expanding the sidebar slides the column instead of jumping; the labels fade in
+     once there is room for them */
+  .app-surveys-shell { transition: grid-template-columns 260ms cubic-bezier(.4, 0, .2, 1); }
+  .app-surveys-shell .sv-sidebar:not(.research-sidebar--collapsed) .truncate { animation: sv-sidebar-label-in 180ms ease-out 90ms both; }
+}
+@keyframes sv-sidebar-label-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-surveys-shell { transition: none !important; }
+  .app-surveys-shell .sv-sidebar .truncate { animation: none !important; }
 }
 /* Recent studies card on the home page */
 .app-home-card { background: var(--app-surface); border: 0; border-radius: var(--app-radius-md); overflow: hidden; }

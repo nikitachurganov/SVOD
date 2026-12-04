@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Input } from 'antd';
+import { Alert, Input, QRCode } from 'antd';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { InputRef } from 'antd';
-import { CheckOutlined, CopyOutlined, ExportOutlined } from '../materialIcons';
+import { CheckOutlined, CopyOutlined, DownloadOutlined, ExportOutlined } from '../materialIcons';
+import { IS_CLASSIC } from '../../config/design';
 
 import { buildPublicSurveyUrl, type SurveyStatus } from '../../api/surveys.api';
 
@@ -12,8 +13,12 @@ interface ShareSurveyModalProps {
   onClose: () => void;
   publicToken: string;
   status: SurveyStatus;
-  /** Offered while the survey is a draft */
+  /** Offered while the survey is a draft; leave out when this person cannot publish it */
   onPublish?: () => void;
+  /** Why a draft cannot be published from here (no rights, no questions): shown instead of the button */
+  publishUnavailable?: string;
+  /** Replaces the default note of a stopped survey, e.g. to name where the collection is reopened */
+  closedNote?: string;
   publishing?: boolean;
 }
 
@@ -40,13 +45,16 @@ export const ShareSurveyModal = ({
   publicToken,
   status,
   onPublish,
+  publishUnavailable,
+  closedNote,
   publishing = false,
 }: ShareSurveyModalProps) => {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
   const inputRef = useRef<InputRef>(null);
+  const qrPrintRef = useRef<HTMLDivElement>(null);
   const link = buildPublicSurveyUrl(publicToken);
-  const note = STATUS_NOTE[status];
+  const note = status === 'closed' && closedNote ? { type: 'info' as const, text: closedNote } : STATUS_NOTE[status];
   const isDraft = status === 'draft';
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -64,6 +72,28 @@ export const ShareSurveyModal = ({
     }
     timer.current = window.setTimeout(() => setCopied('idle'), 2500);
   };
+
+  // The file is drawn from a large hidden copy of the code, so it stays sharp on a printed flyer
+  const downloadQr = () => {
+    const canvas = qrPrintRef.current?.querySelector('canvas');
+    if (!canvas) return;
+    // A white quiet zone around the code: scanners need it, and a flyer may be any colour
+    const pad = Math.round(canvas.width * 0.08);
+    const file = document.createElement('canvas');
+    file.width = canvas.width + pad * 2;
+    file.height = canvas.height + pad * 2;
+    const context = file.getContext('2d');
+    if (!context) return;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, file.width, file.height);
+    context.drawImage(canvas, pad, pad);
+    const anchor = document.createElement('a');
+    anchor.href = file.toDataURL('image/png');
+    anchor.download = 'qr-opros.png';
+    anchor.click();
+  };
+  // The new design shows the QR code and lines the copy button up with the 40px field
+  const showQr = !IS_CLASSIC && status === 'open';
 
   return (
     <Modal
@@ -84,11 +114,13 @@ export const ShareSurveyModal = ({
     >
       <p style={{ margin: '0 0 12px' }}>{INTRO[status]}</p>
       {isDraft ? (
-        onPublish && (
+        onPublish ? (
           <Button type="primary" loading={publishing} onClick={onPublish}>
             Опубликовать опрос
           </Button>
-        )
+        ) : publishUnavailable ? (
+          <Alert type="info" showIcon message={publishUnavailable} />
+        ) : null
       ) : (
         <>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -102,6 +134,7 @@ export const ShareSurveyModal = ({
         />
         <Button
           type="primary"
+          className={IS_CLASSIC ? undefined : 'h-10 rounded-[12px]'}
           style={{ flex: '0 0 auto' }}
           icon={copied === 'done' ? <CheckOutlined /> : <CopyOutlined />}
           onClick={() => void copy()}
@@ -109,7 +142,8 @@ export const ShareSurveyModal = ({
           {copied === 'done' ? 'Скопировано' : 'Скопировать ссылку'}
         </Button>
       </div>
-      <div role="status" style={{ minHeight: 22, margin: '8px 0 12px', fontSize: 13 }}>
+      {/* Takes room only while it has something to say, so the dialog has no empty line before its footer */}
+      <div role="status" style={{ margin: copied === 'idle' ? 0 : '8px 0 0', fontSize: 13 }}>
         {copied === 'done' && <span style={{ color: 'var(--app-success, #389e0d)' }}>Ссылка скопирована</span>}
         {copied === 'failed' && (
           <span style={{ color: 'var(--app-text-error, #cf1322)' }}>
@@ -117,7 +151,19 @@ export const ShareSurveyModal = ({
           </span>
         )}
       </div>
-
+      {showQr && (
+        <div className="share-survey__qr">
+          {/* Black on white whatever the theme: phone cameras read it reliably */}
+          <QRCode value={link} size={136} bordered={false} color="#000000" bgColor="#ffffff" errorLevel="M" className="share-survey__qr-code" />
+          <div className="share-survey__qr-text">
+            <p>QR-код ведёт на эту же ссылку. Покажите его на экране или напечатайте на листовке.</p>
+            <Button icon={<DownloadOutlined />} onClick={downloadQr}>Скачать PNG</Button>
+          </div>
+          <div ref={qrPrintRef} hidden>
+            <QRCode value={link} size={1024} bordered={false} color="#000000" bgColor="#ffffff" errorLevel="M" />
+          </div>
+        </div>
+      )}
         </>
       )}
 

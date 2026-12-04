@@ -3,6 +3,7 @@ import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MenuUnfoldOutlined, ReadOutlined } from '../../shared/ui/materialIcons';
 import { Link, useLocation } from 'react-router-dom';
 import { CreateResearchButton } from '../../shared/ui/survey/CreateResearchButton';
+import { IS_CLASSIC } from '../../shared/config/design';
 import logoUrl from '../../assets/logo.svg';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
 import { useTour } from '../tour/useTour';
@@ -81,7 +82,7 @@ export const AppContentHeader = ({
         ) : null}
       </div>
       <div className="app-content-header__right">
-        {standalone && canEdit && activeOrganization && /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(pathname) && <CreateResearchButton />}
+        {IS_CLASSIC && standalone && canEdit && activeOrganization && /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(pathname) && <CreateResearchButton />}
         {showNotifications && !standalone && (
           <HeaderNotifications
             open={notificationsOpen}

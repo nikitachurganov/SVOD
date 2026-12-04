@@ -5,6 +5,7 @@ import type { CollapseProps } from 'antd';
 import { Link } from 'react-router-dom';
 import { billingActionError, createTeamCheckout, listTeamPayments } from '../../shared/api/billing.api';
 import { LEGAL } from '../../shared/config/legal';
+import { IS_CLASSIC } from '../../shared/config/design';
 import type { TeamBalanceInfo, TeamBillingSummary, TeamOfferInfo, TeamPaymentInfo } from '../../types/billing';
 import { formatDay, formatNumber, formatPrice } from './billingFormat';
 import './billing.css';
@@ -40,14 +41,20 @@ const Balance = ({ title, hint, balance }: { title: string; hint: string; balanc
 const OfferCard = ({
   offer,
   action,
+  current,
+  details,
 }: {
   offer: TeamOfferInfo;
   action: ReactNode;
+  /** Set when the team has this very plan: the card says so and holds the balances (text: paid until) */
+  current?: string;
+  details?: ReactNode;
 }) => (
-  <article className={`plan-card${offer.kind === 'plus' ? ' plan-card--featured' : ''}`}>
+  <article className={`plan-card${current ? ' plan-card--current' : offer.kind === 'plus' ? ' plan-card--featured' : ''}`}>
+    {current ? <span className="plan-card__ribbon">Ваш тариф</span> : null}
     <div className="plan-card__head">
       <h2 className="plan-card__name">{offer.title}</h2>
-      <p className="plan-card__tagline">{OFFER_TAGLINE[offer.kind] ?? ''}</p>
+      <p className="plan-card__tagline">{current ?? OFFER_TAGLINE[offer.kind] ?? ''}</p>
     </div>
     <div className="plan-card__price">
       <span className="plan-card__amount">{formatPrice(offer.price_kopecks)}</span>
@@ -57,6 +64,8 @@ const OfferCard = ({
       {offerLine(offer)}
     </p>
     {action}
+    {/* Under the button, so the buttons of all the cards stay on one line */}
+    {details ? <div className="plan-card__details">{details}</div> : null}
   </article>
 );
 
@@ -85,87 +94,102 @@ export const TeamPlansPanel = ({
     }
   };
 
+  const currentOffer = IS_CLASSIC || !summary.plan_title ? undefined : summary.offers.find((offer) => offer.kind === summary.plan_code);
+
+  const details = (
+    <>
+      {summary.ai_mode === 'suspended' ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="Токены+ закончились"
+          description={
+            summary.can_buy
+              ? 'Работа с ИИ приостановлена до докупки пакета или нового месяца подписки. Остальные инструменты работают.'
+              : 'Работа с ИИ приостановлена до докупки пакета или нового месяца подписки. Попросите владельца команды докупить пакет.'
+          }
+        />
+      ) : null}
+      {summary.subscription ? (
+        <Balance
+          title="Токенов+ до конца периода"
+          hint="Остаток месячной квоты сгорает в конце оплаченного месяца."
+          balance={summary.subscription}
+        />
+      ) : null}
+      {summary.purchased_tokens > 0 || summary.subscription ? (
+        <Balance
+          title="купленных Токенов+"
+          hint="Без срока действия, сохраняются при продлении и после окончания подписки."
+          balance={{ remaining: summary.purchased_tokens, quota: summary.purchased_tokens, resets_at: null }}
+        />
+      ) : null}
+      {summary.ai_mode === 'free' ? (
+        <Balance
+          title="бесплатных токенов"
+          hint="Базовая модель GLM Flash, квота обновляется каждый месяц со дня создания команды."
+          balance={summary.free}
+        />
+      ) : null}
+      <p className="plan-card__tokens-hint" style={{ margin: 0 }}>
+        {summary.permanent_tools ? 'Все методики и выгрузка CSV открыты навсегда.' : 'Методики: 5 базовых, выгрузка CSV закрыта.'}{' '}
+        {summary.features.includes('crosstabs') ? 'Сравнение групп и фильтр качества доступны.' : 'Сравнение групп и фильтр качества — на Plus и Pro.'}
+      </p>
+      {!summary.can_buy ? (
+        <p className="plan-card__tokens-hint" style={{ margin: 0 }}>
+          Тариф и пакеты покупает владелец команды.
+        </p>
+      ) : null}
+      {error ? <Alert type="error" showIcon title={error} /> : null}
+    </>
+  );
+
+  const actionFor = (offer: TeamOfferInfo) => (
+    <Button
+      type={offer.kind === 'plus' ? 'primary' : 'default'}
+      loading={busy === offer.kind}
+      disabled={!summary.can_buy || !offer.available}
+      onClick={() => void buy(offer.kind)}
+    >
+      {!summary.can_buy
+        ? 'Оплачивает владелец'
+        : !offer.available
+          ? 'Недоступно при другом тарифе'
+          : summary.plan_code === offer.kind
+            ? 'Продлить на месяц'
+            : offer.days
+              ? 'Подключить'
+              : 'Купить пакет'}
+    </Button>
+  );
+
   return (
     <div className="plans-page__cards">
-      <article className="plan-card plan-card--current">
-        <div className="plan-card__head">
-          <div className="plan-card__title-row">
-            <h2 className="plan-card__name">{summary.plan_title ?? 'Бесплатная команда'}</h2>
-            <span className="plan-card__badge">Тариф команды</span>
+      {currentOffer ? null : (
+        <article className="plan-card plan-card--current">
+          <div className="plan-card__head">
+            <div className="plan-card__title-row">
+              <h2 className="plan-card__name">{summary.plan_title ?? 'Бесплатная команда'}</h2>
+              <span className="plan-card__badge">Тариф команды</span>
+            </div>
+            <p className="plan-card__tagline">
+              {summary.plan_title
+                ? `Мест с учётом владельца: ${summary.seats}. Читатели — сверх лимита. Оплачено до ${dateText(summary.period_end)}.`
+                : 'Покупки относятся только к этой команде.'}
+            </p>
           </div>
-          <p className="plan-card__tagline">
-            {summary.plan_title
-              ? `Мест с учётом владельца: ${summary.seats}. Читатели — сверх лимита. Оплачено до ${dateText(summary.period_end)}.`
-              : 'Покупки относятся только к этой команде.'}
-          </p>
-        </div>
-        {summary.ai_mode === 'suspended' ? (
-          <Alert
-            type="warning"
-            showIcon
-            title="Токены+ закончились"
-            description={
-              summary.can_buy
-                ? 'Работа с ИИ приостановлена до докупки пакета или нового месяца подписки. Остальные инструменты работают.'
-                : 'Работа с ИИ приостановлена до докупки пакета или нового месяца подписки. Попросите владельца команды докупить пакет.'
-            }
-          />
-        ) : null}
-        {summary.subscription ? (
-          <Balance
-            title="Токенов+ до конца периода"
-            hint="Остаток месячной квоты сгорает в конце оплаченного месяца."
-            balance={summary.subscription}
-          />
-        ) : null}
-        {summary.purchased_tokens > 0 || summary.subscription ? (
-          <Balance
-            title="купленных Токенов+"
-            hint="Без срока действия, сохраняются при продлении и после окончания подписки."
-            balance={{ remaining: summary.purchased_tokens, quota: summary.purchased_tokens, resets_at: null }}
-          />
-        ) : null}
-        {summary.ai_mode === 'free' ? (
-          <Balance
-            title="бесплатных токенов"
-            hint="Базовая модель GLM Flash, квота обновляется каждый месяц со дня создания команды."
-            balance={summary.free}
-          />
-        ) : null}
-        <p className="plan-card__tokens-hint" style={{ margin: 0 }}>
-          {summary.permanent_tools ? 'Все методики и выгрузка CSV открыты навсегда.' : 'Методики: 5 базовых, выгрузка CSV закрыта.'}{' '}
-          {summary.features.includes('crosstabs') ? 'Сравнение групп и фильтр качества доступны.' : 'Сравнение групп и фильтр качества — на Plus и Pro.'}
-        </p>
-        {!summary.can_buy ? (
-          <p className="plan-card__tokens-hint" style={{ margin: 0 }}>
-            Тариф и пакеты покупает владелец команды.
-          </p>
-        ) : null}
-        {error ? <Alert type="error" showIcon title={error} /> : null}
-      </article>
+          {details}
+        </article>
+      )}
 
       {summary.offers.map((offer) => (
         <OfferCard
           key={offer.kind}
           offer={offer}
-          action={
-            <Button
-              type={offer.kind === 'plus' ? 'primary' : 'default'}
-              loading={busy === offer.kind}
-              disabled={!summary.can_buy || !offer.available}
-              onClick={() => void buy(offer.kind)}
-            >
-              {!summary.can_buy
-                ? 'Оплачивает владелец'
-                : !offer.available
-                  ? 'Недоступно при другом тарифе'
-                  : summary.plan_code === offer.kind
-                    ? 'Продлить на месяц'
-                    : offer.days
-                      ? 'Подключить'
-                      : 'Купить пакет'}
-            </Button>
-          }
+          // The plan the team already has is this card: its balances and «Продлить» are in it, not in a twin above
+          current={offer === currentOffer ? `Оплачено до ${dateText(summary.period_end)}` : undefined}
+          details={offer === currentOffer ? details : undefined}
+          action={actionFor(offer)}
         />
       ))}
     </div>
@@ -414,6 +438,7 @@ export const TeamPaymentHistory = ({ organizationId }: { organizationId: string 
     <section>
       <h2 className="plans-page__section-title">Покупки команды</h2>
       <Table<TeamPaymentInfo>
+        className="app-data-table"
         rowKey="id"
         size="small"
         pagination={false}

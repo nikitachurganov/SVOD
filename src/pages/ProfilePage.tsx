@@ -15,6 +15,7 @@ import { updateMyProfile } from '../shared/api/profiles.api';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useNotifications } from '../shared/context/notifications.context';
 import { passwordRules, requiredRule } from '../shared/utils/formRules';
+import { personNameRule } from '../shared/utils/personName';
 import { ProfileAvatarCard } from '../components/profile/ProfileAvatarCard';
 import { ProfileAiTab } from '../components/profile/ProfileFutureTabs';
 import { ProfileSubscriptionTab } from '../components/profile/ProfileSubscriptionTab';
@@ -57,6 +58,7 @@ const nameRules = (label: string) => [
   requiredRule(`Укажите ${label}`),
   { min: 2, message: 'Не менее 2 символов' },
   { max: NAME_MAX_LENGTH, message: `Не более ${NAME_MAX_LENGTH} символов` },
+  personNameRule,
 ];
 
 export const ProfilePage = () => {
@@ -201,7 +203,7 @@ export const ProfilePage = () => {
                     <Form.Item
                       name="middleName"
                       label="Отчество"
-                      rules={[{ max: NAME_MAX_LENGTH, message: `Не более ${NAME_MAX_LENGTH} символов` }]}
+                      rules={[{ max: NAME_MAX_LENGTH, message: `Не более ${NAME_MAX_LENGTH} символов` }, personNameRule]}
                     >
                       <Input
                         autoComplete="additional-name"

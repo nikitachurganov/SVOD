@@ -8,6 +8,7 @@ import {
   targetOptions,
   type LogicProblem,
 } from '../../survey-logic/surveyLogicEditor';
+import { CANVAS_CARD_BACKGROUND, CANVAS_CARD_BORDER } from './canvasStyle';
 
 const NEXT_IN_ORDER = '';
 
@@ -41,8 +42,8 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
           gap: '8px 16px',
           padding: '10px 16px',
           borderRadius: 'var(--app-radius-md)',
-          background: 'var(--app-surface)',
-          border: '1px solid var(--app-border-secondary)',
+          background: CANVAS_CARD_BACKGROUND,
+          border: `1px solid ${CANVAS_CARD_BORDER}`,
           fontSize: 13,
         }}
       >

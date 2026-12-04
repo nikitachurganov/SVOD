@@ -9,6 +9,7 @@ import { buildDisplayName } from '../../shared/utils/userName';
 import type { AssignableRole, JoinRequestResponse } from '../../types/organization';
 import { seatOptionsFor } from './participants.utils';
 import { TEAM_ACC, TEAM_PREP } from '../../shared/lib/teamWords';
+import { IS_CLASSIC } from '../../shared/config/design';
 
 interface Props {
   requests: JoinRequestResponse[];
@@ -145,11 +146,12 @@ export const JoinRequestsTable = ({ requests, loading, onDecided, canAssignAdmin
   return (
     <>
       <Table<JoinRequestResponse>
+        className="app-data-table"
         rowKey="id"
         columns={columns}
         dataSource={requests}
         loading={loading}
-        locale={{ emptyText: 'Новых заявок нет. Поделитесь ссылкой через «Добавить» → «Пригласить по ссылке».' }}
+        locale={{ emptyText: IS_CLASSIC ? 'Новых заявок нет. Поделитесь ссылкой через «Добавить» → «Пригласить по ссылке».' : 'Новых заявок нет. Ссылку можно создать кнопкой «Пригласить по ссылке».' }}
         pagination={false}
         size="middle"
       />

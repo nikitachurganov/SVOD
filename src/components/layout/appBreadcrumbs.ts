@@ -1,3 +1,4 @@
+import { getSurveyExample } from '../../shared/data/surveyExamples';
 import { SURVEY_RESOURCES } from '../../shared/data/surveyResources';
 
 export type AppBreadcrumbItem = {
@@ -55,6 +56,11 @@ export const getBreadcrumbsForPath = (
     '/surveys/templates': 'Готовые анкеты',
   };
   if (sectionTitles[pathname]) return [surveysRoot, { title: sectionTitles[pathname] }];
+  if (pathname === '/surveys/examples') return [surveysRoot, { title: 'Примеры отчётов' }];
+  const exampleMatch = pathname.match(/^\/surveys\/examples\/([^/]+)$/);
+  if (exampleMatch) {
+    return [surveysRoot, { title: 'Примеры отчётов', path: '/surveys/examples' }, { title: getSurveyExample(exampleMatch[1])?.title ?? 'Пример не найден' }];
+  }
   if (pathname.startsWith('/surveys/resources/')) {
     return [surveysRoot, { title: SURVEY_RESOURCES.find((item) => pathname === `/surveys/resources/${item.slug}`)?.title ?? 'Материал не найден' }];
   }

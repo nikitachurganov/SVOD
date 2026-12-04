@@ -3,6 +3,8 @@ import { Empty, Grid, Pagination, Segmented, Select, Skeleton, Table, Tag } from
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import { DownloadOutlined, InfoCircleOutlined, RightOutlined } from '../materialIcons';
+import { IS_CLASSIC } from '../../config/design';
+import { useElementWidth } from '../../hooks/useElementWidth';
 
 import {
   getSurveyResponses,
@@ -22,6 +24,8 @@ import {
 } from './surveyFormat';
 
 const PAGE_SIZES = [20, 50, 100];
+// Fixed columns of the table (684px) plus a readable answer preview
+const TABLE_MIN_WIDTH = 860;
 
 const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -57,6 +61,11 @@ export const SurveyResponsesTab = ({
   onDownloadCsv,
 }: SurveyResponsesTabProps) => {
   const isMobile = Grid.useBreakpoint().md === false;
+  // New design: the table needs room for its fixed columns (684px) and the answer preview; with the
+  // side menu and the AI column open there can be less, so it turns into cards by its own width
+  const [feedEl, setFeedEl] = useState<HTMLDivElement | null>(null);
+  const feedWidth = useElementWidth(feedEl);
+  const useCards = IS_CLASSIC ? isMobile : isMobile || (feedWidth > 0 && feedWidth < TABLE_MIN_WIDTH);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
@@ -195,6 +204,13 @@ export const SurveyResponsesTab = ({
     filter === 'all'
       ? 'Пока никто не ответил. Когда респонденты начнут отвечать, здесь появятся их ответы — отправьте им ссылку через кнопку «Поделиться».'
       : 'Под этот фильтр ответов нет.';
+  // New design: zero rows because of the filter keep the filter and offer to reset it
+  const emptyContent = !IS_CLASSIC && filter !== 'all' ? (
+    <div className="survey-feed__empty">
+      <p>Под этот фильтр ответов нет.</p>
+      <Button onClick={() => { setFilter('all'); setPage(1); }}>Сбросить фильтр</Button>
+    </div>
+  ) : emptyText;
 
   const changePaging = (nextPage: number, nextSize: number) => {
     setPage(nextSize !== pageSize ? 1 : nextPage);
@@ -202,7 +218,45 @@ export const SurveyResponsesTab = ({
   };
 
   return (
-    <div className="survey-feed">
+    <div ref={setFeedEl} className="survey-feed">
+      {/* New design: the filter is a list next to the sorting, so it does not read as a second row of tabs */}
+      {!IS_CLASSIC ? (
+      <div className="survey-feed__toolbar">
+        <div className="survey-feed__tools">
+          <Select<FlagFilter>
+            value={filter}
+            onChange={(value) => {
+              setFilter(value);
+              setPage(1);
+            }}
+            style={{ minWidth: 200 }}
+            popupMatchSelectWidth={false}
+            aria-label="Фильтр по замечаниям качества"
+            options={[
+              { label: <FilterLabel text="Все ответы" count={totalCount} />, value: 'all' },
+              { label: <FilterLabel text="С замечаниями" count={flaggedCount} />, value: 'flagged' },
+              { label: <FilterLabel text="Без замечаний" count={Math.max(0, totalCount - flaggedCount)} />, value: 'clean' },
+            ]}
+          />
+          <Select<Order>
+            value={order}
+            onChange={(value) => {
+              setOrder(value);
+              setPage(1);
+            }}
+            style={{ minWidth: 160 }}
+            aria-label="Порядок ответов"
+            options={[
+              { label: 'Сначала новые', value: 'newest' },
+              { label: 'Сначала старые', value: 'oldest' },
+            ]}
+          />
+        </div>
+        <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={totalCount === 0}>
+          Скачать CSV
+        </Button>
+      </div>
+      ) : (
       <div className="survey-feed__toolbar">
         <Segmented<FlagFilter>
           className="survey-filter"
@@ -241,6 +295,7 @@ export const SurveyResponsesTab = ({
           </Button>
         </div>
       </div>
+      )}
 
       {flaggedCount > 0 && filter === 'all' && (
         <p className="survey-feed__note">
@@ -259,7 +314,7 @@ export const SurveyResponsesTab = ({
         />
       )}
 
-      {!failed && !isMobile && (
+      {!failed && !useCards && (
         <Table<SurveyResponseItem>
           className="survey-resp-table"
           rowKey="id"
@@ -267,7 +322,7 @@ export const SurveyResponsesTab = ({
           dataSource={shown?.items ?? []}
           loading={loading}
           pagination={false}
-          locale={{ emptyText }}
+          locale={{ emptyText: emptyContent }}
           onRow={(record) => ({
             onClick: () => onOpen(record.id),
             onKeyDown: (event) => {
@@ -285,7 +340,7 @@ export const SurveyResponsesTab = ({
         />
       )}
 
-      {!failed && isMobile && shown === null && (
+      {!failed && useCards && shown === null && (
         <div className="survey-feed__grid" aria-busy="true">
           {[0, 1, 2, 3].map((index) => (
             <div key={index} className="survey-response survey-response--skeleton">
@@ -295,11 +350,11 @@ export const SurveyResponsesTab = ({
         </div>
       )}
 
-      {isMobile && shown && shown.items.length === 0 && !failed && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+      {useCards && shown && shown.items.length === 0 && !failed && (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyContent} />
       )}
 
-      {isMobile && shown && shown.items.length > 0 && (
+      {useCards && shown && shown.items.length > 0 && (
         <div className={loading ? 'survey-feed__days is-loading' : 'survey-feed__days'}>
           {days.map((day) => (
             <Fragment key={day.key}>

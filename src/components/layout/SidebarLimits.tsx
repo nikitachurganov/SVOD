@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
 import { useSubscription } from '../../shared/hooks/subscription.hooks';
 import { getAiQuota } from '../../shared/lib/aiQuota';
 import { formatCredits, formatNumber, formatTokens, isUnlimited } from '../billing/billingFormat';
@@ -87,9 +86,9 @@ export const SidebarLimits = ({ className }: { className?: string }) => {
         <span className="min-w-0 truncate text-muted-foreground">Лимиты{plan ? ` · ${plan}` : ''}</span>
         <Link
           to="/settings?tab=plans"
-          className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground/80 transition-colors hover:text-foreground"
+          className="inline-flex shrink-0 font-medium text-foreground/80 transition-colors hover:text-foreground"
         >
-          Все <ArrowRight className="size-3" aria-hidden="true" />
+          Тарифы
         </Link>
       </div>
       {rows.map(({ label, left, usedPercent, resetsAt, warn }) => {

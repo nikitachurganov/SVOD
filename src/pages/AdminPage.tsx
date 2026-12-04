@@ -6,6 +6,7 @@ import { AdminStatsTab } from '../components/admin/AdminStatsTab';
 import { AdminUserDrawer } from '../components/admin/AdminUserDrawer';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import { listPlanRequests } from '../shared/api/admin.api';
+import { PageTabs } from '../shared/ui/PageTabs';
 import './AdminPage.css';
 
 type AdminTabKey = 'users' | 'requests' | 'stats';
@@ -53,26 +54,21 @@ export const AdminPage = () => {
         <div className="registry-page__title-row">
           <h1 className="registry-page__title">Администрирование</h1>
         </div>
-        <div className="registry-page__tabs" role="tablist" aria-label="Разделы администрирования">
-          {TAB_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === key}
-              className={`registry-page__tab${activeTab === key ? ' registry-page__tab--active' : ''}`}
-              onClick={() => setParams(key === 'users' ? {} : { tab: key }, { replace: true })}
-            >
-              {key === 'requests' && pending > 0 ? (
-                <Badge count={pending} size="small" offset={[8, -2]}>
-                  <span style={{ color: 'inherit' }}>{TAB_LABELS[key]}</span>
-                </Badge>
-              ) : (
-                TAB_LABELS[key]
-              )}
-            </button>
-          ))}
-        </div>
+        <PageTabs<AdminTabKey>
+          aria-label="Разделы администрирования"
+          value={activeTab}
+          onChange={(key) => setParams(key === 'users' ? {} : { tab: key }, { replace: true })}
+          tabs={TAB_KEYS.map((key) => ({ key, label: TAB_LABELS[key], count: key === 'requests' ? pending : undefined }))}
+          renderClassicLabel={(tab) =>
+            tab.count ? (
+              <Badge count={tab.count} size="small" offset={[8, -2]}>
+                <span style={{ color: 'inherit' }}>{tab.label}</span>
+              </Badge>
+            ) : (
+              tab.label
+            )
+          }
+        />
       </div>
 
       <div className="registry-page__content">

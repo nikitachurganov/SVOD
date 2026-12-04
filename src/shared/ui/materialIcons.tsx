@@ -61,6 +61,7 @@ export const MessageOutlined = materialIcon('chat', false, Ant.MessageOutlined);
 export const MinusOutlined = materialIcon('remove', false, Ant.MinusOutlined);
 export const MoonOutlined = materialIcon('dark-mode', false, Ant.MoonOutlined);
 export const MoreOutlined = materialIcon('more-vert', false, Ant.MoreOutlined);
+export const PauseCircleOutlined = materialIcon('pause-circle', false, Ant.PauseCircleOutlined);
 export const PlayCircleOutlined = materialIcon('play-circle', false, Ant.PlayCircleOutlined);
 export const PlusOutlined = materialIcon('add', false, Ant.PlusOutlined);
 export const QuestionCircleOutlined = materialIcon('help', false, Ant.QuestionCircleOutlined);

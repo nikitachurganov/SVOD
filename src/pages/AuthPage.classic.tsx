@@ -14,6 +14,7 @@ import {
   type OAuthProvider,
 } from '../shared/api/auth.api';
 import { HOME_PATH } from '../shared/config/appMode';
+import { personNameError } from '../shared/utils/personName';
 import logoUrl from '../assets/logo.svg';
 import yandexLogoUrl from '../assets/logo-yandex.svg';
 import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
@@ -214,8 +215,10 @@ export const AuthPageClassic = () => {
   const onSignUp = async (e: FormEvent) => {
     e.preventDefault();
     const errors: Record<string, string> = {};
-    if (!signUpFields.lastName || signUpFields.lastName.length < 2) errors['su-lastName'] = 'Фамилия обязательна (мин. 2 символа)';
-    if (!signUpFields.firstName || signUpFields.firstName.length < 2) errors['su-firstName'] = 'Имя обязательно (мин. 2 символа)';
+    if (!signUpFields.lastName.trim()) errors['su-lastName'] = 'Фамилия обязательна';
+    else { const problem = personNameError(signUpFields.lastName); if (problem) errors['su-lastName'] = `Фамилия: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`; }
+    if (!signUpFields.firstName.trim()) errors['su-firstName'] = 'Имя обязательно';
+    else { const problem = personNameError(signUpFields.firstName); if (problem) errors['su-firstName'] = `Имя: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`; }
     if (!signUpFields.email) errors['su-email'] = 'Электронная почта обязательна';
     if (!signUpFields.password || signUpFields.password.length < 8) errors['su-password'] = 'Пароль должен содержать не менее 8 символов';
     if (signUpFields.password !== signUpFields.confirmPassword) errors['su-confirmPassword'] = 'Пароли не совпадают';

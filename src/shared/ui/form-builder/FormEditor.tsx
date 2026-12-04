@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Drawer, Tabs, notification } from 'antd';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AiGlow } from '@/shared/ui/AiGlow';
 import {
   ArrowLeftOutlined,
+  AutoAwesomeOutlined,
   DeleteOutlined,
   EyeOutlined,
   PlusOutlined,
@@ -55,6 +57,11 @@ import { PageLogicBar } from './PageLogicBar';
 import { moveFieldByOffset } from '../../utils/fieldMove.utils';
 import { useResearchUnsavedChanges } from '../../hooks/useResearchUnsavedChanges';
 import { IS_CLASSIC } from '../../config/design';
+import { CANVAS_BACKGROUND } from './canvasStyle';
+
+/** Same look as «Спросить ИИ» on the survey page; the glow itself is in research-platform.css */
+const AI_TOGGLE_CLASS =
+  'survey-ai-toggle bg-[color:var(--app-surface-accent)] hover:bg-[color:var(--app-surface-hover)] dark:bg-[color:var(--app-surface-accent)] dark:hover:bg-[color:var(--app-surface-hover)] aria-pressed:border-primary dark:aria-pressed:border-primary';
 
 // ─── Public props ─────────────────────────────────────────────────────────────
 
@@ -101,8 +108,10 @@ const HeaderTitleInput = ({
 }) => (
   <div className="form-editor__title">
     <div className="form-editor__title-box" data-value={value || placeholder}>
-      <input
+      {/* A textarea, so a long name wraps like the title of the survey page instead of being cut */}
+      <textarea
         className="form-editor__title-input"
+        rows={1}
         value={value}
         placeholder={placeholder}
         aria-label={label}
@@ -110,7 +119,10 @@ const HeaderTitleInput = ({
         maxLength={200}
         onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
         }}
       />
     </div>
@@ -259,14 +271,16 @@ const ToolPanelDropZone = ({
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
+          // New design: no line between the panel and the canvas, they are one surface
           borderRight: deleteMode
             ? '2px dashed var(--app-error)'
-            : '1px solid var(--app-border-secondary)',
+            : IS_CLASSIC ? '1px solid var(--app-border-secondary)' : '1px solid transparent',
           background: deleteMode
             ? 'color-mix(in srgb, var(--app-error) 10%, var(--app-surface))'
             : 'var(--app-surface)',
           transition: 'background 150ms ease, border-color 150ms ease, border-width 150ms ease',
-          overflow: deleteMode ? 'hidden' : 'auto',
+          // The panel scrolls its list of fields itself, under the pinned title and search (ToolPanel)
+          overflow: 'hidden',
         }}
       >
         {deleteMode ? (
@@ -599,6 +613,8 @@ export const FormEditor = ({
   }, []);
   const [undoNow, setUndoNow] = useState(() => Date.now());
   const isMobile = useMediaQuery(MOBILE_QUERY);
+  // The survey page makes its header buttons large only on a phone (below md); the header here follows it
+  const isPhone = useMediaQuery('(max-width: 767px)');
   // Narrow screens get the AI chat as a full-screen drawer that starts closed
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(() => initialAiEntries.length > 0 && window.matchMedia(AI_PANEL_DEFAULT_QUERY).matches);
   const [isToolboxOpen, setIsToolboxOpen] = useState(false);
@@ -1161,6 +1177,22 @@ export const FormEditor = ({
     }
   };
 
+  // One AI button for both designs; only its place in the header row differs
+  const aiBuilderButton = !isPreviewMode && (
+    <Button
+      className={IS_CLASSIC ? undefined : AI_TOGGLE_CLASS}
+      icon={IS_CLASSIC ? <RobotOutlined /> : <><AutoAwesomeOutlined /><AiGlow /></>}
+      data-tour="ai-builder"
+      aria-pressed={isAiPanelOpen}
+      aria-label="ИИ-конструктор"
+      type={IS_CLASSIC ? (isAiPanelOpen && !isMobile ? 'default' : 'text') : undefined}
+      onClick={() => setIsAiPanelOpen((prev) => !prev)}
+      disabled={isSaving}
+    >
+      {isMobile ? null : 'ИИ-конструктор'}
+    </Button>
+  );
+
   return (
     <DndContext
       sensors={sensors}
@@ -1187,13 +1219,79 @@ export const FormEditor = ({
         }}
       >
         {/* ── Page header ── */}
+        {!IS_CLASSIC ? (
+          // The same header as on the survey page (SurveyViewPage): the same container, arrow, title, status,
+          // actions and tabs row, so nothing moves when the editor opens or closes
+          <div className="research-workspace form-editor__header">
+            <header className="survey-page__header">
+              <div className="research-workspace__heading survey-page__container">
+                <Button
+                  type="text"
+                  className="survey-page__back-link"
+                  icon={<ArrowLeftOutlined />}
+                  aria-label={isSurvey ? 'Вернуться к опросу' : 'Вернуться к списку форм'}
+                  title={isSurvey ? 'Вернуться к опросу' : 'Вернуться к списку форм'}
+                  onClick={onBack}
+                />
+                <div className="research-workspace__title">
+                  <HeaderTitleInput
+                    label={pageTitle}
+                    placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
+                    value={formTitle}
+                    error={titleError}
+                    onChange={(next) => {
+                      setFormTitle(next);
+                      if (titleError && next.trim()) {
+                        setTitleError(null);
+                      }
+                    }}
+                  />
+                  {titleBadge}
+                </div>
+                <div className="survey-page__actions">
+                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Новый черновик'}</span>}
+                  <IconDefaultButton
+                    size={isPhone ? 'large' : 'middle'}
+                    icon={<EyeOutlined />}
+                    aria-label="Предпросмотр"
+                    title="Предпросмотр"
+                    onClick={() => setIsPreviewMode(true)}
+                    disabled={isSaving}
+                  />
+                  {pendingDeletion && !isMobile && (
+                    <Button type="text" onClick={handleUndoDelete} disabled={isSaving}>
+                      Вернуть удаленный элемент
+                    </Button>
+                  )}
+                  {aiBuilderButton}
+                  <Button
+                    type="primary"
+                    size={isPhone ? 'large' : 'middle'}
+                    data-tour="save-survey"
+                    aria-label={saveButtonLabel}
+                    aria-busy={isSaving}
+                    onClick={handleSave}
+                    disabled={isSaving}
+                  >
+                    {isSaving ? 'Сохранение...' : saveButtonLabel}
+                  </Button>
+                </div>
+              </div>
+              {headerContent && (
+                <div className="survey-page__container">
+                  <div className="survey-page__tabs-row">{headerContent}</div>
+                </div>
+              )}
+            </header>
+          </div>
+        ) : (
         <div
           style={{
             background: 'var(--app-surface)',
-            borderBottom: '1px solid var(--app-border-secondary)',
             padding: isMobile ? '8px 12px' : '12px 24px',
-            // The tabs of the header stand on its border: one line, not two
-            ...(!IS_CLASSIC && headerContent ? { paddingBottom: 0 } : null),
+            // Classic: a line under the header. New design: no line, the tabs get room above (research-platform.css)
+            // and below, like on the survey page
+            ...(IS_CLASSIC ? { borderBottom: '1px solid var(--app-border-secondary)' } : null),
             flexShrink: 0,
           }}
         >
@@ -1247,19 +1345,9 @@ export const FormEditor = ({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
               {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Есть несохранённые изменения' : initialTitle ? 'Сохранено' : 'Новый черновик'}</span>}
-              {!isPreviewMode && (
-                <Button
-                  icon={<RobotOutlined />}
-                  data-tour="ai-builder"
-                  aria-pressed={isAiPanelOpen}
-                  aria-label="ИИ-конструктор"
-                  type={isAiPanelOpen && !isMobile ? 'default' : 'text'}
-                  onClick={() => setIsAiPanelOpen((prev) => !prev)}
-                  disabled={isSaving}
-                >
-                  {isMobile ? null : 'ИИ-конструктор'}
-                </Button>
-              )}
+              {/* New design: preview and undo first, the AI button right before «Сохранить», as on the survey page;
+                  the classic design keeps its order */}
+              {IS_CLASSIC && aiBuilderButton}
               <IconDefaultButton
                 size="middle"
                 icon={<EyeOutlined />}
@@ -1276,6 +1364,7 @@ export const FormEditor = ({
                   Вернуть удаленный элемент
                 </Button>
               )}
+              {!IS_CLASSIC && aiBuilderButton}
               <Button
                 type="primary"
                 data-tour="save-survey"
@@ -1290,6 +1379,7 @@ export const FormEditor = ({
           </div>
           {headerContent}
         </div>
+        )}
 
         {saveError && (
           <Alert
@@ -1301,8 +1391,11 @@ export const FormEditor = ({
           />
         )}
 
-        {/* ── Content area: builder or inline preview ── */}
+        {/* ── Content area: builder or inline preview ──
+            New design: the same container as the header (form-editor__body), so the panel and the canvas
+            share the left and right edges of the title, the tabs and the actions */}
         <div
+          className={IS_CLASSIC ? undefined : 'form-editor__body'}
           style={{
             display: 'flex',
             flexDirection: isMobile ? 'column' : 'row',
@@ -1334,20 +1427,25 @@ export const FormEditor = ({
                   flex: 1,
                   minHeight: 0,
                   minWidth: 0,
-                  height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  // Google Forms: white question cards on a dim work area
-                  background: 'var(--app-surface-dim)',
+                  background: CANVAS_BACKGROUND,
                   color: 'var(--app-text)',
+                  // New design: a dim rounded panel with the page tabs inside, kept off the bottom edge of the
+                  // window like the body of the survey page (its sides are the fields of the container)
+                  ...(IS_CLASSIC
+                    ? { height: '100%' }
+                    : { borderRadius: 'var(--app-radius-md)', marginBottom: isMobile ? 12 : 24, overflow: 'hidden' }),
                 }}
               >
-                {/* Fixed header: title + page tabs on the same surface as the other panels */}
+                {/* Fixed header: title + page tabs (classic: on the surface of the other panels) */}
                 <div
                   style={{
-                    background: 'var(--app-surface)',
-                    padding: isMobile ? '12px 0 0' : '20px 0 0',
+                    background: IS_CLASSIC ? 'var(--app-surface)' : 'transparent',
+                    padding: IS_CLASSIC ? (isMobile ? '12px 0 0' : '20px 0 0') : '8px 0 0',
                     flexShrink: 0,
+                    // New design: the same scrollbar room as the fields below, so the tabs stand over their left edge
+                    ...(IS_CLASSIC ? null : { overflow: 'hidden', scrollbarGutter: 'stable both-edges' }),
                   }}
                 >
                 {IS_CLASSIC && (
@@ -1383,7 +1481,7 @@ export const FormEditor = ({
                       setDeletePageId(targetKey);
                     }
                   }}
-                  tabBarStyle={{ margin: 0, padding: isMobile ? '0 12px' : '0 20px' }}
+                  tabBarStyle={{ margin: 0, padding: IS_CLASSIC ? (isMobile ? '0 12px' : '0 20px') : isMobile ? '0 4px' : '0 8px' }}
                   items={pages.map((page, index) => ({
                     key: page.id,
                     label: (
@@ -1410,7 +1508,10 @@ export const FormEditor = ({
                   style={{
                     flex: 1,
                     minHeight: 0,
-                    padding: isMobile ? 12 : 20,
+                    // New design: the scrollbar room is always kept, on both sides, so the fields stay even and do not
+                    // jump when the list grows
+                    padding: IS_CLASSIC ? (isMobile ? 12 : 20) : isMobile ? 12 : 20,
+                    ...(IS_CLASSIC ? null : { scrollbarGutter: 'stable both-edges' }),
                     overflowY: 'auto',
                     overflowX: 'hidden',
                     display: 'flex',
@@ -1452,7 +1553,8 @@ export const FormEditor = ({
                 <div
                   style={{
                     flexShrink: 0,
-                    padding: '8px 12px calc(8px + env(safe-area-inset-bottom))',
+                    // New design: the side fields come from the container (form-editor__body)
+                    padding: IS_CLASSIC ? '8px 12px calc(8px + env(safe-area-inset-bottom))' : '8px 0 calc(8px + env(safe-area-inset-bottom))',
                     background: 'var(--app-surface)',
                     borderTop: '1px solid var(--app-border-secondary)',
                   }}

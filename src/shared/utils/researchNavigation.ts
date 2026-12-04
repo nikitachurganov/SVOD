@@ -1,4 +1,6 @@
-export type ResearchView = 'form' | 'publication' | 'overview' | 'analytics' | 'responses' | 'insights';
+import type { SurveyDetail } from '../api/surveys.api';
+
+export type ResearchView = 'form' | 'publication' | 'overview' | 'analytics' | 'responses';
 export type ResearchSection = 'builder' | 'publication' | 'results';
 
 /** Keep respondent and legacy author links valid while giving results a separate URL space. */
@@ -11,7 +13,8 @@ export function researchRoute(pathname: string): { view: ResearchView; section: 
   if (segment === 'responses') return { view: 'responses', section: 'results', responseId: detail, known: !responseId };
   if (segment === 'analytics') return { view: 'analytics', section: 'results', known: !detail };
   if (segment === 'results') {
-    const view = detail === 'questions' ? 'analytics' : detail === 'responses' ? 'responses' : detail === 'insights' ? 'insights' : 'overview';
+    // «ИИ-инсайты» are a part of «Аналитика» (the overview) now: their old links open it
+    const view = detail === 'questions' ? 'analytics' : detail === 'responses' ? 'responses' : 'overview';
     return { view, section: 'results', responseId: view === 'responses' ? responseId : undefined, known: (!detail || ['overview', 'questions', 'responses', 'insights'].includes(detail)) && (view === 'responses' || !responseId) };
   }
   return { view: 'form', section: 'builder', known: false };
@@ -23,3 +26,16 @@ export function researchViewPath(id: string, view: ResearchView): string {
   if (view === 'publication') return `${base}/publication`;
   return `${base}/results/${view === 'analytics' ? 'questions' : view}`;
 }
+
+/** What one survey screen already knows about the survey: enough to draw the header of the next one while it loads
+ *  (survey page → editor, editor → survey page after saving or going back) */
+export type SurveyHeaderPreview = Pick<SurveyDetail, 'id' | 'name' | 'status' | 'responses_count' | 'project_id' | 'project_name'>;
+
+export const surveyHeaderPreview = (survey: SurveyHeaderPreview, name = survey.name): SurveyHeaderPreview => ({
+  id: survey.id,
+  name,
+  status: survey.status,
+  responses_count: survey.responses_count,
+  project_id: survey.project_id,
+  project_name: survey.project_name,
+});

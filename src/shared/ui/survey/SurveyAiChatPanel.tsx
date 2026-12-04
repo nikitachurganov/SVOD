@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Drawer, Grid, Input, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { CopyOutlined, RobotOutlined, SendOutlined } from '../materialIcons';
+import { AutoAwesomeOutlined, CloseOutlined, CopyOutlined, RobotOutlined, SendOutlined } from '../materialIcons';
 import axios from 'axios';
 
 import {
@@ -14,6 +14,10 @@ import { useSubscription } from '../../hooks/subscription.hooks';
 import { getAiQuota } from '../../lib/aiQuota';
 import { billingErrorMessage } from '../../lib/billingErrors';
 import { CrosstabView } from './CrosstabView';
+import { IS_CLASSIC } from '../../config/design';
+
+/** How long the docked column takes to slide out; the same number is in research-platform.css */
+const DOCK_SLIDE_MS = 240;
 
 const EXAMPLE_PROMPTS = [
   'Какие главные выводы по результатам опроса?',
@@ -82,6 +86,8 @@ interface SurveyAiChatPanelProps {
   excludeFlagged: boolean;
   /** Starter questions that fit the tab the user is on */
   suggestions?: string[];
+  /** Set while there is nothing to analyse (no answers yet): shown instead of the starter questions, sending is off */
+  unavailableNote?: string;
   /** Draw the chat as a column of the page layout (no overlay) instead of a Drawer */
   dock?: boolean;
   /** Shown in the intro of the docked agent: survey name and a one-line summary */
@@ -102,6 +108,7 @@ export const SurveyAiChatPanel = ({
   surveyId,
   excludeFlagged,
   suggestions,
+  unavailableNote,
   dock = false,
   agentContext,
   requestConsent,
@@ -113,11 +120,47 @@ export const SurveyAiChatPanel = ({
   const bubbleBg = dock ? 'var(--app-surface-elevated)' : 'var(--app-bg)';
   const isMobile = Grid.useBreakpoint().md === false;
   const { subscription, team, refresh: refreshSubscription } = useSubscription();
-  const quotaExhausted = getAiQuota(subscription, team).exhausted;
+  // No data to analyse works like an exhausted quota: the field stays, sending does not
+  const quotaExhausted = getAiQuota(subscription, team).exhausted || Boolean(unavailableNote);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const dockRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // The docked column slides out before it leaves the page, so it stays mounted for the length of that animation
+  const [dockShown, setDockShown] = useState(open);
+  const [dockClosing, setDockClosing] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setDockShown(true);
+      setDockClosing(false);
+      return;
+    }
+    setDockClosing(true);
+    const timer = window.setTimeout(() => { setDockShown(false); setDockClosing(false); }, DOCK_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  // The docked column behaves like a dialog for the keyboard: focus moves into it on opening, Escape
+  // closes it (the page then returns focus to the button that opened it)
+  useEffect(() => {
+    if (!dock || !open) return;
+    const frame = requestAnimationFrame(() => {
+      dockRef.current?.querySelector<HTMLElement>('textarea:not([disabled]), button.survey-ai-dock__panel-button')?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      // A modal on top (consent, preview) handles its own Escape
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) onCloseRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [dock, open]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -167,10 +210,16 @@ export const SurveyAiChatPanel = ({
     }
   };
 
-  const title = (
+  // The new design names the helper the same way in the drawer as in the docked column
+  const title = IS_CLASSIC ? (
     <span>
       <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 8 }} />
       Спросить ИИ о результатах
+    </span>
+  ) : (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      <AutoAwesomeOutlined style={{ color: 'var(--primary)', fontSize: 18 }} />
+      ИИ-помощник
     </span>
   );
 
@@ -230,8 +279,9 @@ export const SurveyAiChatPanel = ({
               сервис хуже, чем 1 курса?». ИИ сопоставит группы, посчитает различия и найдёт цитаты в
               открытых ответах именно этой группы.
             </p>
+            {unavailableNote && <p style={{ margin: 0, color: 'var(--app-text)' }}>{unavailableNote}</p>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {(suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
+              {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -381,30 +431,35 @@ export const SurveyAiChatPanel = ({
 
   if (dock) {
     // The chat state lives in this component, so closing the column keeps the conversation
-    if (!open) return null;
+    // (the classic design has no slide animation, so it closes at once)
+    if (!open && !(dockShown && !IS_CLASSIC)) return null;
     const canSend = !isLoading && !quotaExhausted && draft.trim().length > 0;
     return (
-      <aside className="survey-ai-dock" aria-label="Агент">
+      <aside ref={dockRef} className={`survey-ai-dock${dockClosing && !open ? ' survey-ai-dock--closing' : ''}`} aria-label="ИИ-помощник">
         <div className="survey-ai-dock__head">
           {headerBack && <div className="survey-ai-dock__back">{headerBack}</div>}
           <div className="survey-ai-dock__title-row">
-            <span className="survey-ai-dock__title">{agentContext?.name ?? 'Опрос'}</span>
+            {/* The page already names the survey: the column names the helper, with the same sparkles as its button */}
+            <span className="survey-ai-dock__title"><AutoAwesomeOutlined className="survey-ai-dock__title-icon" />ИИ-помощник</span>
             {headerStatus}
             {headerActions}
-            <Button className="survey-ai-dock__panel-button" aria-label="Закрыть ИИ-помощника" onClick={onClose}>Закрыть</Button>
+            {/* A cross in the new design (like the other icon buttons of the header); the classic one keeps the word */}
+            {IS_CLASSIC
+              ? <Button className="survey-ai-dock__panel-button" aria-label="Закрыть ИИ-помощника" onClick={onClose}>Закрыть</Button>
+              : <Button className="survey-ai-dock__panel-button" icon={<CloseOutlined />} aria-label="Закрыть ИИ-помощника" title="Закрыть" onClick={onClose} />}
           </div>
         </div>
 
         {consentOpen ? consentContent : <div className="ag-feed" ref={listRef}>
           {entries.length === 0 && (
             <div className="ag-intro">
-              <h2>Что вы хотите узнать?</h2>
+              <h2>{unavailableNote ? 'Анализ пока недоступен' : 'Что вы хотите узнать?'}</h2>
               <p>
                 {agentContext?.meta ? `${agentContext.meta}. ` : ''}
-                Спросите про ответы: агент сопоставит группы, посчитает различия и найдёт цитаты.
+                {unavailableNote ?? 'Спросите про ответы: агент сопоставит группы, посчитает различия и найдёт цитаты.'}
               </p>
               <div className="ag-chips">
-                {(suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
+                {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
                   <button key={prompt} type="button" className="ag-chip" onClick={() => void send(prompt)}>
                     {prompt}
                   </button>
@@ -470,6 +525,7 @@ export const SurveyAiChatPanel = ({
                   void send(draft);
                 }
               }}
+              aria-label="Вопрос ИИ-помощнику"
               placeholder="Спросите об ответах опроса"
               autoSize={{ minRows: 1, maxRows: 6 }}
               disabled={isLoading || quotaExhausted}

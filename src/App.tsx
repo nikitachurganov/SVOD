@@ -41,7 +41,7 @@ import { useOrganization } from './shared/hooks/organization.hooks';
 import { SurveysSidebar } from './components/layout/SurveysSidebar';
 import { SurveysSidebarClassic } from './components/layout/SurveysSidebar.classic';
 import { getSurveysNavKey } from './components/layout/surveysNavItems';
-import { IS_CLASSIC, switchDesign } from './shared/config/design';
+import { IS_CLASSIC } from './shared/config/design';
 
 import { AppContentHeader } from './components/layout/AppContentHeader';
 import { AppContentHeaderClassic } from './components/layout/AppContentHeader.classic';
@@ -56,6 +56,7 @@ import { PublicLegalLayout } from './components/legal/PublicLegalLayout';
 import { PaywallModalHost } from './components/billing/PaywallModalHost';
 import { SubscriptionProvider } from './shared/context/subscription.provider';
 import { OnboardingGate } from './components/onboarding/OnboardingGate';
+import { DesignUpdateModal } from './components/layout/DesignUpdateModal';
 import { EmailVerificationBanner } from './components/layout/EmailVerificationBanner';
 import { TourProvider } from './components/tour/TourProvider';
 
@@ -68,15 +69,6 @@ import { trackPageview } from './shared/analytics/metrika';
 import { AppShellSkeleton, PublicFormSkeleton, RouteSkeleton } from './shared/ui/skeletons/PageSkeletons';
 import './research-platform.css';
 import './survey-home.css';
-
-/** Only administrators may keep the new design: anybody else who has it (a shared browser) goes back */
-const DesignGuard = () => {
-  const { profile } = useAuth();
-  useEffect(() => {
-    if (!IS_CLASSIC && profile && profile.role !== 'admin') switchDesign('classic');
-  }, [profile]);
-  return null;
-};
 
 // The top bar of the production design keeps the account menu and the notifications in it
 const ContentHeader = IS_CLASSIC ? AppContentHeaderClassic : AppContentHeader;
@@ -93,6 +85,8 @@ const SurveyStudiesPage = lazyPage(() => import('./pages/SurveyStudiesPage'), 'S
 const SurveyProjectsPage = lazyPage(() => import('./pages/SurveyProjectsPage'), 'SurveyProjectsPage');
 const SurveyTemplatesPage = lazyPage(() => import('./pages/SurveyTemplatesPage'), 'SurveyTemplatesPage');
 const SurveyResourcePage = lazyPage(() => import('./pages/SurveyResourcePage'), 'SurveyResourcePage');
+const SurveyExamplesPage = lazyPage(() => import('./pages/SurveyExamplesPage'), 'SurveyExamplesPage');
+const SurveyExamplePage = lazyPage(() => import('./pages/SurveyExamplePage'), 'SurveyExamplePage');
 const ProjectSurveysPage = lazyPage(() => import('./pages/ProjectSurveysPage'), 'ProjectSurveysPage');
 const CreateSurveyPage = IS_CLASSIC
   ? lazyPage(() => import('./pages/CreateSurveyPage.classic'), 'CreateSurveyPageClassic')
@@ -296,7 +290,9 @@ const AppLayoutContent = () => {
   // Pages with their own title row have no breadcrumb bar on desktop; it stays where the sidebar is hidden.
   // Only a research's own pages (editor, results) keep the bar: it carries the breadcrumb trail and the create button there.
   const isResearchPage = /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(location.pathname);
-  const hideContentHeader = !IS_CLASSIC && (isSurveyHome || (isDesktop && !isResearchPage));
+  // The manual builder is the same editor as /edit, so it keeps the trail too; the AI start screen has its own header
+  const isManualCreate = location.pathname === '/surveys/create' && new URLSearchParams(location.search).get('mode') === 'manual';
+  const hideContentHeader = !IS_CLASSIC && (isSurveyHome || (isDesktop && !isResearchPage && !isManualCreate));
 
   const shellClass = (IS_CLASSIC ? [
     'app-shell-grid',
@@ -325,7 +321,8 @@ const AppLayoutContent = () => {
 
       <OnboardingGate />
 
-      <DesignGuard />
+
+      <DesignUpdateModal />
 
       <PaywallModalHost />
 
@@ -629,12 +626,16 @@ const surveyRoutes: RouteObject[] = [
     { path: 'surveys/projects', element: <Navigate to="/surveys" replace /> },
     { path: 'surveys/templates', element: <Navigate to="/surveys" replace /> },
     { path: 'surveys/resources/:slug', element: <Navigate to="/surveys" replace /> },
+    { path: 'surveys/examples', element: <Navigate to="/surveys" replace /> },
+    { path: 'surveys/examples/:slug', element: <Navigate to="/surveys" replace /> },
   ] : []),
   ...(!IS_CLASSIC ? [
     { path: 'surveys/studies', element: <SurveyStudiesPage /> },
     { path: 'surveys/projects', element: <SurveyProjectsPage /> },
     { path: 'surveys/templates', element: <SurveyTemplatesPage /> },
     { path: 'surveys/resources/:slug', element: <SurveyResourcePage /> },
+    { path: 'surveys/examples', element: <SurveyExamplesPage /> },
+    { path: 'surveys/examples/:slug', element: <SurveyExamplePage /> },
   ] : []),
 
   { path: 'surveys/create', element: <EditorOnly to="/surveys"><CreateSurveyPage /></EditorOnly> },

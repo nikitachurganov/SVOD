@@ -120,18 +120,16 @@ export const HeaderProfileMenuContent = ({
       </div>
       )}
 
-      {isAdmin && (
-        // Administrators only: try the new design on real data and come back (src/shared/config/design.ts)
-        <div className="app-profile-dropdown__item app-profile-dropdown__item--switch">
-          <span className="app-profile-dropdown__label">Новый дизайн</span>
-          <Switch
-            size="small"
-            checked={!IS_CLASSIC}
-            onChange={(on) => switchDesign(on ? 'new' : 'classic')}
-            aria-label="Новый дизайн"
-          />
-        </div>
-      )}
+      {/* Anybody may go to the new design from the previous one and come back (src/shared/config/design.ts) */}
+      <div className="app-profile-dropdown__item app-profile-dropdown__item--switch">
+        <span className="app-profile-dropdown__label">Новый дизайн</span>
+        <Switch
+          size="small"
+          checked={!IS_CLASSIC}
+          onChange={(on) => switchDesign(on ? 'new' : 'classic')}
+          aria-label="Новый дизайн"
+        />
+      </div>
 
       <hr className="app-profile-dropdown__divider" />
 

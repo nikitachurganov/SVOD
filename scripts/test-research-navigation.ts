@@ -3,7 +3,7 @@ import { readResearchFilters, selectResearch } from '../src/shared/utils/surveyC
 import type { SurveyListItem } from '../src/shared/api/surveys.api.ts';
 import { researchRoute, researchViewPath, type ResearchView } from '../src/shared/utils/researchNavigation.ts';
 
-for (const view of ['form', 'publication', 'overview', 'analytics', 'responses', 'insights'] as ResearchView[]) {
+for (const view of ['form', 'publication', 'overview', 'analytics', 'responses'] as ResearchView[]) {
   const route = researchRoute(researchViewPath('study', view));
   assert.equal(route.view, view, `Deep link must restore ${view}`);
   assert.equal(route.known, true);
@@ -13,6 +13,7 @@ assert.equal(researchRoute('/surveys/study/responses/legacy-response').responseI
 assert.equal(researchRoute('/surveys/study/analytics').view, 'analytics');
 assert.equal(researchRoute('/surveys/study/form').section, 'builder');
 assert.equal(researchRoute('/surveys/study/results/').view, 'overview');
+assert.equal(researchRoute('/surveys/study/results/insights').view, 'overview', 'Old insights links open the analytics');
 for (const invalid of ['unknown', 'results/unknown', 'results/insights/extra', 'publication/extra', 'form/extra', 'responses/one/extra', 'results/responses/one/extra']) {
   assert.equal(researchRoute(`/surveys/study/${invalid}`).known, false, `Reject unknown route ${invalid}`);
 }

@@ -15,6 +15,8 @@ import {
 } from '../shared/ui/materialIcons';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useAuth } from '../shared/hooks/auth.hooks';
+import { IS_CLASSIC } from '../shared/config/design';
+import { PageTabs } from '../shared/ui/PageTabs';
 import { buildDisplayName } from '../shared/utils/userName';
 import { localizeAppLink } from '../shared/lib/localizeLink';
 import {
@@ -588,7 +590,27 @@ export const ParticipantsPage = () => {
 
   if (!activeOrganization) return null;
 
-  const headerAction = canManage ? (
+  const openManualInvite = () => {
+    // Without a free paid seat the form opens with the free role, so it can be sent at once
+    setInviteRole(freeSeatsKnown === 0 ? 'reader' : 'editor');
+    setInviteOpen(true);
+  };
+
+  // The new design: the two ways to add a person are two plain buttons, not a menu
+  const headerButtons = canManage ? (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {isOwner ? (
+        <Button icon={<LinkOutlined />} onClick={() => setJoinLinkOpen(true)}>
+          Пригласить по ссылке
+        </Button>
+      ) : null}
+      <Button type="primary" icon={<UserAddOutlined />} onClick={openManualInvite}>
+        Добавить вручную
+      </Button>
+    </div>
+  ) : null;
+
+  const headerDropdown = canManage ? (
     <Dropdown
       classNames={{ root: 'app-menu-dropdown' }}
       trigger={['click']}
@@ -634,28 +656,23 @@ export const ParticipantsPage = () => {
       <div className="registry-page__header">
         <div className="registry-page__title-row">
           <h1 className="registry-page__title">Участники</h1>
-          {headerAction}
+          {IS_CLASSIC ? headerDropdown : headerButtons}
         </div>
-        <div className="registry-page__tabs" role="tablist" aria-label="Разделы участников">
-          {visibleTabs.map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === key}
-              className={`registry-page__tab${activeTab === key ? ' registry-page__tab--active' : ''}`}
-              onClick={() => setActiveTab(key)}
-            >
-              {key === 'requests' && joinRequests.length > 0 ? (
-                <Badge count={joinRequests.length} size="small" offset={[8, -2]}>
-                  <span style={{ color: 'inherit' }}>{TAB_LABELS[key]}</span>
-                </Badge>
-              ) : (
-                TAB_LABELS[key]
-              )}
-            </button>
-          ))}
-        </div>
+        <PageTabs<ParticipantsTabKey>
+          aria-label="Разделы участников"
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={visibleTabs.map((key) => ({ key, label: TAB_LABELS[key], count: key === 'requests' ? joinRequests.length : undefined }))}
+          renderClassicLabel={(tab) =>
+            tab.count ? (
+              <Badge count={tab.count} size="small" offset={[8, -2]}>
+                <span style={{ color: 'inherit' }}>{tab.label}</span>
+              </Badge>
+            ) : (
+              tab.label
+            )
+          }
+        />
       </div>
 
       <div className="registry-page__content">
@@ -675,6 +692,7 @@ export const ParticipantsPage = () => {
                 <TeamQuotaSummary usage={seatUsage} canBuy={isOwner} onBuy={buySeats} manages={canManage} team={teamBilling} />
               ) : null}
               <Table<MemberRow>
+                className="app-data-table"
                 rowKey={(row) => `${row.kind}:${row.id}`}
                 columns={memberColumns}
                 dataSource={memberRows}
@@ -741,6 +759,7 @@ export const ParticipantsPage = () => {
               />
             ) : (
               <Table<InvitationResponse>
+                className="app-data-table"
                 rowKey="id"
                 columns={inviteColumns}
                 dataSource={invitations}

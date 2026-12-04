@@ -10,6 +10,7 @@ import { FieldTypeSettings } from './FieldTypeSettings';
 import { FieldMoveControls } from './FieldMoveControls';
 import { FieldJumpsEditor } from './FieldJumpsEditor';
 import type { FieldOption, FormFieldInstance } from '../../types/form-builder.types';
+import { CANVAS_CARD_BACKGROUND, CANVAS_CARD_BORDER } from './canvasStyle';
 
 interface FieldBlockProps {
   field: FormFieldInstance;
@@ -47,9 +48,9 @@ export const FieldBlock = ({
   return (
     <div
       style={{
-        // Google Forms question card: white, radius 16, lifted only while it is dragged
-        background: 'var(--app-surface)',
-        border: `1px solid ${isDraggingOverlay ? 'var(--app-primary)' : 'var(--app-border-secondary)'}`,
+        // A filled card like the question rows of the survey page (classic: white framed card); lifted only while dragged
+        background: CANVAS_CARD_BACKGROUND,
+        border: `1px solid ${isDraggingOverlay ? 'var(--app-primary)' : CANVAS_CARD_BORDER}`,
         borderRadius: 'var(--app-radius-md)',
         boxShadow: isDraggingOverlay ? 'var(--app-elevation-2)' : 'none',
         overflow: 'hidden',

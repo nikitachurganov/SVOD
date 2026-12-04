@@ -45,7 +45,8 @@ let projectList = [project];
 let delayCatalog = false;
 let oldCatalogPending = false;
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
-await context.addInitScript(() => { localStorage.setItem('access_token', 'fixture-only'); localStorage.setItem('active_organization_id', 'team-one'); });
+// The research card with six tabs is the new design; DesignGuard keeps it only for an application administrator
+await context.addInitScript(() => { localStorage.setItem('access_token', 'fixture-only'); localStorage.setItem('active_organization_id', 'team-one'); localStorage.setItem('svod.design', 'new'); });
 await context.route('**/*', async (route) => {
   const request = route.request();
   if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue();
@@ -53,7 +54,7 @@ await context.route('**/*', async (route) => {
   const path = url.pathname.replace(/^.*?(?=\/(?:auth|organizations|surveys|survey-projects|survey-templates|billing|notifications|methodologies)(?:\/|$))/, '');
   const method = request.method();
   const reply = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
-  if (path === '/auth/me') return reply({ id: 'tester', firstName: 'Анна', lastName: 'Исследователь', email: 'test@example.invalid', emailVerified: true, createdAt: timestamp });
+  if (path === '/auth/me') return reply({ id: 'tester', firstName: 'Анна', lastName: 'Исследователь', email: 'test@example.invalid', emailVerified: true, createdAt: timestamp, role: 'admin' });
   if (path === '/organizations/default') return reply({ ...org, my_role: readonly ? 'reader' : 'owner' });
   if (path === '/organizations/my') return reply([{ ...org, my_role: readonly ? 'reader' : 'owner' }, team]);
   if (path.endsWith('/seat-usage')) return reply({ billing_enabled: false });
@@ -314,7 +315,14 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   console.log('Home and workspace header passed');
   await page.getByRole('link', { name: survey.name, exact: true }).click();
-  await visible(page.getByRole('tab', { name: 'Публикация', exact: true }));
+  await visible(page.getByRole('tab', { name: 'Настройки', exact: true }));
+  // The global actions stay in the header on every tab
+  for (const tab of ['Форма', 'Аналитика', 'Вопросы', 'Настройки']) {
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await visible(page.getByRole('button', { name: 'Редактировать', exact: true }));
+    await visible(page.getByRole('button', { name: 'Поделиться', exact: true }));
+  }
+  await page.getByRole('tab', { name: 'Форма', exact: true }).click();
   await page.getByRole('button', { name: 'Свернуть навигацию' }).click();
   assert(await page.locator('.app-shell-grid--collapsed').count() === 1, 'Desktop navigation must collapse');
   await page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
@@ -326,7 +334,8 @@ try {
   await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
   await visible(page.locator('.survey-ai-dock'));
   await page.getByRole('button', { name: 'Закрыть ИИ-помощника' }).click();
-  await page.getByRole('tab', { name: 'Публикация', exact: true }).click();
+  assert(await page.evaluate(() => document.activeElement?.hasAttribute('data-ai-toggle')), 'Closing the AI returns focus to its button');
+  await page.getByRole('tab', { name: 'Настройки', exact: true }).click();
   await visible(page.getByRole('button', { name: 'Опубликовать опрос', exact: true }));
   failPublish = true;
   await page.getByRole('button', { name: /Опубликовать опрос/ }).click();
@@ -343,8 +352,8 @@ try {
   assert(survey.status === 'open', 'Cancelling stop must preserve collection');
   await screenshot('publication-desktop');
   console.log('Publication error/retry and stop confirmation passed');
-  await page.getByRole('tab', { name: 'Результаты', exact: true }).click();
-  await page.getByRole('tab', { name: 'ИИ-инсайты', exact: true }).click();
+  // The AI insights are a section of «Аналитика»
+  await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
   await visible(page.getByText('Мнения о доставке разделились'));
   await page.getByRole('button', { name: question.label, exact: true }).click();
   await visible(page.locator('#question-q-one'));
@@ -374,7 +383,7 @@ try {
   await page.getByRole('button', { name: 'Отменить изменения', exact: true }).click();
   assert(await page.getByPlaceholder('Название опроса').inputValue() === 'Новый опрос об опыте', 'Undo must restore the draft');
   await page.getByPlaceholder('Название опроса').fill('Несохранённая работа');
-  await page.getByRole('tab', { name: 'Публикация', exact: true }).click();
+  await page.getByRole('tab', { name: 'Настройки', exact: true }).click();
   await visible(page.getByRole('dialog', { name: 'Оставить несохранённые изменения?' }));
   await page.getByRole('button', { name: 'Остаться', exact: true }).click();
   await page.getByRole('dialog', { name: 'Оставить несохранённые изменения?' }).waitFor({ state: 'hidden' });
@@ -390,11 +399,12 @@ try {
   await visible(page.getByRole('heading', { name: 'Несохранённая работа' }));
   assert(survey.name === 'Несохранённая работа', 'Save must persist through the API');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('tab', { name: 'Публикация', exact: true }).click();
+  await page.getByRole('tab', { name: 'Настройки', exact: true }).click();
   await visible(page.getByLabel('Ссылка для респондентов'));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Mobile must not overflow');
   await screenshot('publication-mobile');
   readonly = true;
+  // The old link of «ИИ-инсайты» opens «Аналитика»
   await page.goto(`${origin}/surveys/${survey.id}/results/insights`);
   await visible(page.getByText('Мнения о доставке разделились'));
   assert(await page.getByRole('button', { name: 'Обновить', exact: true }).count() === 0, 'Reader must not run AI generation');
@@ -402,7 +412,7 @@ try {
   readonly = false;
   failResults = true;
   await page.goto(`${origin}/surveys/${survey.id}/publication`);
-  await visible(page.getByRole('heading', { name: 'Подготовьте опрос к встрече с аудиторией' }));
+  await visible(page.getByRole('heading', { name: 'Приём ответов открыт' }));
   await page.goto(`${origin}/surveys/create?mode=manual`);
   await visible(page.getByPlaceholder('Название опроса'));
   assert(await page.locator('.ai-composer').count() === 0, 'Manual creation must start without AI');

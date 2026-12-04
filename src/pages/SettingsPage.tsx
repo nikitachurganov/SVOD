@@ -3,6 +3,7 @@ import { ReturnedPaymentNotice } from '../components/billing/ReturnedPaymentNoti
 import { OrganizationSettingsSection } from '../components/organization/OrganizationSettingsSection';
 import { HOME_PATH } from '../shared/config/appMode';
 import { useOrganization } from '../shared/hooks/organization.hooks';
+import { PageTabs } from '../shared/ui/PageTabs';
 import { PlansPage } from './PlansPage';
 
 type SettingsTabKey = 'team' | 'plans';
@@ -34,20 +35,12 @@ export const SettingsPage = () => {
           <h1 className="registry-page__title">Настройки</h1>
         </div>
         {tabs.length > 1 ? (
-          <div className="registry-page__tabs" role="tablist" aria-label="Разделы настроек">
-            {tabs.map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === key}
-                className={`registry-page__tab${activeTab === key ? ' registry-page__tab--active' : ''}`}
-                onClick={() => setActiveTab(key)}
-              >
-                {TAB_LABELS[key]}
-              </button>
-            ))}
-          </div>
+          <PageTabs<SettingsTabKey>
+            aria-label="Разделы настроек"
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={tabs.map((key) => ({ key, label: TAB_LABELS[key] }))}
+          />
         ) : null}
       </div>
 

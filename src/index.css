@@ -1800,13 +1800,14 @@ html[data-theme] body {
   padding: 24px 0 32px;
 }
 
-/* Centred in the working area (the sidebar is outside it); never wider than 1480px */
+/* Centred in the working area (the sidebar is outside it); never wider than 1480px.
+   The side padding equals the one of the top bar (20px), so the breadcrumbs and the content share the left edge */
 .survey-page__container {
   box-sizing: border-box;
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 20px;
 }
 
 .survey-page__status--open.ant-tag {
@@ -1819,6 +1820,12 @@ html[data-theme='light'] .survey-page__status--open.ant-tag {
   color: #0a3818 !important;
   background: #c4eed0 !important;
   border-color: #a5dcb4 !important;
+}
+
+/* The tabs of a study are shadcn pills: a row of them in the header, with room below before the border */
+.survey-page__section-tabs[data-slot='tabs'],
+.survey-page__tabs[data-slot='tabs'] {
+  padding-bottom: 12px;
 }
 
 /* The tabs of «Результаты» are the last row of the header: they lie on its bottom border too */
@@ -1851,7 +1858,7 @@ html[data-theme='light'] .survey-page__status--open.ant-tag {
 
 @media (max-width: 1023px) {
   .survey-page__container {
-    padding: 0 24px;
+    padding: 0 20px;
   }
 }
 
@@ -2897,13 +2904,6 @@ html[data-theme='dark'] .app-form-fill__logo {
   height: auto;
 }
 
-.public-form-flow__submit-bar {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-width: 0;
-}
 /* The short note under the last page of a public form: the browser identifier of the respondent */
 .public-form-flow__privacy-note {
   margin: 24px 0 0;
@@ -2917,6 +2917,13 @@ html[data-theme='dark'] .app-form-fill__logo {
   text-decoration: underline;
 }
 
+.public-form-flow__submit-bar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
 
 /* The row of the public form: the buttons take the room, the «i» button stays at the right end */
 .public-form-flow .app-form-fill__actions-inner {
@@ -3475,24 +3482,50 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   outline-offset: 1px;
 }
 
-/* Page tabs: rounded folder tabs in Google Sans; the active one shares the dim work area below it,
-   so they read as one (Google Forms) */
+/* Page tabs: the line style of shadcn tabs (variant="line"): plain text, the active page is bright with a 2px
+   line under it. The tabs stay antd editable tabs for the close cross and the «+» button */
 .form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab {
-  border-color: transparent;
-  border-radius: var(--app-radius-sm) var(--app-radius-sm) 0 0 !important;
-  background: transparent;
+  position: relative;
+  margin: 0 !important;
+  padding: 10px 12px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--app-text-secondary);
   font-family: var(--app-font-display);
   font-weight: 500;
+  transition: color 0.2s;
 }
 
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover {
-  background: var(--app-surface-hover);
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover,
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn,
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover .ant-tabs-tab-btn {
+  color: var(--app-text);
 }
 
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active {
-  background: var(--app-surface-dim);
-  border-color: transparent;
-  border-bottom-color: var(--app-surface-dim);
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  text-shadow: none;
+}
+
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active::after {
+  background: var(--app-text);
+}
+
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-remove {
+  margin-inline-start: 4px;
+  color: var(--app-text-secondary);
 }
 
 .form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-nav-add {
@@ -4367,33 +4400,27 @@ html[data-theme='dark'] .survey-card__status--closed { color: var(--brand-100); 
 
 .survey-form-outline__list,
 .survey-form-outline__sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.survey-form-outline__list {
-  border: 1px solid var(--app-border-secondary);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.survey-form-outline__list > li + li,
-.survey-form-outline__sublist > li {
-  border-top: 1px solid var(--app-border-secondary);
-}
-
+/* Each question is its own tile: no border and no number, a fill a step apart from the card around it */
 .survey-form-outline__row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 10px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface));
 }
 
 .survey-form-outline__num {
-  color: var(--app-text-secondary);
-  font-variant-numeric: tabular-nums;
+  display: none;
 }
 
 .survey-form-outline__label {
@@ -4409,34 +4436,28 @@ html[data-theme='dark'] .survey-card__status--closed { color: var(--brand-100); 
 
 /* A group is a heading over its questions, which are set in a step */
 .survey-form-outline__group-title {
-  padding: 10px 16px;
+  padding: 4px 4px 8px;
   font-weight: 600;
   color: var(--app-text);
-  background: var(--app-bg);
 }
 
-.survey-form-outline__sublist .survey-form-outline__row {
-  padding-left: 32px;
+.survey-form-outline__sublist {
+  padding-left: 16px;
 }
 
 @media (max-width: 767px) {
   .survey-form-outline__row {
-    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 6px;
     padding: 10px 12px;
   }
 
   .survey-form-outline__row > :last-child {
-    grid-column: 2;
     justify-self: start;
   }
 
-  .survey-form-outline__group-title {
-    padding: 10px 12px;
-  }
-
-  .survey-form-outline__sublist .survey-form-outline__row {
-    padding-left: 20px;
+  .survey-form-outline__sublist {
+    padding-left: 8px;
   }
 }
 

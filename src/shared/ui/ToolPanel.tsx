@@ -1,7 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Input } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
+import { IS_CLASSIC } from '../config/design';
+
+// Headings follow the type scale of docs/BRANDING.md, like the other pages: the panel title is Title M,
+// the group names are Caption in sentence case (capitals are kept for short badges only)
+const PANEL_TITLE_STYLE: CSSProperties = {
+  fontFamily: 'var(--app-font-display)',
+  fontSize: 16,
+  lineHeight: '24px',
+  fontWeight: 500,
+  color: 'var(--app-text)',
+};
+const GROUP_LABEL_STYLE: CSSProperties = {
+  display: 'block',
+  fontSize: 12,
+  lineHeight: '16px',
+  fontWeight: 500,
+  marginBottom: 8,
+  color: 'var(--app-text-secondary)',
+};
+const CLASSIC_GROUP_LABEL_STYLE: CSSProperties = {
+  display: 'block',
+  fontSize: 11,
+  fontWeight: 600,
+  textTransform: 'uppercase',
+  letterSpacing: '0.06em',
+  marginBottom: 8,
+  color: 'var(--app-text-placeholder)',
+};
 
 // ─── Color config for tool-panel field groups ─────────────────────────────────
 
@@ -123,16 +151,23 @@ export const ToolPanel = ({
   }, [search, allowTextBlock]);
 
   const hasResults = Object.keys(groupedByCategory).length > 0;
+  // Beside the canvas the title and the search stay put and only the list of fields scrolls;
+  // in the phone sheet (tapToAdd) the sheet itself scrolls, as before
+  const pinHeader = !tapToAdd;
+  const padding = tapToAdd ? 16 : 20;
+  // New design: the editor container gives the left field, so the title and the fields start at the edge of the header
+  const start = pinHeader && !IS_CLASSIC ? 0 : padding;
 
   return (
     <div
       style={{
         display: 'flex',
-        padding: tapToAdd ? 16 : 20,
+        padding: pinHeader ? 0 : padding,
         flexDirection: 'column',
         alignItems: 'flex-start',
         gap: 16,
         alignSelf: 'stretch',
+        ...(pinHeader ? { flex: 1, minHeight: 0 } : null),
       }}
     >
       <div
@@ -141,9 +176,10 @@ export const ToolPanel = ({
           flexDirection: 'column',
           gap: 12,
           alignSelf: 'stretch',
+          ...(pinHeader ? { flexShrink: 0, padding: `${padding}px ${padding}px 0 ${start}px` } : null),
         }}
       >
-        <span style={{ fontWeight: 600, fontSize: 14 }}>Поля формы</span>
+        <span style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
         {/* One field with the icon inside: the old search box had its input and its button framed differently */}
         <Input
           prefix={<SearchOutlined aria-hidden />}
@@ -161,22 +197,13 @@ export const ToolPanel = ({
           flexDirection: 'column',
           gap: 20,
           alignSelf: 'stretch',
+          ...(pinHeader ? { flex: 1, minHeight: 0, overflowY: 'auto', padding: `0 ${padding}px ${padding}px ${start}px` } : null),
         }}
       >
         {hasResults ? (
           Object.entries(groupedByCategory).map(([category, fields]) => (
             <div key={category}>
-              <span
-                style={{
-                  display: 'block',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textTransform: 'uppercase' as const,
-                  letterSpacing: '0.06em',
-                  marginBottom: 8,
-                  color: 'var(--app-text-placeholder)',
-                }}
-              >
+              <span style={IS_CLASSIC ? CLASSIC_GROUP_LABEL_STYLE : GROUP_LABEL_STYLE}>
                 {category}
               </span>
               <div

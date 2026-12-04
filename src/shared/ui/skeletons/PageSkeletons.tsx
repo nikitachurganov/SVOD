@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { IS_CLASSIC } from '../../config/design';
+import { researchRoute, type ResearchView } from '../../utils/researchNavigation';
 import './skeletons.css';
 
 type BoneProps = {
@@ -153,7 +155,37 @@ export const SurveyOverviewSkeleton = () => (
   </div>
 );
 
-export const SurveyViewSkeleton = () => (
+/** The body of one survey tab, drawn under tabs that have already switched while the panel mounts */
+export const SurveyTabSkeleton = ({ view }: { view: 'overview' | 'form' | 'publication' | 'responses' | 'analytics' }) => (
+  <Busy>
+    {view === 'form' ? (
+      <div className="sk-stack" style={{ gap: 8 }}>
+        {range(8).map((index) => (
+          <Bone key={index} h={46} r={12} />
+        ))}
+      </div>
+    ) : view === 'publication' ? (
+      <div className="sk-stack" style={{ gap: 16 }}>
+        {range(3).map((index) => (
+          <div key={index} className="sk-panel sk-stack" style={{ gap: 14 }}>
+            <Bone w="40%" h={18} />
+            <Bone w={index % 2 ? '64%' : '88%'} />
+            <Bone w={160} h={32} r={8} />
+          </div>
+        ))}
+      </div>
+    ) : view === 'responses' ? (
+      <div className="sk-panel">
+        <TableRowsSkeleton />
+      </div>
+    ) : (
+      <SurveyOverviewSkeleton />
+    )}
+  </Busy>
+);
+
+/** The classic design keeps its own survey page header */
+const SurveyViewSkeletonClassic = () => (
   <Busy className="survey-page">
     <header className="survey-page__header">
       <div className="survey-page__container">
@@ -183,6 +215,47 @@ export const SurveyViewSkeleton = () => (
     </div>
   </Busy>
 );
+
+/**
+ * The survey page before anything about the survey is known (a page opened by its address).
+ * The new design draws the real header with its classes, so the arrow, the title, the actions and the
+ * tabs stand where the page will put them; the body is the skeleton of the tab in the address.
+ */
+export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView }) =>
+  IS_CLASSIC ? (
+    <SurveyViewSkeletonClassic />
+  ) : (
+    <Busy className="survey-page survey-page--agent-layout research-workspace">
+      <div className="survey-page__main">
+        <header className="survey-page__header">
+          <div className="research-workspace__heading survey-page__container">
+            <Bone w={32} h={32} r={8} className="survey-page__back-link" />
+            <div className="research-workspace__title">
+              <Bone w={420} h={32} r={8} style={{ maxWidth: '100%' }} />
+              <Bone w={58} h={22} r={6} style={{ flex: 'none', marginTop: 5 }} />
+            </div>
+            <div className="survey-page__actions">
+              <Bone w={32} h={32} r={8} />
+              <Bone w={32} h={32} r={8} />
+              {/* «Спросить ИИ» and «Редактировать» */}
+              <Bone w={116} h={32} r={8} />
+              <Bone w={128} h={32} r={8} />
+            </div>
+          </div>
+          <div className="survey-page__container">
+            <div className="survey-page__tabs-row">
+              <Bone w={462} h={38} r={10} style={{ maxWidth: '100%' }} />
+            </div>
+          </div>
+        </header>
+        <div className="survey-page__body">
+          <div className="survey-page__container">
+            <SurveyTabSkeleton view={view} />
+          </div>
+        </div>
+      </div>
+    </Busy>
+  );
 
 export const FormEditorSkeleton = () => (
   <Busy className="sk-editor">
@@ -325,7 +398,7 @@ export const RouteSkeleton = () => {
   if (path === '/surveys') return <SurveysHomeSkeleton />;
   if (path.startsWith('/surveys/projects/')) return <ProjectSurveysSkeleton />;
   if (/^\/(surveys|forms)\/(create|[^/]+\/edit)$/.test(path)) return <FormEditorSkeleton />;
-  if (path.startsWith('/surveys/')) return <SurveyViewSkeleton />;
+  if (path.startsWith('/surveys/')) return <SurveyViewSkeleton view={researchRoute(path).view} />;
   if (/^\/(requests|forms)\/[^/]+$/.test(path)) return <DetailPageSkeleton />;
   if (path === '/profile') return <ProfileSkeleton />;
   if (path === '/admin') return <RegistryPageSkeleton tabs />;

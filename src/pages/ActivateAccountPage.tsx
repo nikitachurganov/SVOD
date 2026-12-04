@@ -11,6 +11,7 @@ import {
 } from '../shared/api/auth.api';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { passwordRules, phoneRules, requiredRule } from '../shared/utils/formRules';
+import { personNameRule } from '../shared/utils/personName';
 import logoUrl from '../assets/logo.svg';
 import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
 import './AuthPage.css';
@@ -140,14 +141,14 @@ export const ActivateAccountPage = () => {
                 className="auth-page__form"
               >
                 <div className="auth-page__field-row">
-                  <Form.Item name="lastName" label="Фамилия" rules={[requiredRule('Введите фамилию')]}>
+                  <Form.Item name="lastName" label="Фамилия" rules={[requiredRule('Введите фамилию'), personNameRule]}>
                     <Input autoComplete="family-name" />
                   </Form.Item>
-                  <Form.Item name="firstName" label="Имя" rules={[requiredRule('Введите имя')]}>
+                  <Form.Item name="firstName" label="Имя" rules={[requiredRule('Введите имя'), personNameRule]}>
                     <Input autoComplete="given-name" />
                   </Form.Item>
                 </div>
-                <Form.Item name="middleName" label="Отчество">
+                <Form.Item name="middleName" label="Отчество" rules={[personNameRule]}>
                   <Input autoComplete="additional-name" />
                 </Form.Item>
                 <Form.Item name="phoneNumber" label="Телефон" rules={phoneRules(false)}>

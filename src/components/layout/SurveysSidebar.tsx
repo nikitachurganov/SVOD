@@ -92,8 +92,9 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
         <div className={cn('flex flex-col gap-2.5', edge ? 'p-0' : 'p-2.5')}>
           {/* Team switcher: 10px around, the badge sits in the icon slot */}
           <div className={cn('flex gap-1.5', collapsed ? 'flex-col items-center' : 'items-center')}>
+          {/* my-1.5: the 28px button sits in the middle of a 40px row, on the centre line of the breadcrumbs */}
           {collapsed && <Tooltip><TooltipTrigger asChild>
-                <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? 'Развернуть навигацию' : isDesktop ? 'Свернуть навигацию' : 'Закрыть боковую навигацию'} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8eaed] text-muted-foreground transition-colors hover:bg-[#dfe2e5] dark:bg-white/10 dark:hover:bg-white/15">
+                <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? 'Развернуть навигацию' : isDesktop ? 'Свернуть навигацию' : 'Закрыть боковую навигацию'} className="my-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8eaed] text-muted-foreground transition-colors hover:bg-[#dfe2e5] dark:bg-white/10 dark:hover:bg-white/15">
                   {collapsed ? <PanelLeft className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
                 </button>
               </TooltipTrigger><TooltipContent side="right" sideOffset={4}>{collapsed ? 'Развернуть навигацию' : 'Свернуть навигацию'}</TooltipContent></Tooltip>}
@@ -180,12 +181,10 @@ export const SurveysSidebar = ({ isDesktop, isMobileOpen, onNavigate, isCollapse
                   <DropdownMenuItem className={itemClass} onSelect={() => navigate('/profile')}><User className="h-4 w-4 text-muted-foreground" />Профиль</DropdownMenuItem>
                   <DropdownMenuItem className={itemClass} onSelect={() => navigate('/settings?tab=plans')}><CircleArrowUp className="h-4 w-4 text-muted-foreground" />Тарифы</DropdownMenuItem>
                   <DropdownMenuItem className={itemClass} onSelect={() => void start()}><ClipboardList className="h-4 w-4 text-muted-foreground" />Пройти обучение</DropdownMenuItem>
-                  {profile?.role === 'admin' && <>
-                    <DropdownMenuSeparator />
-                    {/* Administrators only: back to the design everybody else sees (src/shared/config/design.ts) */}
-                    <DropdownMenuItem className={itemClass} onSelect={() => switchDesign('classic')}><Undo2 className="h-4 w-4 text-muted-foreground" />Старый дизайн</DropdownMenuItem>
-                    <DropdownMenuItem className={itemClass} onSelect={() => navigate('/admin')}><ShieldCheck className="h-4 w-4 text-muted-foreground" />Админка</DropdownMenuItem>
-                  </>}
+                  <DropdownMenuSeparator />
+                  {/* Back to the previous design: it keeps the same switch, so the way forward is there too (src/shared/config/design.ts) */}
+                  <DropdownMenuItem className={itemClass} onSelect={() => switchDesign('classic')}><Undo2 className="h-4 w-4 text-muted-foreground" />Старый дизайн</DropdownMenuItem>
+                  {profile?.role === 'admin' && <DropdownMenuItem className={itemClass} onSelect={() => navigate('/admin')}><ShieldCheck className="h-4 w-4 text-muted-foreground" />Админка</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className={cn(itemClass, 'text-muted-foreground')} onSelect={() => void signOut()}><LogOut className="h-4 w-4" />Выйти</DropdownMenuItem>
                 </DropdownMenuContent>
