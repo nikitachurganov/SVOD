@@ -36,6 +36,19 @@ class AdminTeamBalance(BaseModel):
     free_resets_at: datetime | None
 
 
+class AdminOnboarding(BaseModel):
+    """What the person answered in the sign-up questionnaire: the codes and the text next to «Другое»."""
+
+    occupation: str | None
+    occupation_other: str | None
+    # One answer in the current questionnaire, possibly several in the first one
+    purposes: list[str]
+    purpose_other: str | None
+    source: str | None
+    source_other: str | None
+    completed_at: datetime | None
+
+
 class AdminUserRow(BaseModel):
     """One line of the user table. The password hash and tokens never get here."""
 
@@ -65,6 +78,12 @@ class AdminUserRow(BaseModel):
     surveys_count: int
     responses_count: int
     deletion_requested_at: datetime | None
+    # Made at least one survey of their own (the sample survey of a new workspace does not count)
+    created_survey: bool = False
+    # Ran any AI action at least once
+    used_ai: bool = False
+    # None: the questionnaire was not answered
+    onboarding: AdminOnboarding | None = None
 
 
 class AdminUserList(BaseModel):

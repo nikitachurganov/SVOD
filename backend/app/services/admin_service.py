@@ -40,11 +40,13 @@ from app.repositories import (
     survey_repository,
     token_grant_repository,
 )
+from app.models.user_onboarding import UserOnboarding
 from app.schemas.admin import (
     AdminAiLogRow,
     AdminEvent,
     AdminGrantRequest,
     AdminLimits,
+    AdminOnboarding,
     AdminPayment,
     AdminPlanRequest,
     AdminPlanRequestList,
@@ -81,6 +83,9 @@ AI_LOG_SHOWN = 50
 REQUESTS_SHOWN = 20
 PAYMENTS_SHOWN = 20
 MAX_PAGE_SIZE = 100
+# The Excel export takes every person that matches the filters, up to this many
+MAX_EXPORT_ROWS = 50_000
+EXPORT_CHUNK = 1_000
 
 
 def _now() -> datetime:
@@ -185,6 +190,9 @@ def _row(
     surveys: int,
     responses: int,
     teams: list[AdminTeamBalance] | None = None,
+    created_survey: bool = False,
+    used_ai: bool = False,
+    onboarding: UserOnboarding | None = None,
 ) -> AdminUserRow:
     paid = ent.plan.code != PLAN_START
     teams = teams or []
@@ -221,7 +229,57 @@ def _row(
         surveys_count=surveys,
         responses_count=responses,
         deletion_requested_at=user.deletion_requested_at,
+        created_survey=created_survey,
+        used_ai=used_ai,
+        onboarding=_onboarding(onboarding),
     )
+
+
+def _onboarding(row: UserOnboarding | None) -> AdminOnboarding | None:
+    if row is None:
+        return None
+    return AdminOnboarding(
+        occupation=row.occupation,
+        occupation_other=row.occupation_other,
+        purposes=list(row.purposes or []),
+        purpose_other=row.purpose_other,
+        source=row.source,
+        source_other=row.source_other,
+        completed_at=row.survey_completed_at,
+    )
+
+
+async def _table_rows(
+    session: AsyncSession, rows: list[tuple[User, Subscription | None]], now: datetime
+) -> list[AdminUserRow]:
+    """The table lines of the people found, with the numbers read for all of them at once."""
+    ids = [user.id for user, _ in rows]
+    entitlements = {user.id: _entitlements(sub, now) for user, sub in rows}
+    used = await admin_repository.usage_by_user(
+        session,
+        {user.id: entitlements[user.id].ai_window_start for user, sub in rows if sub is not None},
+        METRIC_AI_TOKENS,
+    )
+    surveys = await admin_repository.survey_counts_by_owner(session, ids)
+    responses = await admin_repository.response_counts_by_owner(session, ids)
+    teams = await _team_balances(session, ids, now)
+    authors = await admin_repository.survey_authors(session, ids)
+    ai_users = await admin_repository.ai_users(session, ids)
+    answers = await admin_repository.onboarding_by_user(session, ids)
+    return [
+        _row(
+            user,
+            entitlements[user.id],
+            ai_used=used.get(user.id, 0),
+            surveys=surveys.get(user.id, 0),
+            responses=responses.get(user.id, 0),
+            teams=teams.get(user.id),
+            created_survey=user.id in authors,
+            used_ai=user.id in ai_users,
+            onboarding=answers.get(user.id),
+        )
+        for user, _ in rows
+    ]
 
 
 async def list_users(
@@ -237,6 +295,8 @@ async def list_users(
     descending: bool,
     page: int,
     page_size: int,
+    created_survey: bool | None = None,
+    used_ai: bool | None = None,
 ) -> AdminUserList:
     now = _now()
     page = max(page, 1)
@@ -255,33 +315,55 @@ async def list_users(
         descending=descending,
         offset=(page - 1) * page_size,
         limit=page_size,
+        created_survey=created_survey,
+        used_ai=used_ai,
     )
-    ids = [user.id for user, _ in rows]
-    entitlements = {user.id: _entitlements(sub, now) for user, sub in rows}
-    used = await admin_repository.usage_by_user(
-        session,
-        {user.id: entitlements[user.id].ai_window_start for user, sub in rows if sub is not None},
-        METRIC_AI_TOKENS,
-    )
-    surveys = await admin_repository.survey_counts_by_owner(session, ids)
-    responses = await admin_repository.response_counts_by_owner(session, ids)
-    teams = await _team_balances(session, ids, now)
     return AdminUserList(
-        items=[
-            _row(
-                user,
-                entitlements[user.id],
-                ai_used=used.get(user.id, 0),
-                surveys=surveys.get(user.id, 0),
-                responses=responses.get(user.id, 0),
-                teams=teams.get(user.id),
-            )
-            for user, _ in rows
-        ],
+        items=await _table_rows(session, rows, now),
         total=total,
         page=page,
         page_size=page_size,
     )
+
+
+async def export_users(
+    session: AsyncSession,
+    *,
+    query: str | None,
+    tier: str | None,
+    email_verified: bool | None,
+    is_active: bool | None,
+    role: str | None,
+    deletion_requested: bool | None,
+    sort: str,
+    descending: bool,
+    created_survey: bool | None = None,
+    used_ai: bool | None = None,
+) -> list[AdminUserRow]:
+    """Every person that matches the filters of the table, in its order, for the Excel file."""
+    now = _now()
+    rows, _ = await admin_repository.list_users(
+        session,
+        now=now,
+        grace_days=settings.BILLING_PAST_DUE_GRACE_DAYS,
+        query=query.strip() if query else None,
+        tier=tier,
+        email_verified=email_verified,
+        is_active=is_active,
+        role=role,
+        deletion_requested=deletion_requested,
+        sort=sort,
+        descending=descending,
+        offset=0,
+        limit=MAX_EXPORT_ROWS,
+        created_survey=created_survey,
+        used_ai=used_ai,
+    )
+    # The numbers are read with IN (...) lists: in chunks, to stay far below the limit of query parameters
+    lines: list[AdminUserRow] = []
+    for start in range(0, len(rows), EXPORT_CHUNK):
+        lines.extend(await _table_rows(session, rows[start : start + EXPORT_CHUNK], now))
+    return lines
 
 
 def _limits(plan: Plan) -> AdminLimits:
@@ -359,7 +441,17 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
         else await token_grant_repository.remaining(session, user_id, now)
     )
     renewals = [team.free_resets_at for team in owned if team.free_resets_at is not None]
-    user_row = _row(user, ent, ai_used=ai_used, surveys=surveys, responses=responses, teams=teams)
+    user_row = _row(
+        user,
+        ent,
+        ai_used=ai_used,
+        surveys=surveys,
+        responses=responses,
+        teams=teams,
+        created_survey=bool(await admin_repository.survey_authors(session, [user_id])),
+        used_ai=bool(await admin_repository.ai_users(session, [user_id])),
+        onboarding=(await admin_repository.onboarding_by_user(session, [user_id])).get(user_id),
+    )
     return AdminUserDetail(
         user=user_row,
         subscription=AdminSubscription(

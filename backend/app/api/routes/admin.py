@@ -5,9 +5,10 @@ added later cannot be left open by mistake, and it is read from the database on 
 """
 
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 
 from app.api.deps import AdminUser, DbSession, get_admin_user
 from app.schemas.admin import (
@@ -25,7 +26,12 @@ from app.schemas.admin import (
     AdminUserPatch,
 )
 from app.schemas.survey import SurveyResponseDetail
-from app.services import admin_service, admin_survey_service, plan_request_service
+from app.services import (
+    admin_export_service,
+    admin_service,
+    admin_survey_service,
+    plan_request_service,
+)
 
 router = APIRouter(dependencies=[Depends(get_admin_user)])
 
@@ -39,6 +45,8 @@ async def list_users(
     is_active: bool | None = None,
     role: Literal["user", "admin"] | None = None,
     deletion_requested: bool | None = None,
+    created_survey: bool | None = None,
+    used_ai: bool | None = None,
     sort: Literal["created_at", "last_login_at", "email", "name", "plan_ends_at"] = "created_at",
     direction: Literal["asc", "desc"] = "desc",
     page: int = Query(default=1, ge=1),
@@ -52,10 +60,49 @@ async def list_users(
         is_active=is_active,
         role=role,
         deletion_requested=deletion_requested,
+        created_survey=created_survey,
+        used_ai=used_ai,
         sort=sort,
         descending=direction == "desc",
         page=page,
         page_size=page_size,
+    )
+
+
+# Declared before ``/users/{user_id}`` so that "export.xlsx" is not taken for a user id
+@router.get("/users/export.xlsx")
+async def export_users(
+    session: DbSession,
+    q: str | None = Query(default=None, max_length=100),
+    tier: Literal["free", "paid", "trial", "past_due"] | None = None,
+    email_verified: bool | None = None,
+    is_active: bool | None = None,
+    role: Literal["user", "admin"] | None = None,
+    deletion_requested: bool | None = None,
+    created_survey: bool | None = None,
+    used_ai: bool | None = None,
+    sort: Literal["created_at", "last_login_at", "email", "name", "plan_ends_at"] = "created_at",
+    direction: Literal["asc", "desc"] = "desc",
+) -> Response:
+    """Every person that matches the filters of the table, as an Excel file."""
+    rows = await admin_service.export_users(
+        session,
+        query=q,
+        tier=tier,
+        email_verified=email_verified,
+        is_active=is_active,
+        role=role,
+        deletion_requested=deletion_requested,
+        created_survey=created_survey,
+        used_ai=used_ai,
+        sort=sort,
+        descending=direction == "desc",
+    )
+    stamp = datetime.now(timezone(timedelta(hours=3))).strftime("%Y-%m-%d")
+    return Response(
+        content=admin_export_service.build_users_xlsx(rows),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="svod-users-{stamp}.xlsx"'},
     )
 
 

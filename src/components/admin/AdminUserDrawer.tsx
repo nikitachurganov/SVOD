@@ -35,6 +35,12 @@ import { formatNumber, formatTokens, isUnlimited } from '../billing/billingForma
 import { AdminUserSurveys } from './AdminUserSurveys';
 import { GrantPlanModal } from './GrantPlanModal';
 import {
+  OCCUPATION_LABELS,
+  PURPOSE_LABELS,
+  SOURCE_LABELS,
+  answerText,
+} from '../onboarding/onboardingOptions';
+import {
   AI_ACTION_LABELS,
   EVENT_LABELS,
   INTERVAL_LABELS,
@@ -342,6 +348,8 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
           },
           { key: 'surveys', label: 'Опросов', children: user.surveys_count },
           { key: 'responses', label: 'Ответов', children: user.responses_count },
+          { key: 'created_survey', label: 'Создал опрос', children: user.created_survey ? 'да' : 'нет' },
+          { key: 'used_ai', label: 'Использовал ИИ', children: user.used_ai ? 'да' : 'нет' },
           ...(user.deletion_requested_at
             ? [
                 {
@@ -353,6 +361,45 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
             : []),
         ]}
       />
+
+      <h3 className="admin-section">Анкета при регистрации</h3>
+      {user.onboarding ? (
+        <Descriptions
+          size="small"
+          column={1}
+          items={[
+            {
+              key: 'occupation',
+              label: 'Роль',
+              children:
+                answerText(OCCUPATION_LABELS, user.onboarding.occupation, user.onboarding.occupation_other) ||
+                '—',
+            },
+            {
+              key: 'purpose',
+              label: 'Цель первого опроса',
+              children:
+                [
+                  user.onboarding.purposes.map((code) => PURPOSE_LABELS[code] ?? code).join('; '),
+                  user.onboarding.purpose_other,
+                ]
+                  .filter(Boolean)
+                  .join(': ') || '—',
+            },
+            {
+              key: 'source',
+              label: 'Откуда узнал',
+              children:
+                answerText(SOURCE_LABELS, user.onboarding.source, user.onboarding.source_other) || '—',
+            },
+            ...(user.onboarding.completed_at
+              ? [{ key: 'at', label: 'Заполнена', children: formatDateTime(user.onboarding.completed_at) }]
+              : []),
+          ]}
+        />
+      ) : (
+        <div style={{ color: 'var(--app-text-secondary)' }}>Не заполнена</div>
+      )}
 
       <h3 className="admin-section">Тариф</h3>
       <Descriptions

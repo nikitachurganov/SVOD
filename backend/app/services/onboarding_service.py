@@ -52,8 +52,9 @@ async def submit_survey(
     row = await user_onboarding_repository.get_or_create(session, user.id)
     row.occupation = payload.occupation
     row.occupation_other = _other_text(payload.occupation == OTHER, payload.occupation_other)
-    row.purposes = list(payload.purposes)
-    row.purpose_other = _other_text(OTHER in payload.purposes, payload.purpose_other)
+    # The column is a list: the first questionnaire allowed several purposes, the current one asks for one
+    row.purposes = [payload.purpose]
+    row.purpose_other = _other_text(payload.purpose == OTHER, payload.purpose_other)
     row.source = payload.source
     row.source_other = _other_text(payload.source == OTHER, payload.source_other)
     if row.survey_completed_at is None:

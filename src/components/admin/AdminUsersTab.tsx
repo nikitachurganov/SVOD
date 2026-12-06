@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Card, Input, Select, Space, Table, Tag } from 'antd';
+import { Alert, Card, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
-import { ReloadOutlined } from '../../shared/ui/materialIcons';
-import { adminErrorText, listAdminUsers } from '../../shared/api/admin.api';
+import { DownloadOutlined, ReloadOutlined } from '../../shared/ui/materialIcons';
+import { adminErrorText, downloadAdminUsersXlsx, listAdminUsers } from '../../shared/api/admin.api';
+import { useNotifications } from '../../shared/context/notifications.context';
 import type {
   AdminSortField,
   AdminTeamBalance,
@@ -14,7 +15,15 @@ import type {
   Paged,
 } from '../../types/admin';
 import { formatTokens } from '../billing/billingFormat';
+import {
+  OCCUPATION_LABELS,
+  PURPOSE_LABELS,
+  SOURCE_LABELS,
+  answerText,
+} from '../onboarding/onboardingOptions';
 import { PLAN_TITLES, STATUS_LABELS, formatDate, formatDateTime, personName } from './adminLabels';
+import { AdminColumnsPicker } from './AdminColumnsPicker';
+import { useColumnPresets } from './useColumnPresets';
 
 const PAGE_SIZE = 25;
 
@@ -36,6 +45,35 @@ const ACTIVE_OPTIONS = [
 ];
 
 const muted = { color: 'var(--app-text-secondary)' } as const;
+
+/** The columns that can be hidden; «Пользователь» is always shown */
+const TOGGLABLE_COLUMNS = [
+  { key: 'phone', title: 'Телефон' },
+  { key: 'verified', title: 'Почта' },
+  { key: 'created_at', title: 'Регистрация' },
+  { key: 'last_login_at', title: 'Последний вход' },
+  { key: 'plan_ends_at', title: 'Тариф' },
+  { key: 'teams', title: 'Команда' },
+  { key: 'tokens', title: 'Токены (потрачено)' },
+  { key: 'tokens_plus', title: 'Токены+ (остаток)' },
+  { key: 'surveys', title: 'Опросов' },
+  { key: 'responses', title: 'Ответов' },
+  { key: 'created_survey', title: 'Создал опрос' },
+  { key: 'used_ai', title: 'Использовал ИИ' },
+  { key: 'occupation', title: 'Роль (анкета)' },
+  { key: 'purpose', title: 'Цель первого опроса' },
+  { key: 'source', title: 'Откуда узнал' },
+  { key: 'state', title: 'Статус' },
+];
+
+const ALL_COLUMN_KEYS = TOGGLABLE_COLUMNS.map((column) => column.key);
+const COLUMNS_STORAGE_KEY = 'svod.admin.users.columns.v1';
+
+const Answer = ({ text }: { text: string }) =>
+  text ? <span title={text}>{text}</span> : <span style={muted}>—</span>;
+
+const YesMark = ({ value }: { value: boolean }) =>
+  value ? <Tag color="success">Да</Tag> : <span style={muted}>Нет</span>;
 
 const TEAM_ROLE_LABELS: Record<string, string> = {
   owner: 'владелец',
@@ -90,6 +128,11 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
   const [tier, setTier] = useState<AdminTier | undefined>();
   const [verified, setVerified] = useState<'yes' | 'no' | undefined>();
   const [active, setActive] = useState<'yes' | 'no' | undefined>();
+  const [createdSurvey, setCreatedSurvey] = useState(false);
+  const [usedAi, setUsedAi] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const { notifyError } = useNotifications();
+  const columnsState = useColumnPresets(COLUMNS_STORAGE_KEY, ALL_COLUMN_KEYS, ALL_COLUMN_KEYS);
   const [sort, setSort] = useState<AdminSortField>('created_at');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -103,13 +146,28 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       tier,
       email_verified: verified === undefined ? undefined : verified === 'yes',
       is_active: active === undefined ? undefined : active === 'yes',
+      // A ticked box keeps those who did it; an empty one does not filter
+      created_survey: createdSurvey || undefined,
+      used_ai: usedAi || undefined,
       sort,
       direction,
       page,
       page_size: PAGE_SIZE,
     }),
-    [search, tier, verified, active, sort, direction, page],
+    [search, tier, verified, active, createdSurvey, usedAi, sort, direction, page],
   );
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { page: _page, page_size: _size, ...filters } = query;
+      await downloadAdminUsersXlsx(filters);
+    } catch (err) {
+      notifyError('Не удалось выгрузить пользователей', adminErrorText(err, 'Попробуйте ещё раз'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -257,6 +315,46 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       { title: 'Опросов', dataIndex: 'surveys_count', key: 'surveys', width: 90 },
       { title: 'Ответов', dataIndex: 'responses_count', key: 'responses', width: 90 },
       {
+        title: 'Создал опрос',
+        key: 'created_survey',
+        width: 120,
+        render: (_, row) => <YesMark value={row.created_survey} />,
+      },
+      {
+        title: 'Использовал ИИ',
+        key: 'used_ai',
+        width: 130,
+        render: (_, row) => <YesMark value={row.used_ai} />,
+      },
+      {
+        title: 'Роль (анкета)',
+        key: 'occupation',
+        width: 230,
+        render: (_, row) => (
+          <Answer
+            text={answerText(OCCUPATION_LABELS, row.onboarding?.occupation, row.onboarding?.occupation_other)}
+          />
+        ),
+      },
+      {
+        title: 'Цель первого опроса',
+        key: 'purpose',
+        width: 250,
+        render: (_, row) => {
+          const answers = row.onboarding;
+          const labels = (answers?.purposes ?? []).map((code) => PURPOSE_LABELS[code] ?? code).join('; ');
+          return <Answer text={labels && answers?.purpose_other ? `${labels}: ${answers.purpose_other}` : labels} />;
+        },
+      },
+      {
+        title: 'Откуда узнал',
+        key: 'source',
+        width: 210,
+        render: (_, row) => (
+          <Answer text={answerText(SOURCE_LABELS, row.onboarding?.source, row.onboarding?.source_other)} />
+        ),
+      },
+      {
         title: 'Статус',
         key: 'state',
         width: 220,
@@ -271,6 +369,12 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       },
     ];
   }, [sort, direction]);
+
+  const shownColumns = useMemo(
+    () => columns.filter((column) => column.key === 'name' || columnsState.visible.includes(String(column.key))),
+    [columns, columnsState.visible],
+  );
+  const tableWidth = shownColumns.reduce((sum, column) => sum + (Number(column.width) || 120), 0);
 
   const handleTableChange = (
     pagination: TablePaginationConfig,
@@ -322,7 +426,30 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
           onChange={withFirstPage((value: 'yes' | 'no' | undefined) => setActive(value))}
           className="admin-filters__select"
         />
+        <Checkbox
+          checked={createdSurvey}
+          onChange={(event) => withFirstPage(setCreatedSurvey)(event.target.checked)}
+        >
+          Создал опрос
+        </Checkbox>
+        <Checkbox checked={usedAi} onChange={(event) => withFirstPage(setUsedAi)(event.target.checked)}>
+          Использовал ИИ
+        </Checkbox>
         <Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Обновить" />
+        <div className="admin-filters__end">
+          <AdminColumnsPicker
+            columns={TOGGLABLE_COLUMNS}
+            visible={columnsState.visible}
+            presets={columnsState.presets}
+            activePreset={columnsState.activePreset}
+            onChange={columnsState.setVisible}
+            onSavePreset={columnsState.savePreset}
+            onDeletePreset={columnsState.deletePreset}
+          />
+          <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void handleExport()}>
+            Выгрузить в Excel
+          </Button>
+        </div>
       </div>
 
       {error ? (
@@ -340,11 +467,11 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       ) : (
         <Table<AdminUserRow>
           rowKey="id"
-          columns={columns}
+          columns={shownColumns}
           dataSource={data?.items ?? []}
           loading={loading}
           size="middle"
-          scroll={{ x: 1380 }}
+          scroll={{ x: tableWidth }}
           locale={{ emptyText: 'Никого не найдено' }}
           onChange={handleTableChange}
           pagination={{

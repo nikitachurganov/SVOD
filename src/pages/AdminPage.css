@@ -142,3 +142,87 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
     width: 100%;
   }
 }
+
+/* The column picker and the export sit at the right end of the filter row */
+.admin-filters__end {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin-columns {
+  width: 280px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+
+.admin-columns__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 6px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.admin-columns__head:not(:first-child) {
+  margin-top: 14px;
+}
+
+.admin-columns__hint {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+
+.admin-columns__presets {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-columns__preset {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--app-radius-md, 8px);
+}
+
+.admin-columns__preset.is-active {
+  background: var(--app-surface-accent);
+}
+
+.admin-columns__preset-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-columns__preset.is-active .admin-columns__preset-name {
+  font-weight: 600;
+}
+
+.admin-columns__save {
+  width: 100%;
+}
+
+.admin-columns__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 767px) {
+  .admin-filters__end {
+    margin-left: 0;
+  }
+}

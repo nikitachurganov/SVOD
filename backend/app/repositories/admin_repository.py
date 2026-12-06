@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, case, false, func, or_, select, tuple_
+from sqlalchemy import ColumnElement, and_, case, exists, false, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants.billing_plans import (
@@ -25,6 +25,7 @@ from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.team_billing import TeamBilling
 from app.models.usage_counter import UsageCounter
 from app.models.user import User
+from app.models.user_onboarding import UserOnboarding
 from app.repositories.survey_repository import WELCOME_PROJECT_NAME
 
 TIER_FREE = "free"
@@ -63,6 +64,20 @@ def tier_conditions(
         Subscription.current_period_end + timedelta(days=grace_days) > now,
     )
     return active, trial, past_due
+
+
+def _made_a_survey() -> ColumnElement[bool]:
+    """The person is the author of a survey of their own (any status, the sample survey aside)."""
+    return exists(
+        select(Survey.id)
+        .outerjoin(SurveyProject, SurveyProject.id == Survey.project_id)
+        .where(Survey.created_by_user_id == User.id, _not_the_sample())
+    )
+
+
+def _ran_the_ai() -> ColumnElement[bool]:
+    """Any AI action of the person is in the log; a failed one counts too, it was a real attempt."""
+    return exists(select(AIUsageLog.id).where(AIUsageLog.user_id == User.id))
 
 
 def _tier_condition(tier: str, now: datetime, grace_days: int) -> ColumnElement[bool]:
@@ -110,8 +125,11 @@ async def list_users(
     sort: str,
     descending: bool,
     offset: int,
-    limit: int,
+    limit: int | None,
+    created_survey: bool | None = None,
+    used_ai: bool | None = None,
 ) -> tuple[list[tuple[User, Subscription | None]], int]:
+    """One page of people with their subscription rows and how many match the filters in all."""
     conditions: list[ColumnElement[bool]] = []
     if query:
         pattern = _like_pattern(query.strip())
@@ -140,6 +158,11 @@ async def list_users(
             else User.deletion_requested_at.is_(None)
         )
 
+    if created_survey is not None:
+        conditions.append(_made_a_survey() if created_survey else ~_made_a_survey())
+    if used_ai is not None:
+        conditions.append(_ran_the_ai() if used_ai else ~_ran_the_ai())
+
     join = User.id == Subscription.user_id
     stmt = select(User, Subscription).outerjoin(Subscription, join)
     count_stmt = select(func.count(User.id)).select_from(User).outerjoin(Subscription, join)
@@ -147,13 +170,10 @@ async def list_users(
         stmt = stmt.where(condition)
         count_stmt = count_stmt.where(condition)
 
-    rows = (
-        await session.execute(
-            stmt.order_by(*_order_by(sort, descending, now, grace_days))
-            .offset(offset)
-            .limit(limit)
-        )
-    ).all()
+    stmt = stmt.order_by(*_order_by(sort, descending, now, grace_days)).offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    rows = (await session.execute(stmt)).all()
     total = int((await session.execute(count_stmt)).scalar_one() or 0)
     return [(user, sub) for user, sub in rows], total
 
@@ -409,6 +429,43 @@ async def response_counts_by_owner(
         .group_by(Organization.owner_user_id)
     )
     return {owner_id: count for owner_id, count in result.all()}
+
+
+async def survey_authors(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Those of the people who made at least one survey of their own."""
+    if not user_ids:
+        return set()
+    result = await session.execute(
+        select(Survey.created_by_user_id)
+        .outerjoin(SurveyProject, SurveyProject.id == Survey.project_id)
+        .where(Survey.created_by_user_id.in_(user_ids), _not_the_sample())
+        .distinct()
+    )
+    return set(result.scalars().all())
+
+
+async def ai_users(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Those of the people who ran the AI at least once."""
+    if not user_ids:
+        return set()
+    result = await session.execute(
+        select(AIUsageLog.user_id).where(AIUsageLog.user_id.in_(user_ids)).distinct()
+    )
+    return set(result.scalars().all())
+
+
+async def onboarding_by_user(
+    session: AsyncSession, user_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, UserOnboarding]:
+    """The questionnaire rows of the people who answered it."""
+    if not user_ids:
+        return {}
+    result = await session.execute(
+        select(UserOnboarding).where(
+            UserOnboarding.user_id.in_(user_ids), UserOnboarding.survey_completed_at.is_not(None)
+        )
+    )
+    return {row.user_id: row for row in result.scalars().all()}
 
 
 # ─── The summary page ─────────────────────────────────────────────────────────

@@ -126,6 +126,26 @@ class UserTableTests(unittest.IsolatedAsyncioTestCase):
             "response_counts_by_owner",
             AsyncMock(return_value={self.payer.id: 120}),
         ).start()
+        patch.object(
+            admin_service.admin_repository, "survey_authors", AsyncMock(return_value={self.payer.id})
+        ).start()
+        patch.object(
+            admin_service.admin_repository, "ai_users", AsyncMock(return_value={self.free.id})
+        ).start()
+        self.answers = SimpleNamespace(
+            occupation="other",
+            occupation_other="Фрилансер",
+            purposes=["feedback"],
+            purpose_other=None,
+            source="threads",
+            source_other=None,
+            survey_completed_at=NOW - DAY,
+        )
+        patch.object(
+            admin_service.admin_repository,
+            "onboarding_by_user",
+            AsyncMock(return_value={self.payer.id: self.answers}),
+        ).start()
         patch.object(admin_service, "_now", return_value=NOW).start()
         # The personal counters are the old model; the team model has its own tests below
         patch.object(admin_service.settings, "TEAM_BILLING_ENABLED", False).start()
@@ -181,6 +201,46 @@ class UserTableTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("password", dumped)
         self.assertNotIn("secret-hash", dumped)
 
+    async def test_the_survey_and_ai_marks_come_from_the_lookups(self):
+        free, payer = (await self.table()).items
+
+        self.assertEqual((free.created_survey, free.used_ai), (False, True))
+        self.assertEqual((payer.created_survey, payer.used_ai), (True, False))
+
+    async def test_the_questionnaire_answers_are_shown_and_absent_ones_are_null(self):
+        free, payer = (await self.table()).items
+
+        self.assertIsNone(free.onboarding)
+        self.assertEqual(payer.onboarding.occupation, "other")
+        self.assertEqual(payer.onboarding.occupation_other, "Фрилансер")
+        self.assertEqual(payer.onboarding.purposes, ["feedback"])
+        self.assertEqual(payer.onboarding.completed_at, NOW - DAY)
+
+    async def test_the_survey_and_ai_filters_reach_the_query(self):
+        await self.table(created_survey=True, used_ai=False)
+
+        kwargs = self.list.await_args.kwargs
+        self.assertEqual((kwargs["created_survey"], kwargs["used_ai"]), (True, False))
+
+    async def test_the_export_takes_everyone_matching_from_the_start(self):
+        rows = await admin_service.export_users(
+            self.session,
+            query=None,
+            tier="paid",
+            email_verified=None,
+            is_active=None,
+            role=None,
+            deletion_requested=None,
+            sort="created_at",
+            descending=True,
+            used_ai=True,
+        )
+
+        kwargs = self.list.await_args.kwargs
+        self.assertEqual((kwargs["offset"], kwargs["limit"]), (0, admin_service.MAX_EXPORT_ROWS))
+        self.assertEqual((kwargs["tier"], kwargs["used_ai"]), ("paid", True))
+        self.assertEqual(len(rows), 2)
+
 
 class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
     """In the team model the tokens are spent from the balances of the teams, so the table must read
@@ -206,6 +266,9 @@ class TeamModelTokensTests(unittest.IsolatedAsyncioTestCase):
         patch.object(
             admin_service.admin_repository, "response_counts_by_owner", AsyncMock(return_value={})
         ).start()
+        patch.object(admin_service.admin_repository, "survey_authors", AsyncMock(return_value=set())).start()
+        patch.object(admin_service.admin_repository, "ai_users", AsyncMock(return_value=set())).start()
+        patch.object(admin_service.admin_repository, "onboarding_by_user", AsyncMock(return_value={})).start()
         patch.object(
             admin_service.admin_repository,
             "teams_of_users",

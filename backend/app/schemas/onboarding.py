@@ -4,9 +4,32 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.name_utils import normalize_name_part
 
-Occupation = Literal["student", "researcher", "marketer", "hr", "teacher", "business", "other"]
-Purpose = Literal["study", "science", "marketing", "hr", "customer_service", "events", "other"]
-Source = Literal["search", "recommendation", "social", "telegram", "blog", "university", "ads", "other"]
+# The questionnaire shown right after sign-up. One answer per question; «Другое» opens a free text.
+# The labels live in src/components/onboarding/onboardingOptions.ts and app/constants/onboarding_labels.py.
+Occupation = Literal[
+    "marketing",
+    "business",
+    "product",
+    "research",
+    "hr",
+    "sales",
+    "teacher",
+    "student",
+    "personal",
+    "other",
+]
+Purpose = Literal[
+    "audience",
+    "idea",
+    "feedback",
+    "employees",
+    "study",
+    "registration",
+    "voting",
+    "explore",
+    "other",
+]
+Source = Literal["search", "threads", "instagram", "recommendation", "respondent", "article", "other"]
 TourStatus = Literal["pending", "accepted", "declined", "completed"]
 
 OTHER = "other"
@@ -18,7 +41,7 @@ class OnboardingSurveyRequest(BaseModel):
 
     occupation: Occupation
     occupation_other: str | None = Field(None, max_length=OTHER_MAX_LENGTH)
-    purposes: list[Purpose] = Field(..., min_length=1, max_length=len(Purpose.__args__))
+    purpose: Purpose
     purpose_other: str | None = Field(None, max_length=OTHER_MAX_LENGTH)
     source: Source
     source_other: str | None = Field(None, max_length=OTHER_MAX_LENGTH)
@@ -27,11 +50,6 @@ class OnboardingSurveyRequest(BaseModel):
     @classmethod
     def normalize_free_text(cls, value: str | None) -> str | None:
         return normalize_name_part(value) if isinstance(value, str) else None
-
-    @field_validator("purposes")
-    @classmethod
-    def drop_duplicate_purposes(cls, value: list[str]) -> list[str]:
-        return list(dict.fromkeys(value))
 
 
 class TourUpdateRequest(BaseModel):

@@ -5,17 +5,6 @@
   line-height: 1.5;
 }
 
-.onboarding-modal__checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-  width: 100%;
-}
-
-.onboarding-modal__checks .ant-checkbox-wrapper {
-  margin: 0;
-}
-
 .onboarding-modal__actions {
   display: flex;
   justify-content: flex-end;
@@ -25,11 +14,61 @@
 }
 
 @media (max-width: 560px) {
-  .onboarding-modal__checks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .onboarding-modal__actions .ant-btn {
     flex: 1 1 100%;
   }
+}
+
+.onboarding-modal__progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.onboarding-modal__progress-bar {
+  height: 4px;
+  border-radius: var(--app-radius-pill, 999px);
+  background: var(--app-border-secondary);
+  transition: background-color 0.2s ease;
+}
+
+.onboarding-modal__progress-bar.is-done {
+  background: var(--app-primary);
+}
+
+.onboarding-modal__step {
+  margin-bottom: 4px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.onboarding-modal__question {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.onboarding-modal__radios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.onboarding-modal__radios .ant-radio-wrapper {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--app-border-secondary);
+  border-radius: var(--app-radius-md, 10px);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.onboarding-modal__radios .ant-radio-wrapper:hover {
+  border-color: var(--app-primary);
+}
+
+.onboarding-modal__radios .ant-radio-wrapper-checked {
+  border-color: var(--app-primary);
+  background: var(--app-surface-selected, var(--app-surface-accent));
 }

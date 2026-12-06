@@ -37,7 +37,7 @@ def session_mock():
 
 
 def survey(**overrides):
-    data = dict(occupation="student", purposes=["study"], source="search")
+    data = dict(occupation="student", purpose="study", source="search")
     data.update(overrides)
     return OnboardingSurveyRequest(**data)
 
@@ -83,9 +83,10 @@ class SubmitSurveyTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_answers_are_saved_and_the_questionnaire_is_done(self):
         row, state = await self._submit(
-            survey(occupation="marketer", purposes=["marketing", "events"], source="telegram")
+            survey(occupation="marketing", purpose="registration", source="threads")
         )
-        self.assertEqual((row.occupation, row.purposes, row.source), ("marketer", ["marketing", "events"], "telegram"))
+        # The column keeps a list: the first questionnaire allowed several purposes
+        self.assertEqual((row.occupation, row.purposes, row.source), ("marketing", ["registration"], "threads"))
         self.assertIsNotNone(row.survey_completed_at)
         self.assertTrue(state.surveyCompleted)
         self.assertFalse(state.needsSurvey)
@@ -95,7 +96,7 @@ class SubmitSurveyTests(unittest.IsolatedAsyncioTestCase):
             survey(
                 occupation="student",
                 occupation_other="  лишнее ",
-                purposes=["study", "other"],
+                purpose="other",
                 purpose_other="  Дипломная   работа ",
                 source="search",
                 source_other="тоже лишнее",
@@ -114,15 +115,25 @@ class SubmitSurveyTests(unittest.IsolatedAsyncioTestCase):
         for overrides in (
             dict(occupation="astronaut"),
             dict(source="carrier-pigeon"),
-            dict(purposes=[]),
-            dict(purposes=["study", "teleport"]),
+            dict(purpose="teleport"),
+            # The codes of the first questionnaire are no longer offered
+            dict(occupation="marketer"),
+            dict(source="telegram"),
+            dict(purpose="science"),
         ):
             with self.subTest(overrides=overrides):
                 with self.assertRaises(ValueError):
                     survey(**overrides)
 
-    def test_duplicate_purposes_are_collapsed(self):
-        self.assertEqual(survey(purposes=["study", "hr", "study"]).purposes, ["study", "hr"])
+    def test_purpose_is_required(self):
+        with self.assertRaises(ValueError):
+            OnboardingSurveyRequest(occupation="student", source="search")
+
+    def test_every_answer_fits_the_columns(self):
+        from app.schemas.onboarding import Occupation, Purpose, Source
+
+        for code in (*Occupation.__args__, *Purpose.__args__, *Source.__args__):
+            self.assertLessEqual(len(code), 32, code)
 
     def test_too_long_free_text_is_refused(self):
         with self.assertRaises(ValueError):

@@ -4,7 +4,7 @@ import type { OnboardingState, TourStatus } from '../../types/profile';
 export interface OnboardingSurveyPayload {
   occupation: string;
   occupationOther?: string;
-  purposes: string[];
+  purpose: string;
   purposeOther?: string;
   source: string;
   sourceOther?: string;
@@ -19,7 +19,7 @@ export const submitOnboardingSurvey = async (
   const { data } = await api.put<OnboardingState>('/auth/me/onboarding', {
     occupation: payload.occupation,
     occupation_other: clean(payload.occupationOther),
-    purposes: payload.purposes,
+    purpose: payload.purpose,
     purpose_other: clean(payload.purposeOther),
     source: payload.source,
     source_other: clean(payload.sourceOther),

@@ -31,6 +31,18 @@ export interface AdminTeamBalance {
   free_resets_at: string | null;
 }
 
+/** What the person answered in the sign-up questionnaire: codes, see onboardingOptions.ts */
+export interface AdminOnboarding {
+  occupation: string | null;
+  occupation_other: string | null;
+  /** One answer in the current questionnaire, possibly several in the first one */
+  purposes: string[];
+  purpose_other: string | null;
+  source: string | null;
+  source_other: string | null;
+  completed_at: string | null;
+}
+
 export interface AdminUserRow {
   id: string;
   first_name: string;
@@ -58,6 +70,12 @@ export interface AdminUserRow {
   surveys_count: number;
   responses_count: number;
   deletion_requested_at: string | null;
+  /** Made a survey of their own (the sample survey of a new workspace does not count) */
+  created_survey: boolean;
+  /** Ran any AI action at least once */
+  used_ai: boolean;
+  /** null: the questionnaire was not answered */
+  onboarding: AdminOnboarding | null;
 }
 
 export interface Paged<T> {
@@ -72,6 +90,8 @@ export interface AdminUsersQuery {
   tier?: AdminTier;
   email_verified?: boolean;
   is_active?: boolean;
+  created_survey?: boolean;
+  used_ai?: boolean;
   sort: AdminSortField;
   direction: 'asc' | 'desc';
   page: number;

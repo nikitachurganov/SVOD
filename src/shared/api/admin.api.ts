@@ -14,23 +14,58 @@ import type {
   PlanRequestStatus,
 } from '../../types/admin';
 
-export const listAdminUsers = async (query: AdminUsersQuery): Promise<Paged<AdminUserRow>> => {
+type UserFilters = Omit<AdminUsersQuery, 'page' | 'page_size'>;
+
+/** The filters and the order of the table as query parameters; the export takes the same */
+const filterParams = (query: UserFilters): Record<string, string | number | boolean> => {
   const params: Record<string, string | number | boolean> = {
     sort: query.sort,
     direction: query.direction,
-    page: query.page,
-    page_size: query.page_size,
   };
   if (query.q) params.q = query.q;
   if (query.tier) params.tier = query.tier;
   if (query.email_verified !== undefined) params.email_verified = query.email_verified;
   if (query.is_active !== undefined) params.is_active = query.is_active;
+  if (query.created_survey !== undefined) params.created_survey = query.created_survey;
+  if (query.used_ai !== undefined) params.used_ai = query.used_ai;
+  return params;
+};
+
+export const listAdminUsers = async (query: AdminUsersQuery): Promise<Paged<AdminUserRow>> => {
+  const params = { ...filterParams(query), page: query.page, page_size: query.page_size };
   const { data } = await api.get<Paged<AdminUserRow>>('/admin/users', { params });
-  // A server older than this page has no teams in the rows: show the table as it was, not a crash
+  // A server older than this page lacks the newer fields: show the table as it was, not a crash
   return {
     ...data,
-    items: data.items.map((row) => ({ ...row, teams: row.teams ?? [], ai_extra_tokens: row.ai_extra_tokens ?? 0 })),
+    items: data.items.map((row) => ({
+      ...row,
+      teams: row.teams ?? [],
+      ai_extra_tokens: row.ai_extra_tokens ?? 0,
+      created_survey: row.created_survey ?? false,
+      used_ai: row.used_ai ?? false,
+      onboarding: row.onboarding ?? null,
+    })),
   };
+};
+
+/** Downloads every person that matches the filters as an Excel file */
+export const downloadAdminUsersXlsx = async (query: UserFilters): Promise<void> => {
+  const { data } = await api.get<Blob>('/admin/users/export.xlsx', {
+    params: filterParams(query),
+    responseType: 'blob',
+  });
+  // The API may sit on another origin, where Content-Disposition is not readable: the name is made here
+  const today = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const name = `svod-users-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}.xlsx`;
+  const url = URL.createObjectURL(data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 };
 
 export const getAdminUser = async (userId: string): Promise<AdminUserDetail> => {
