@@ -1,12 +1,16 @@
-# Optional override: send outgoing HTTPS requests of api/worker (OpenRouter etc.) through an HTTP proxy
-# outside Russia (tinyproxy on 82.148.246.216:8888, which only accepts this server's IP).
+# Optional override: send outgoing HTTPS requests of api/worker (OpenRouter etc.) through HTTP proxies
+# outside Russia (tinyproxy on port 8888, each accepts only this server's IP).
 #   docker compose -f docker-compose.surveys.yml -f docker-compose.proxy.yml up -d
+#
+# OpenRouter: main proxy 82.47.155.186, when it cannot be reached — the spare 82.148.246.216
+# (OPENROUTER_PROXIES, tried in order). Everything else goes through the main one (HTTPS_PROXY).
 
 services:
   api:
     environment: &proxy_env
-      HTTPS_PROXY: http://82.148.246.216:8888
-      HTTP_PROXY: http://82.148.246.216:8888
+      OPENROUTER_PROXIES: http://82.47.155.186:8888,http://82.148.246.216:8888
+      HTTPS_PROXY: http://82.47.155.186:8888
+      HTTP_PROXY: http://82.47.155.186:8888
       NO_PROXY: db,api,localhost,127.0.0.1
 
   worker:

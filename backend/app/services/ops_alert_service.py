@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.repositories import billing_repository, launch_repository
-from app.services import billing_mail, email_service
+from app.services import billing_mail, email_service, openrouter_client
 from app.services import subscription_lifecycle_service as lifecycle
 
 logger = logging.getLogger(__name__)
@@ -140,11 +140,13 @@ async def _payment_alerts(session: AsyncSession, now: datetime) -> list[Alert]:
 
 async def fetch_openrouter_balance() -> float:
     """Remaining OpenRouter credit in dollars; needs a management key."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(
+    response = await openrouter_client.send_via_proxies(
+        lambda client: client.get(
             CREDITS_URL,
             headers={"Authorization": f"Bearer {settings.OPENROUTER_MANAGEMENT_KEY.strip()}"},
-        )
+        ),
+        timeout=10.0,
+    )
     response.raise_for_status()
     data = response.json()["data"]
     return float(data["total_credits"]) - float(data["total_usage"])

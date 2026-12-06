@@ -67,6 +67,7 @@
 | `OPENROUTER_API_KEY` | да | — | Ключ OpenRouter. Без него backend не стартует; хранить только на сервере |
 | `OPENROUTER_MODEL` | да | `z-ai/glm-5.3-flash` | Идентификатор модели из каталога OpenRouter (не пустой) |
 | `OPENROUTER_REASONING_EFFORT` | нет | `low` | `minimal` / `low` / `medium` / `high`; пусто — по умолчанию провайдера |
+| `OPENROUTER_PROXIES` | нет | пусто | HTTP-прокси до OpenRouter через запятую, основной первым. Если прокси не отвечает (нет соединения), запрос идёт через следующий, а упавший 2 минуты пробуется последним. На проде задаётся в `docker-compose.proxy.yml`. Пусто — свой прокси не используется, действует `HTTPS_PROXY` из окружения |
 | `AI_JOBS_ENABLED` | нет | `true` | Включает фоновый ИИ-анализ заявок в worker |
 | `AI_WORKER_POLL_SECONDS` | нет | `2.0` | Период опроса очереди ИИ-задач |
 | `AI_JOB_MAX_ATTEMPTS` | нет | `3` | Число попыток выполнения задачи |

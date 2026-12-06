@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # Reasoning effort for OpenRouter (minimal|low|medium|high); empty — provider default.
     # Our prompts ask for structured JSON, long hidden reasoning only eats the token budget.
     OPENROUTER_REASONING_EFFORT: str = "low"
+    # HTTP proxies to OpenRouter, comma-separated, the main one first: when a proxy cannot be reached
+    # the next one is tried. Empty: no proxy of our own (HTTPS_PROXY from the environment still applies).
+    OPENROUTER_PROXIES: str = ""
     # Public URL of the web app — used to build links in emails (account activation etc.)
     APP_PUBLIC_URL: str = "http://localhost:5173"
     INVITATION_TTL_DAYS: int = 7

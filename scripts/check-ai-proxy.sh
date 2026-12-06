@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Times a tiny OpenRouter chat completion through each given proxy, with the key and model of the
 # production backend/.env (the key is never printed). Run on the production server:
-#   bash scripts/check-ai-proxy.sh 82.148.246.216 82.47.155.186
+#   bash scripts/check-ai-proxy.sh 82.47.155.186 82.148.246.216
 # From a workstation (PowerShell):
-#   Get-Content scripts\check-ai-proxy.sh -Raw | ssh root@194.58.118.39 "tr -d '\r' | bash -s -- 82.148.246.216 82.47.155.186"
+#   Get-Content scripts\check-ai-proxy.sh -Raw | ssh root@194.58.118.39 "tr -d '\r' | bash -s -- 82.47.155.186 82.148.246.216"
 set -u
 cd /opt/svod
 KEY="$(grep -m1 '^OPENROUTER_API_KEY=' backend/.env | cut -d= -f2- | tr -d '"\r')"
@@ -13,6 +13,7 @@ BODY="{\"model\":\"$MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"Say o
 
 for P in "$@"; do
   echo "== proxy $P (model $MODEL)"
+  rm -f /tmp/ai-check.json  # a failed request must not show the previous proxy's answer
   curl -sS -m 90 -x "http://$P:8888" -o /tmp/ai-check.json \
     -w "chat: HTTP %{http_code}, %{time_total}s\n" \
     https://openrouter.ai/api/v1/chat/completions \
