@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
-from app.core.name_utils import normalize_name_part
+from app.core.name_utils import normalize_name_part, validate_person_name_part
 from app.schemas.survey import FOLDER_COLORS
 
 
@@ -23,7 +23,7 @@ class RegisterRequest(BaseModel):
     def normalize_name_values(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        return normalize_name_part(value)
+        return validate_person_name_part(normalize_name_part(value))
 
     @field_validator("phone_number", mode="before")
     @classmethod
@@ -98,7 +98,7 @@ class UpdateProfileRequest(BaseModel):
     def normalize_name_values(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        return normalize_name_part(value)
+        return validate_person_name_part(normalize_name_part(value))
 
 
 class AvatarColorRequest(BaseModel):
@@ -156,7 +156,7 @@ class ActivateAccountRequest(BaseModel):
     def normalize_name_values(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        return normalize_name_part(value)
+        return validate_person_name_part(normalize_name_part(value))
 
     @field_validator("phone_number", mode="before")
     @classmethod

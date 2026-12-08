@@ -13,6 +13,7 @@ import { useOrganization } from '../shared/hooks/organization.hooks';
 import { HOME_PATH } from '../shared/config/appMode';
 import { TEAM_ACC, TEAM_GEN } from '../shared/lib/teamWords';
 import { emailRules, passwordRules, phoneRules, requiredRule } from '../shared/utils/formRules';
+import { personNameRule } from '../shared/utils/personName';
 import type { JoinPageInfo, JoinRequestResponse } from '../types/organization';
 import logoUrl from '../assets/logo.svg';
 import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
@@ -190,14 +191,14 @@ export const JoinOrganizationPage = () => {
           {!user ? (
             <>
               <div className="auth-page__field-row">
-                <Form.Item name="lastName" label="Фамилия" rules={[requiredRule('Введите фамилию')]}>
+                <Form.Item name="lastName" label="Фамилия" rules={[requiredRule('Введите фамилию'), personNameRule]}>
                   <Input autoComplete="family-name" />
                 </Form.Item>
-                <Form.Item name="firstName" label="Имя" rules={[requiredRule('Введите имя')]}>
+                <Form.Item name="firstName" label="Имя" rules={[requiredRule('Введите имя'), personNameRule]}>
                   <Input autoComplete="given-name" />
                 </Form.Item>
               </div>
-              <Form.Item name="middleName" label="Отчество">
+              <Form.Item name="middleName" label="Отчество" rules={[personNameRule]}>
                 <Input autoComplete="additional-name" />
               </Form.Item>
               <div className="auth-page__field-row">
