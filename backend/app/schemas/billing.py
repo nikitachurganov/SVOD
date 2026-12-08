@@ -220,6 +220,9 @@ class TeamOfferInfo(BaseModel):
     days: int | None = None
     # False when it cannot be bought now (a different subscription is running)
     available: bool = True
+    # What it opens (crosstabs, csv_export, quality_filter, all_methodologies), from the catalogue, so the
+    # price pages of the service and the landing never list the contents by hand
+    features: list[str] = []
 
 
 class TeamBillingSummary(BaseModel):

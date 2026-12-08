@@ -96,6 +96,10 @@ const extraLines = (base: PlanInfo, plan: PlanInfo): string[] =>
 const methodologyLine = (plan: PlanInfo): string =>
   plan.features.includes('all_methodologies') ? 'Все методики опросов' : '5 базовых методик';
 
+/** How much cheaper the year is than twelve months, from the catalogue (no number written by hand) */
+const yearSavingPercent = (plan: PlanInfo): number =>
+  Math.round((1 - plan.price_year_kopecks / (plan.price_month_kopecks * 12)) * 100);
+
 /** The AI allowance is what the plans differ in, so it stands under the price in every card */
 const TokensRow = ({ amount, when, hint }: { amount: number; when: string; hint: string }) => (
   <div className="plan-card__tokens">
@@ -412,7 +416,7 @@ export const PlansPage = () => {
               <span className="plan-card__amount">{formatPrice(researcher.price_month_kopecks)}</span>
               <span className="plan-card__period">в месяц</span>
               <span className="plan-card__price-note">
-                или {formatPrice(researcher.price_year_kopecks)} в год — на четверть дешевле
+                или {formatPrice(researcher.price_year_kopecks)} в год — на {yearSavingPercent(researcher)} % дешевле
               </span>
             </div>
           )}
