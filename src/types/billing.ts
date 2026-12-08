@@ -16,6 +16,8 @@ export interface TeamOfferInfo {
   seats: number;
   days: number | null;
   available: boolean;
+  /** What it opens: crosstabs, csv_export, quality_filter, all_methodologies */
+  features?: string[];
 }
 
 export interface TeamPaymentInfo {

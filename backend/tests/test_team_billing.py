@@ -494,6 +494,13 @@ class TeamModeRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(plans.team_billing_enabled)
         self.assertEqual({o.kind for o in plans.team_offers}, {PLAN_TEAM_PLUS, PLAN_TEAM_PRO, "pack"})
         self.assertEqual(plans.team_free_tokens, TEAM_FREE_TOKENS)
+        # The contents come with the prices, so the landing and the price page never list them by hand
+        features = {o.kind: set(o.features) for o in plans.team_offers}
+        self.assertEqual(features["pack"], {"csv_export", "all_methodologies"})
+        self.assertEqual(
+            features[PLAN_TEAM_PLUS], {"csv_export", "all_methodologies", "crosstabs", "quality_filter"}
+        )
+        self.assertEqual(features[PLAN_TEAM_PRO], features[PLAN_TEAM_PLUS])
 
     async def test_the_purchases_of_a_person_are_closed(self):
         from app.api.routes import billing as routes
