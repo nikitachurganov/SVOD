@@ -344,7 +344,8 @@ class MemberRoleChangeTests(unittest.IsolatedAsyncioTestCase):
 
     def _fill_member_view(self, member):
         member.user = SimpleNamespace(
-            id=self.editor_id, first_name="A", last_name="B", middle_name=None, email="a@b.c"
+            id=self.editor_id, first_name="A", last_name="B", middle_name=None, email="a@b.c",
+            avatar_color=None,
         )
         member.id = uuid.uuid4()
         member.joined_at = datetime.now(timezone.utc)

@@ -3,8 +3,6 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useMediaQuery } from './shared/hooks/useMediaQuery';
 
 import { Spin } from 'antd';
-import { AppButton as Button } from '@/shared/ui/AppButton';
-import { MenuUnfoldOutlined } from '@ant-design/icons';
 
 import { GlobalScrollbarStyles } from './shared/ui/GlobalScrollbarStyles';
 
@@ -40,6 +38,7 @@ import { useOrganization } from './shared/hooks/organization.hooks';
 
 import { SurveysSidebar } from './components/layout/SurveysSidebar';
 import { SurveysSidebarClassic } from './components/layout/SurveysSidebar.classic';
+import { MobileNav } from './components/layout/MobileNav';
 import { getSurveysNavKey } from './components/layout/surveysNavItems';
 import { IS_CLASSIC } from './shared/config/design';
 
@@ -139,6 +138,9 @@ const AppLayoutContent = () => {
   const navigate = useNavigate();
 
   const isDesktop = useMediaQuery('(min-width: 1056px)');
+  const isPhone = useMediaQuery('(max-width: 767px)');
+  // The new design docks the side panel from tablets up; phones open it as a modal menu
+  const sidebarDocked = IS_CLASSIC ? isDesktop : !isPhone;
 
   const { entityTitle, entityParent } = useBreadcrumbEntity();
 
@@ -148,6 +150,8 @@ const AppLayoutContent = () => {
 
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // A tablet starts with the panel collapsed; opening it there does not change the desktop's choice
+  const [tabletExpanded, setTabletExpanded] = useState(false);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
 
@@ -271,13 +275,11 @@ const AppLayoutContent = () => {
   const toggleSidebar = () => {
 
     if (isDesktop) {
-
       setIsSidebarCollapsed((prev) => !prev);
-
+    } else if (sidebarDocked) {
+      setTabletExpanded((prev) => !prev);
     } else {
-
       setMobileSidebarOpen((v) => !v);
-
     }
 
   };
@@ -287,12 +289,13 @@ const AppLayoutContent = () => {
   // The production design keeps its own side panel and always shows the top bar (src/shared/config/design.ts)
   const showResearchSidebar = !IS_CLASSIC;
   const isSurveyHome = !IS_CLASSIC && location.pathname === '/surveys';
-  // Pages with their own title row have no breadcrumb bar on desktop; it stays where the sidebar is hidden.
-  // Only a research's own pages (editor, results) keep the bar: it carries the breadcrumb trail and the create button there.
+  // The bar carries notifications and the account on every page. Pages with their own title row show no
+  // breadcrumbs in it; only a research's own pages (editor, results) keep the trail. A phone has no room for it.
   const isResearchPage = /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(location.pathname);
-  // The manual builder is the same editor as /edit, so it keeps the trail too; the AI start screen has its own header
-  const isManualCreate = location.pathname === '/surveys/create' && new URLSearchParams(location.search).get('mode') === 'manual';
-  const hideContentHeader = !IS_CLASSIC && (isSurveyHome || (isDesktop && !isResearchPage && !isManualCreate));
+  // Creating a survey opens the same editor as /edit (with or without the AI chat), so it keeps the trail too
+  const isSurveyCreate = location.pathname === '/surveys/create';
+  const hideBreadcrumbs = !IS_CLASSIC && (isPhone || (!isResearchPage && !isSurveyCreate));
+  const sidebarCollapsed = isDesktop ? isSidebarCollapsed : !tabletExpanded;
 
   const shellClass = (IS_CLASSIC ? [
     'app-shell-grid',
@@ -303,7 +306,7 @@ const AppLayoutContent = () => {
     isSurveyHome ? 'app-surveys-shell--home' : '',
 
     !showResearchSidebar ? 'research-shell--without-sidebar' : '',
-    showResearchSidebar && isDesktop && isSidebarCollapsed ? 'app-shell-grid--collapsed' : '',
+    showResearchSidebar && sidebarDocked && sidebarCollapsed ? 'app-shell-grid--collapsed' : '',
 
   ])
 
@@ -339,12 +342,10 @@ const AppLayoutContent = () => {
             onNavigate={handleNav}
             onCreateTeam={openCreateOrg}
           />
-        ) : showResearchSidebar ? (
+        ) : showResearchSidebar && sidebarDocked ? (
           <SurveysSidebar
-            isDesktop={isDesktop}
-            isMobileOpen={mobileSidebarOpen}
             onNavigate={handleNav}
-            isCollapsed={isSidebarCollapsed}
+            isCollapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebar}
             onCreateOrg={openCreateOrg}
           />
@@ -352,7 +353,7 @@ const AppLayoutContent = () => {
 
 
 
-        {!isDesktop && mobileSidebarOpen && (IS_CLASSIC || showResearchSidebar) && (
+        {IS_CLASSIC && !isDesktop && mobileSidebarOpen && (
 
           <button
 
@@ -370,11 +371,11 @@ const AppLayoutContent = () => {
 
 
 
-        <div className="app-shell-main" inert={!IS_CLASSIC && !isDesktop && mobileSidebarOpen}>
+        <div className="app-shell-main">
 
-          {!hideContentHeader && <ContentHeader
+          <ContentHeader
 
-            breadcrumbs={withStandaloneRoot(
+            breadcrumbs={hideBreadcrumbs ? null : withStandaloneRoot(
               getBreadcrumbsForPath(location.pathname, entityTitle, entityParent) ??
                 getTeamBreadcrumbs(location.pathname),
             )}
@@ -401,16 +402,14 @@ const AppLayoutContent = () => {
 
             standalone
 
-            showMobileMenu={!isDesktop && (IS_CLASSIC || showResearchSidebar)}
-            showBrand={!IS_CLASSIC && !showResearchSidebar}
+            showMobileMenu={IS_CLASSIC && !isDesktop}
+            showBrand={!IS_CLASSIC && isPhone}
 
             onMobileMenuClick={toggleSidebar}
-
-          />}
-
+          />
 
 
-          {isSurveyHome && !isDesktop && <Button className="app-home-mobile-menu" icon={<MenuUnfoldOutlined />} aria-label="Открыть боковую навигацию" onClick={toggleSidebar}>Меню</Button>}
+
           <EmailVerificationBanner />
 
           <main id="main-content" tabIndex={-1} className="app-shell-content">
@@ -440,6 +439,8 @@ const AppLayoutContent = () => {
             )}
 
           </main>
+
+          {!IS_CLASSIC && isPhone && <MobileNav onNavigate={handleNav} onCreateOrg={openCreateOrg} />}
 
         </div>
 

@@ -27,15 +27,9 @@
   border-color: var(--app-primary);
 }
 
-/* Month / year: the selected half is filled with primary, like the Google One toggle */
+/* Month / year */
 .upgrade-card .ant-segmented {
   margin: 8px 0 4px;
-}
-
-.upgrade-card .ant-segmented-item-selected,
-.upgrade-card .ant-segmented-thumb {
-  background: var(--app-primary);
-  color: var(--app-text-on-brand);
 }
 
 .upgrade-card__title-row {

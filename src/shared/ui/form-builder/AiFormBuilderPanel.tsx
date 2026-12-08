@@ -127,6 +127,8 @@ const responseToPages = (
 export interface ChatEntry extends FormAiChatMessage {
   id: string;
   isError?: boolean;
+  /** Shown in the chat only and never sent to the model (the greeting) */
+  local?: boolean;
   /** Form state before this assistant message applied its changes */
   snapshot?: { title: string; pages: FormPageInstance[]; methodology?: MethodologyState };
   proposal?: { title: string; pages: FormPageInstance[]; methodology?: MethodologyState; basis: string };
@@ -151,6 +153,9 @@ export interface AiFormBuilderPanelProps {
   mode?: 'form' | 'survey';
   methodology?: MethodologyState;
   onMethodologyChange?: (state: MethodologyState) => void;
+  /** Sent once as soon as the panel opens (the request typed on the home page) */
+  autoPrompt?: string;
+  onAutoPromptSent?: () => void;
 }
 
 const SURVEY_EXAMPLE_PROMPTS = [
@@ -185,6 +190,8 @@ export const AiFormBuilderPanel = ({
   mode = 'form',
   methodology,
   onMethodologyChange,
+  autoPrompt,
+  onAutoPromptSent,
 }: AiFormBuilderPanelProps) => {
   const isSurvey = mode === 'survey';
   // Only the survey builder spends the plan's AI actions; the base product's form builder is not metered
@@ -222,7 +229,7 @@ export const AiFormBuilderPanel = ({
 
     try {
       const chatMessages = history
-        .filter((entry) => !entry.isError && entry.decision !== 'rejected')
+        .filter((entry) => !entry.isError && !entry.local && entry.decision !== 'rejected')
         .map(({ role, content: c }) => ({ role, content: c }));
       const response = await buildSurveyWithAi({
         messages: chatMessages,
@@ -281,6 +288,20 @@ export const AiFormBuilderPanel = ({
       if (isSurvey) void refreshSubscription();
     }
   };
+
+  // The request typed on the home page goes out once; with no AI left it waits in the input instead
+  const autoPromptHandled = useRef(false);
+  useEffect(() => {
+    if (!autoPrompt || autoPromptHandled.current) return;
+    autoPromptHandled.current = true;
+    onAutoPromptSent?.();
+    if (quotaExhausted) setDraft(autoPrompt);
+    else void send(autoPrompt);
+    // send is recreated on every render; the ref makes this run only once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPrompt]);
+
+  const hasConversation = entries.some((entry) => !entry.local);
 
   const handleUndo = (entry: ChatEntry) => {
     if (!entry.snapshot) return;
@@ -389,42 +410,6 @@ export const AiFormBuilderPanel = ({
           gap: 12,
         }}
       >
-        {entries.length === 0 && (
-          <div style={{ color: 'var(--app-text-secondary)', fontSize: 13, lineHeight: 1.5 }}>
-            <p style={{ marginTop: 0 }}>
-              {isSurvey
-                ? 'Опишите, что нужно выяснить и у кого, — ИИ определит цели, подберёт методики исследования и соберёт опрос. Потом его можно доработать сообщениями или вручную.'
-                : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {SURVEY_EXAMPLE_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => send(prompt)}
-                  disabled={quotaExhausted}
-                  // Gemini suggestion card: a tonal tile with generous corners
-                  className="ai-suggestion"
-                  style={{
-                    opacity: quotaExhausted ? 0.5 : 1,
-                    textAlign: 'left',
-                    padding: '12px 16px',
-                    border: 'none',
-                    borderRadius: 'var(--app-radius-md)',
-                    background: 'var(--app-surface-accent)',
-                    color: 'var(--app-text)',
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {entries.map((entry) => {
           const isUser = entry.role === 'user';
           return (
@@ -483,6 +468,44 @@ export const AiFormBuilderPanel = ({
             </div>
           );
         })}
+
+        {!hasConversation && !isLoading && (
+          <div style={{ color: 'var(--app-text-secondary)', fontSize: 13, lineHeight: 1.5 }}>
+            {entries.length === 0 && (
+              <p style={{ marginTop: 0 }}>
+                {isSurvey
+                  ? 'Опишите, что нужно выяснить и у кого, — ИИ определит цели, подберёт методики исследования и соберёт опрос. Потом его можно доработать сообщениями или вручную.'
+                  : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
+              </p>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {SURVEY_EXAMPLE_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => send(prompt)}
+                  disabled={quotaExhausted}
+                  // Gemini suggestion card: a tonal tile with generous corners
+                  className="ai-suggestion"
+                  style={{
+                    opacity: quotaExhausted ? 0.5 : 1,
+                    textAlign: 'left',
+                    padding: '12px 16px',
+                    border: 'none',
+                    borderRadius: 'var(--app-radius-md)',
+                    background: 'var(--app-surface-accent)',
+                    color: 'var(--app-text)',
+                    fontSize: 13,
+                    lineHeight: 1.45,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {isLoading && (
           <div

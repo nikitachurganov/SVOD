@@ -240,14 +240,6 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
         cellPaddingBlock: 14,
       },
       Tabs: { inkBarColor: palette.primary, itemSelectedColor: palette.primary },
-      Segmented: {
-        borderRadius: 999,
-        borderRadiusSM: 999,
-        borderRadiusLG: 999,
-        trackBg: palette.pill,
-        itemSelectedBg: palette.surface,
-        trackPadding: 4,
-      },
       Tag: { borderRadiusSM: 8, defaultBg: palette.pill },
       // M3 checkbox: a square with 2px corners, not the 8px of the small controls
       Checkbox: { borderRadiusSM: 4 },

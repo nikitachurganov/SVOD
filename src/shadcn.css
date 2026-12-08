@@ -31,6 +31,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -56,6 +58,10 @@
   --secondary: var(--app-surface-accent);
   --secondary-foreground: var(--app-text);
   --muted: var(--app-surface-accent);
+  /* The grey of buttons and tiles, at rest and under the pointer. See-through, so it reads the same
+     on a page, a card, a dialog and the side panel. */
+  --fill: color-mix(in srgb, var(--app-text) 3.5%, transparent);
+  --fill-hover: color-mix(in srgb, var(--app-text) 6%, transparent);
   --muted-foreground: var(--app-text-helper);
   --accent: var(--app-surface-accent);
   --accent-foreground: var(--app-text);

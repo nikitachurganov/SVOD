@@ -19,6 +19,7 @@ interface MeResponse {
   email: string;
   phoneNumber: string;
   avatarUrl: string | null;
+  avatarColor?: string | null;
   createdAt: string;
   role?: string;
   emailVerified?: boolean;
@@ -34,6 +35,7 @@ const toProfile = (data: MeResponse): UserProfile => ({
   email: data.email,
   phoneNumber: data.phoneNumber,
   avatarUrl: data.avatarUrl,
+  avatarColor: data.avatarColor ?? null,
   createdAt: data.createdAt,
   role: data.role ?? 'user',
   // An older server does not report it: nobody is asked to confirm
@@ -71,6 +73,12 @@ export const uploadMyAvatar = async (file: File): Promise<UserProfile> => {
 
 export const deleteMyAvatar = async (): Promise<UserProfile> => {
   const { data } = await api.delete<MeResponse>('/auth/me/avatar');
+  return toProfile(data);
+};
+
+/** The colour of the letter avatar; null returns the default one */
+export const setMyAvatarColor = async (color: string | null): Promise<UserProfile> => {
+  const { data } = await api.put<MeResponse>('/auth/me/avatar-color', { color });
   return toProfile(data);
 };
 

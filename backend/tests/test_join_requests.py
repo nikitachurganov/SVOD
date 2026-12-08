@@ -20,7 +20,7 @@ def org(**overrides):
 
 def user(**overrides):
     data = dict(id=uuid.uuid4(), first_name="Анна", last_name="Иванова", middle_name=None,
-                email="a@example.com", phone_number="+7900")
+                email="a@example.com", phone_number="+7900", avatar_color=None)
     data.update(overrides)
     return SimpleNamespace(**data)
 

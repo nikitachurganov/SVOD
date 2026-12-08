@@ -123,6 +123,7 @@ export const CreateOrganizationModal = ({ open, onClose }: Props) => {
       onCancel={step === 'team' ? close : undefined}
       onOk={() => form.submit()}
       destroyOnHidden
+      phoneSheet
     >
       {hasPlanStep ? (
         <Steps

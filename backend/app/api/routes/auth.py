@@ -19,6 +19,7 @@ from app.schemas.auth import (
     RegisterRequest,
     TokenResponse,
     UpdateProfileRequest,
+    AvatarColorRequest,
 )
 from app.schemas.onboarding import OnboardingSurveyRequest, TourUpdateRequest
 from app.schemas.user import OnboardingState, UserProfileResponse
@@ -225,6 +226,14 @@ async def update_me(
 ) -> UserProfileResponse:
     """Change the signed-in person's first, last and middle name."""
     return await auth_service.update_profile(session, user, payload)
+
+
+@router.put("/me/avatar-color", response_model=UserProfileResponse)
+async def set_my_avatar_color(
+    payload: AvatarColorRequest, user: CurrentUser, session: DbSession
+) -> UserProfileResponse:
+    """Choose the colour of the letter avatar; teammates see it too."""
+    return await auth_service.set_avatar_color(session, user, payload.color)
 
 
 @router.post("/me/avatar", response_model=UserProfileResponse)

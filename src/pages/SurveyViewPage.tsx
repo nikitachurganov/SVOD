@@ -582,7 +582,7 @@ const SurveyViewContent = () => {
   const aiLabel = aiOpen ? 'Скрыть ИИ' : 'Спросить ИИ';
   const aiToggle = (iconOnly: boolean) => canChange && (
     <Button
-      className="survey-ai-toggle bg-[color:var(--app-surface-accent)] hover:bg-[color:var(--app-surface-hover)] dark:bg-[color:var(--app-surface-accent)] dark:hover:bg-[color:var(--app-surface-hover)] aria-pressed:border-primary dark:aria-pressed:border-primary"
+      className="survey-ai-toggle bg-fill hover:bg-fill-hover dark:bg-fill dark:hover:bg-fill-hover aria-pressed:border-primary dark:aria-pressed:border-primary"
       size={controlSize}
       icon={<><AutoAwesomeOutlined /><AiGlow /></>}
       data-ai-toggle

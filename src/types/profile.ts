@@ -19,6 +19,8 @@ export interface UserProfile {
   email: string;
   phoneNumber: string;
   avatarUrl: string | null;
+  /** The colour of the letter avatar, a key of the folder palette; null — the default one */
+  avatarColor: string | null;
   createdAt: string;
   /** Platform role: «admin» opens the administrator pages */
   role: string;

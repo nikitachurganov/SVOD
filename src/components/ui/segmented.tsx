@@ -8,14 +8,15 @@ interface SegmentedProps<T extends string> {
   className?: string
 }
 
-/** Two or three exclusive choices in a pill, like the "Ваши / Команда" switch of the design */
+/** A few exclusive choices on a quiet track without a border, the chosen one filled: the look of the
+    theme switch in the profile menu. Tabs (tabs.tsx) and antd Segmented (index.css) follow it. */
 function Segmented<T extends string>({ value, options, onChange, className, ...props }: SegmentedProps<T>) {
   return (
     <div
       data-slot="segmented"
       role="group"
       aria-label={props["aria-label"]}
-      className={cn("inline-flex items-center rounded-lg border border-border/50 bg-muted/80 p-0.5 text-xs font-medium", className)}
+      className={cn("inline-flex items-center rounded-lg bg-[#f0f2f4] p-1 text-xs font-medium dark:bg-white/[.07]", className)}
     >
       {options.map((option) => (
         <button
@@ -26,8 +27,8 @@ function Segmented<T extends string>({ value, options, onChange, className, ...p
           className={cn(
             "rounded-md px-3 py-1 transition-all",
             value === option.value
-              ? "bg-[#e8eaed] font-semibold text-foreground dark:bg-[#3c3f42] dark:text-white dark:ring-1 dark:ring-white/15"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-white font-semibold text-foreground dark:bg-white/[.18] dark:text-white"
+              : "text-foreground/60 hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
           )}
         >
           {option.label}

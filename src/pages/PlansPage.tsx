@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Alert, Collapse, Skeleton, Table } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ThunderboltOutlined } from '../shared/ui/materialIcons';
+import { History } from 'lucide-react';
+import { AppModal } from '@/shared/ui/AppModal';
+import { IconDefaultButton } from '@/shared/ui/IconDefaultButton';
 import type { CollapseProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Link } from 'react-router-dom';
@@ -145,6 +148,7 @@ export const PlansPage = () => {
   // The configurator of the Researcher card; it exists only while the plan is sold by seats
   const [seats, setSeats] = useState(DEFAULT_SEATS);
   const [term, setTerm] = useState<QuoteTerm>('month');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const seatMode = plans?.seat_pricing_enabled ?? false;
   const { quote, failed: quoteFailed } = useQuote(term, seats, seatMode);
 
@@ -168,13 +172,22 @@ export const PlansPage = () => {
     const freeTokens = team.summary?.free.quota ?? plans?.team_free_tokens ?? 0;
     return (
       <div className="plans-page">
-        <h1 className="plans-page__title">Тарифы</h1>
+        <div className="plans-page__title-row">
+          <h1 className="plans-page__title">Тарифы</h1>
+          {team.summary?.can_buy ? (
+            <IconDefaultButton size="middle" icon={<History className="size-4" aria-hidden="true" />} aria-label="История покупок" title="История покупок" onClick={() => setHistoryOpen(true)} />
+          ) : null}
+        </div>
         {team.summary ? (
           <TeamPlansPanel summary={team.summary} onChanged={team.reload} />
         ) : (
           <TeamPublicCatalog offers={offers} freeTokens={freeTokens} signedIn={!!user} />
         )}
-        {team.summary?.can_buy ? <TeamPaymentHistory organizationId={team.summary.organization_id} /> : null}
+        {team.summary?.can_buy ? (
+          <AppModal open={historyOpen} title="Покупки команды" footer={null} width={640} onCancel={() => setHistoryOpen(false)} destroyOnHidden>
+            <TeamPaymentHistory organizationId={team.summary.organization_id} bare />
+          </AppModal>
+        ) : null}
         <TeamPlansFaq offers={offers} freeTokens={freeTokens} />
         <LegalFooter />
       </div>

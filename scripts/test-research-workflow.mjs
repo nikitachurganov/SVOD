@@ -137,11 +137,8 @@ page.on('dialog', (dialog) => acceptNativeDialogs ? dialog.accept() : dialog.dis
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 const visible = async (locator) => { await locator.waitFor({ state: 'visible', timeout: 20000 }); };
-const openWorkspace = async () => {
-  const switcher = page.getByRole('button', { name: 'Рабочее пространство', exact: true });
-  if (await page.locator('aside[inert]').count()) await page.getByRole('button', { name: 'Открыть боковую навигацию', exact: true }).click();
-  await switcher.click();
-};
+// The team switcher: in the sidebar, or in the bottom bar on a phone
+const openWorkspace = async () => page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
 const screenshot = async (name) => page.screenshot({ path: join(output, `${name}.png`), fullPage: true, animations: 'disabled' });
 try {
   if (platform) {
@@ -158,7 +155,7 @@ try {
   await page.goto(`${origin}/surveys`);
   await visible(page.getByRole('heading', { name: /^(Доброе утро|Добрый день|Добрый вечер), Анна!$/, level: 3 }));
   await visible(page.getByRole('link', { name: survey.name, exact: true }));
-  assert(await page.locator('header.app-content-header').count() === 0, 'Home must not have a separate header');
+  assert(await page.locator('header.app-content-header').count() === 1, 'Home has the same header as other pages');
   assert(await page.locator('aside .workspace-switcher').count() === 1, 'Workspace belongs in the sidebar');
   assert(await page.locator('aside.app-sidebar').count() === 1, 'Home must have a permanent desktop sidebar');
   assert(await page.getByRole('button', { name: 'Новое исследование', exact: true }).count() === 1, 'Home must have one creation menu');
@@ -183,9 +180,8 @@ try {
   assert(await page.locator('.app-research-table tbody tr, .app-research-row').first().innerText().then((text) => text.includes('Анкета 00')), 'Equal update times use stable id ordering');
   await page.getByText('Команда', { exact: true }).click();
   await visible(page.getByRole('link', { name: 'Исследование коллеги', exact: true }));
-  await page.getByRole('link', { name: 'Смотреть все', exact: true }).click();
+  await page.goto(new URL('/surveys/studies?scope=team', page.url()).href);
   await page.getByRole('heading', { name: 'Исследования', exact: true }).waitFor();
-  assert(new URL(page.url()).searchParams.get('scope') === 'team', 'View all transfers ownership scope');
   await page.waitForFunction(() => document.querySelectorAll('.app-research-table tbody tr, .app-research-row').length === 20);
   assert(await page.locator('.app-research-table tbody tr, .app-research-row').count() === 20, 'Full list paginates at twenty');
   await screenshot('studies-desktop');
@@ -417,8 +413,9 @@ try {
   await visible(page.getByPlaceholder('Название опроса'));
   assert(await page.locator('.ai-composer').count() === 0, 'Manual creation must start without AI');
   await page.getByPlaceholder('Название опроса').fill('Ручное исследование');
+  // The phone switches teams in a bottom sheet, not a menu
   await openWorkspace();
-  await page.getByRole('menuitem', { name: /Другая команда/ }).click();
+  await page.getByRole('dialog', { name: 'Команды' }).getByRole('button', { name: /Другая команда/ }).click();
   await visible(page.getByRole('heading', { name: /^(Доброе утро|Добрый день|Добрый вечер), Анна!$/, level: 3 }));
   assert(await page.evaluate(() => localStorage.getItem('active_organization_id')) === team.id, 'Confirmed switch must select the new workspace');
   assert(await page.getByRole('link', { name: project.name, exact: true }).count() === 0, 'Previous workspace projects must be cleared');

@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.core.name_utils import normalize_name_part
+from app.schemas.survey import FOLDER_COLORS
 
 
 class RegisterRequest(BaseModel):
@@ -98,6 +99,18 @@ class UpdateProfileRequest(BaseModel):
         if value is None:
             return None
         return normalize_name_part(value)
+
+
+class AvatarColorRequest(BaseModel):
+    # None returns the default colour
+    color: str | None
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, value: str | None) -> str | None:
+        if value is not None and value not in FOLDER_COLORS:
+            raise ValueError("Unknown avatar colour.")
+        return value
 
 
 class ChangePasswordRequest(BaseModel):

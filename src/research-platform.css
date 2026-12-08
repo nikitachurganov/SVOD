@@ -23,9 +23,6 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .research-home-hero__manual.ant-btn { margin-top: 12px; padding-inline: 0; }
 .research-home-hero + .research-home__heading { margin-top: 0; }
 .research-home__projects { width: min(100%, 960px); margin-inline: auto; }
-.research-create { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.research-create__header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-bottom: 1px solid var(--app-border-secondary); }
-.research-create__header > span { color: var(--app-text-secondary); font-size: 13px; }
 .research-sidebar__toggle { margin-left: auto; flex-shrink: 0; }
 .research-sidebar--collapsed .app-sidebar__brand { flex-direction: column; padding-inline: 4px; }
 .research-sidebar--collapsed .app-sidebar__brand-name,
@@ -251,8 +248,6 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .research-home-hero { min-height: 0; margin: -16px -16px 28px; padding: 48px 20px; }
   .research-home-hero__composer { padding: 8px 8px 8px 14px; border-radius: 20px; }
   .research-home-hero__composer > .ant-btn { padding-inline: 12px; }
-  .research-create__header { padding: 12px; }
-  .research-create { overflow-y: auto; }
   .app-content-header__left .workspace-switcher { max-width: 170px; }
   .app-content-header__left:has(.workspace-switcher) .app-content-header__breadcrumb { display: none; }
   .research-global-create.ant-btn { width: 40px; padding-inline: 8px; }
@@ -275,4 +270,13 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .research-home-hero__composer > .ant-btn { width: 40px; padding-inline: 0; }
   .research-home-hero__composer > .ant-btn > span:not(.ant-btn-icon) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .research-workspace *, .research-create *, .research-home__heading * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { .research-workspace *, .research-home__heading * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* The form builder canvas: a dot grid under the question cards, as on a design board.
+   The dots are a faint shade of the text colour, so they work in the light and the dark theme */
+.form-builder-canvas {
+  --form-canvas-dot: color-mix(in srgb, var(--app-text) 16%, transparent);
+  background-image: radial-gradient(circle at center, var(--form-canvas-dot) 1px, transparent 1.4px);
+  background-size: 20px 20px;
+  background-position: 10px 10px;
+}

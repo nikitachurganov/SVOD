@@ -9,7 +9,7 @@ function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive
 }
 
 /**
- * Tabs as buttons in a pill, the same look as the «Ваши / Команда» switch (segmented.tsx).
+ * Tabs as buttons on a track, the same look as the segmented switch (segmented.tsx).
  * The active tab is a plate that rolls from one tab to another when the active one changes.
  */
 function TabsList({ className, children, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
@@ -40,14 +40,14 @@ function TabsList({ className, children, ...props }: React.ComponentProps<typeof
     <TabsPrimitive.List
       ref={listRef}
       data-slot="tabs-list"
-      className={cn("relative inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border/50 bg-muted/80 p-0.5 text-xs font-medium [scrollbar-width:none]", className)}
+      className={cn("relative inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-[#f0f2f4] p-1 text-xs font-medium [scrollbar-width:none] dark:bg-white/[.07]", className)}
       {...props}
     >
       {plate && (
         <span
           aria-hidden="true"
           data-slot="tabs-plate"
-          className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-md bg-[#e8eaed] transition-[left,width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-[#3c3f42] dark:ring-1 dark:ring-white/15"
+          className="pointer-events-none absolute top-1 bottom-1 rounded-md bg-white transition-[left,width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]"
           style={{ left: plate.left, width: plate.width }}
         />
       )}

@@ -211,6 +211,30 @@
   box-shadow: 0 0 0 1px var(--app-primary);
 }
 
+/* The one-off pack: across the whole row, its parts side by side instead of stacked */
+.plan-card--wide {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .plan-card--wide,
+  .plan-card.plan-card--wide {
+    display: grid;
+    grid-row: auto;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) minmax(180px, auto);
+    align-items: center;
+    column-gap: 32px;
+  }
+}
+
+.plans-page__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .plan-card__ribbon {
   position: absolute;
   top: -11px;

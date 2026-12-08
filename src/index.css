@@ -1872,46 +1872,46 @@ html[data-theme='light'] .survey-page__status--open.ant-tag {
   }
 }
 
-/* Filter on the grey work area: a light grey track, a white chosen item, dark text.
-   The chosen item is painted white itself; while the thumb is travelling to a new item the
-   item stays transparent, so there are never two white blocks at once. */
-.survey-filter.ant-segmented {
-  padding: 2px;
-  background: color-mix(in srgb, var(--app-text) 10%, var(--app-surface));
-  border: 1px solid var(--app-border);
-}
-
-.survey-filter .ant-segmented-item,
-.survey-filter .ant-segmented-item-label {
-  color: var(--app-text);
-}
-
-.survey-filter .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
-  background: color-mix(in srgb, var(--app-text) 6%, transparent);
-}
-
-.survey-filter .ant-segmented-item-selected {
-  background: var(--app-surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--app-text) 18%, transparent);
-}
-
-.survey-filter .ant-segmented-thumb {
-  background: var(--app-surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--app-text) 18%, transparent);
-}
-
-.survey-filter:has(.ant-segmented-thumb) .ant-segmented-item-selected {
-  background: transparent;
+/* Every segmented switch looks like the theme switch of the profile menu (and components/ui/segmented.tsx):
+   a quiet track without a border, the chosen item filled. While the thumb travels to a new item the item
+   stays transparent, so there are never two filled blocks at once. */
+.ant-segmented {
+  --segment-track: #f0f2f4;
+  --segment-active: #fff;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--segment-track);
   box-shadow: none;
 }
 
-/* In the dark theme the chosen item is the lighter one, not the darker */
-html[data-theme='dark'] .survey-filter .ant-segmented-thumb,
-html[data-theme='dark'] .survey-filter .ant-segmented-item-selected {
-  background: color-mix(in srgb, var(--app-text) 18%, var(--app-surface));
+html[data-theme='dark'] .ant-segmented {
+  --segment-track: rgb(255 255 255 / 0.07);
+  --segment-active: rgb(255 255 255 / 0.18);
 }
 
-html[data-theme='dark'] .survey-filter:has(.ant-segmented-thumb) .ant-segmented-item-selected {
+.ant-segmented .ant-segmented-item,
+.ant-segmented .ant-segmented-item::after,
+.ant-segmented .ant-segmented-thumb {
+  border-radius: 6px;
+}
+
+.ant-segmented .ant-segmented-item {
+  color: color-mix(in srgb, var(--app-text) 60%, transparent);
+}
+
+.ant-segmented .ant-segmented-item:hover,
+.ant-segmented .ant-segmented-item-selected {
+  color: var(--app-text);
+}
+
+.ant-segmented .ant-segmented-item-selected,
+.ant-segmented .ant-segmented-thumb {
+  background: var(--segment-active);
+  box-shadow: none;
+}
+
+.ant-segmented:has(.ant-segmented-thumb) .ant-segmented-item-selected {
   background: transparent;
 }
 
@@ -4416,7 +4416,12 @@ html[data-theme='dark'] .survey-card__status--closed { color: var(--brand-100); 
   align-items: center;
   padding: 12px 16px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface));
+  background: var(--fill);
+  transition: background-color 0.15s;
+}
+
+.survey-form-outline__row:hover {
+  background: var(--fill-hover);
 }
 
 .survey-form-outline__num {

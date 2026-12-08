@@ -41,6 +41,8 @@ class UserProfileResponse(BaseModel):
     email: str
     phoneNumber: str
     avatarUrl: str | None
+    # The colour of the letter avatar; None — the default one
+    avatarColor: str | None = None
     createdAt: str
     # Platform role: "user" or "admin"
     role: str
@@ -57,3 +59,4 @@ class PublicAuthorResponse(BaseModel):
     last_name: str
     middle_name: str | None
     email: str
+    avatar_color: str | None = None

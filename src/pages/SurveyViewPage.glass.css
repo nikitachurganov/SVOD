@@ -969,42 +969,6 @@ html:has(.survey-page--glass) .app-header__action-btn {
   box-shadow: 0 0 0 3px rgba(255, 110, 40, 0.16);
 }
 
-.survey-page--glass .survey-filter.ant-segmented {
-  border: 0;
-  background: var(--sg-surface-2);
-  box-shadow: var(--sg-edge);
-  border-radius: 999px;
-}
-
-.survey-page--glass .survey-filter .ant-segmented-item,
-.survey-page--glass .survey-filter .ant-segmented-thumb {
-  border-radius: 999px;
-}
-
-.survey-page--glass .survey-filter .ant-segmented-item-selected,
-.survey-page--glass .survey-filter .ant-segmented-thumb {
-  background: var(--sg-tonal);
-  box-shadow: none;
-}
-
-.survey-page--glass .survey-filter .ant-segmented-item-selected,
-.survey-page--glass .survey-filter .ant-segmented-item-selected .ant-segmented-item-label {
-  color: var(--sg-on-tonal);
-}
-
-html[data-theme='dark'] .survey-page--glass .survey-filter .ant-segmented-thumb,
-html[data-theme='dark'] .survey-page--glass .survey-filter .ant-segmented-item-selected {
-  background: var(--sg-tonal);
-}
-
-html[data-theme='dark'] .survey-page--glass .survey-filter:has(.ant-segmented-thumb) .ant-segmented-item-selected {
-  background: transparent;
-}
-
-.survey-page--glass .survey-filter:has(.ant-segmented-thumb) .ant-segmented-item-selected {
-  background: transparent;
-}
-
 /* ── меню, окна, затемнение: выводятся в body, поэтому привязаны к странице через :has ── */
 
 body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
@@ -1103,7 +1067,7 @@ body:has(.survey-page--glass) .ant-modal .ant-modal-footer {
 }
 
 .survey-page--glass .survey-form-outline__row:hover {
-  background: var(--sg-hover);
+  background: var(--fill-hover);
 }
 
 .survey-page--glass .survey-form-outline__num {

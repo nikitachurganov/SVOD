@@ -12,18 +12,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  side: 'right' | 'top';
-  /** Collapsed sidebar: icon only, the label moves to a tooltip */
-  collapsed: boolean;
-  /** Row classes shared with the other sidebar rows */
   className?: string;
 }
 
-/** The notifications row of the sidebar: the same invitations and notifications as the header bell, in a shadcn popover */
-export const SidebarNotifications = ({ open, onOpenChange, side, collapsed, className }: Props) => {
+/** The bell in the header: invitations and notifications in a shadcn popover */
+export const NotificationsBell = ({ open, onOpenChange, className }: Props) => {
   const location = useLocation();
   const { refreshOrganizations } = useOrganization();
   const [pendingCount, setPendingCount] = useState(0);
+  const [hintOpen, setHintOpen] = useState(false);
 
   const refreshCount = useCallback(async () => {
     try {
@@ -46,25 +43,24 @@ export const SidebarNotifications = ({ open, onOpenChange, side, collapsed, clas
 
   const label = pendingCount > 0 ? `Уведомления, непрочитанных: ${pendingCount}` : 'Уведомления';
   const count = pendingCount > 99 ? '99+' : pendingCount;
-  const trigger = <PopoverTrigger asChild>
-    <button type="button" aria-label={label} className={className}>
-      <div className="relative flex w-5 shrink-0 items-center justify-center">
-        <Bell className="h-4 w-4" />
-        {collapsed && pendingCount > 0 && <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fc8507] px-1 text-[10px] font-bold text-white">{count}</span>}
-      </div>
-      {!collapsed && <>
-        <span className="min-w-0 flex-1 truncate text-left">Уведомления</span>
-        {pendingCount > 0 && <span aria-hidden className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#fc8507] px-1.5 text-[10px] font-bold text-white">{count}</span>}
-      </>}
-    </button>
-  </PopoverTrigger>;
 
-  return <Popover open={open} onOpenChange={(next) => { onOpenChange(next); if (next) void refreshCount(); }}>
-    {collapsed
-      ? <Tooltip><TooltipTrigger asChild>{trigger}</TooltipTrigger><TooltipContent side="right" sideOffset={8}>{label}</TooltipContent></Tooltip>
-      : trigger}
-    <PopoverContent side={side} align="end" sideOffset={8} className="w-[380px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl p-0">
-      <div className="max-h-[70vh] overflow-y-auto">
+  return <Popover open={open} onOpenChange={(next) => { setHintOpen(false); onOpenChange(next); if (next) void refreshCount(); }}>
+    {/* The hint and the panel open from the same button: the hint gives way to the panel */}
+    <Tooltip open={hintOpen && !open} onOpenChange={setHintOpen}>
+      <TooltipTrigger asChild>
+        <PopoverTrigger asChild>
+          <button type="button" aria-label={label} className={className}>
+            <span className="relative flex items-center justify-center">
+              <Bell className="h-4 w-4" />
+              {pendingCount > 0 && <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fc8507] px-1 text-[10px] font-bold text-white">{count}</span>}
+            </span>
+          </button>
+        </PopoverTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>{label}</TooltipContent>
+    </Tooltip>
+    <PopoverContent side="bottom" align="end" sideOffset={8} className="w-[380px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl p-0">
+      <div className="max-h-[70vh] overflow-y-auto p-4">
         <NotificationsPanelContent open={open} onAccepted={() => void refreshOrganizations()} onInvitationsChanged={() => void refreshCount()} onNotificationsChanged={() => void refreshCount()} />
       </div>
     </PopoverContent>

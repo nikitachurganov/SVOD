@@ -22,6 +22,7 @@ def user(**overrides):
         last_name="Иванова",
         middle_name=None,
         phone_number="+79990000000",
+        avatar_color=None,
         created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         email_verified_at=None,
         is_active=True,

@@ -28,6 +28,7 @@ import { IconDefaultButton } from '../IconDefaultButton';
 import { FormCanvas } from './FormCanvas';
 import { AutoGrowInput } from './AutoGrowInput';
 import { AiFormBuilderPanel, type ChatEntry, type MethodologyState } from './AiFormBuilderPanel';
+import { chatHistoryToKeep } from './aiChatHistory';
 import { CanvasFieldOverlay } from './DroppedFieldCard';
 import { useFormStore } from '../../hooks/useFormStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -61,7 +62,7 @@ import { CANVAS_BACKGROUND } from './canvasStyle';
 
 /** Same look as «Спросить ИИ» on the survey page; the glow itself is in research-platform.css */
 const AI_TOGGLE_CLASS =
-  'survey-ai-toggle bg-[color:var(--app-surface-accent)] hover:bg-[color:var(--app-surface-hover)] dark:bg-[color:var(--app-surface-accent)] dark:hover:bg-[color:var(--app-surface-hover)] aria-pressed:border-primary dark:aria-pressed:border-primary';
+  'survey-ai-toggle bg-fill hover:bg-fill-hover dark:bg-fill dark:hover:bg-fill-hover aria-pressed:border-primary dark:aria-pressed:border-primary';
 
 // ─── Public props ─────────────────────────────────────────────────────────────
 
@@ -71,10 +72,12 @@ export interface FormEditorProps {
   initialTitle?: string;
   initialPages?: FormPageInstance[];
   initialFields?: FormFieldInstance[];
+  /** aiHistory is the AI chat worth keeping with the saved version (errors and open proposals dropped) */
   onSave: (
     title: string,
     pages: FormPageInstance[],
     methodology?: MethodologyState,
+    aiHistory?: ChatEntry[],
   ) => Promise<void>;
   onBack: () => void;
   /** 'survey' switches the AI builder to methodology-aware survey generation */
@@ -84,7 +87,12 @@ export interface FormEditorProps {
   headerContent?: ReactNode;
   /** The new design: a mark right after the name in the header (the survey status) */
   titleBadge?: ReactNode;
+  /** The chat is written here only when the survey is saved: leaving without saving forgets it */
   aiHistoryStorageKey?: string;
+  /** Start with the AI chat open, on any screen width */
+  initialAiOpen?: boolean;
+  /** Sent to the AI chat as soon as the editor opens */
+  initialAiPrompt?: string;
 }
 
 // ─── HeaderTitleInput ─────────────────────────────────────────────────────────
@@ -560,6 +568,8 @@ export const FormEditor = ({
   headerContent,
   titleBadge,
   aiHistoryStorageKey,
+  initialAiOpen = false,
+  initialAiPrompt,
 }: FormEditorProps) => {
   const isSurvey = mode === 'survey';
   const entityName = isSurvey ? 'опроса' : 'формы';
@@ -569,10 +579,8 @@ export const FormEditor = ({
   // AI chat history is kept here: the panel unmounts in preview mode and when it is closed
   const [aiEntries, setAiEntries] = useState<ChatEntry[]>(initialAiEntries);
   const [aiDraft, setAiDraft] = useState('');
-  useEffect(() => {
-    if (!aiHistoryStorageKey) return;
-    try { sessionStorage.setItem(aiHistoryStorageKey, JSON.stringify(aiEntries)); } catch { /* History stays available until the editor is closed. */ }
-  }, [aiEntries, aiHistoryStorageKey]);
+  const [pendingAiPrompt, setPendingAiPrompt] = useState(initialAiPrompt?.trim() || undefined);
+  const [initialAiCount] = useState(initialAiEntries.length);
   const [formTitle, setFormTitle] = useState<string>(initialTitle);
   const resolvedInitialPages: FormPageInstance[] =
     initialPages && initialPages.length
@@ -598,7 +606,9 @@ export const FormEditor = ({
   const savingNavigation = useRef(false);
   const initialState = useRef(JSON.stringify({ title: initialTitle, pages: resolvedInitialPages, methodology: initialMethodology ?? { meta: null, summary: null } }));
   const hasUnsavedChanges = JSON.stringify({ title: formTitle, pages, methodology }) !== initialState.current;
-  useResearchUnsavedChanges(hasUnsavedChanges || aiDraft.trim().length > 0, savingNavigation);
+  // A conversation that was not saved is lost on leaving, so it counts as unsaved work too
+  const aiChatChanged = aiEntries.length !== initialAiCount || Boolean(pendingAiPrompt);
+  useResearchUnsavedChanges(hasUnsavedChanges || aiChatChanged || aiDraft.trim().length > 0, savingNavigation);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -616,7 +626,7 @@ export const FormEditor = ({
   // The survey page makes its header buttons large only on a phone (below md); the header here follows it
   const isPhone = useMediaQuery('(max-width: 767px)');
   // Narrow screens get the AI chat as a full-screen drawer that starts closed
-  const [isAiPanelOpen, setIsAiPanelOpen] = useState(() => initialAiEntries.length > 0 && window.matchMedia(AI_PANEL_DEFAULT_QUERY).matches);
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(() => initialAiOpen || (initialAiEntries.length > 0 && window.matchMedia(AI_PANEL_DEFAULT_QUERY).matches));
   const [isToolboxOpen, setIsToolboxOpen] = useState(false);
   // Set while the bottom sheet is adding a child into a group instead of a page-level field
   const [toolboxGroupId, setToolboxGroupId] = useState<string | null>(null);
@@ -1109,7 +1119,11 @@ export const FormEditor = ({
     setIsSaving(true);
     savingNavigation.current = true;
     try {
-      await onSave(formTitle.trim(), pages, isSurvey ? methodology : undefined);
+      const aiHistory = chatHistoryToKeep(aiEntries);
+      await onSave(formTitle.trim(), pages, isSurvey ? methodology : undefined, aiHistory);
+      if (aiHistoryStorageKey) {
+        try { sessionStorage.setItem(aiHistoryStorageKey, JSON.stringify(aiHistory)); } catch { /* The survey is saved; only the chat is not kept. */ }
+      }
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : `Не удалось сохранить ${isSurvey ? 'опрос' : 'форму'}.`,
@@ -1118,7 +1132,7 @@ export const FormEditor = ({
       savingNavigation.current = false;
       setIsSaving(false);
     }
-  }, [formTitle, pages, onSave, isSurvey, methodology, entityName]);
+  }, [formTitle, pages, onSave, isSurvey, methodology, entityName, aiEntries, aiHistoryStorageKey]);
 
   // ── AI builder ───────────────────────────────────────────────────────────────
   const replaceFormState = useCallback(
@@ -1249,7 +1263,7 @@ export const FormEditor = ({
                   {titleBadge}
                 </div>
                 <div className="survey-page__actions">
-                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Новый черновик'}</span>}
+                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
                   <IconDefaultButton
                     size={isPhone ? 'large' : 'middle'}
                     icon={<EyeOutlined />}
@@ -1344,7 +1358,7 @@ export const FormEditor = ({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Есть несохранённые изменения' : initialTitle ? 'Сохранено' : 'Новый черновик'}</span>}
+              {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Есть несохранённые изменения' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
               {/* New design: preview and undo first, the AI button right before «Сохранить», as on the survey page;
                   the classic design keeps its order */}
               {IS_CLASSIC && aiBuilderButton}
@@ -1421,15 +1435,17 @@ export const FormEditor = ({
                 </ToolPanelDropZone>
               )}
 
-              {/* Right — Form Builder canvas */}
+              {/* Right — Form Builder canvas: a dotted work area under the question cards */}
               <div
+                className="form-builder-canvas"
                 style={{
                   flex: 1,
                   minHeight: 0,
                   minWidth: 0,
                   display: 'flex',
                   flexDirection: 'column',
-                  background: CANVAS_BACKGROUND,
+                  // Only the colour: the dot grid is a background image from .form-builder-canvas
+                  backgroundColor: CANVAS_BACKGROUND,
                   color: 'var(--app-text)',
                   // New design: a dim rounded panel with the page tabs inside, kept off the bottom edge of the
                   // window like the body of the survey page (its sides are the fields of the container)
@@ -1593,6 +1609,8 @@ export const FormEditor = ({
                   mode={mode}
                   methodology={methodology}
                   onMethodologyChange={setMethodology}
+                  autoPrompt={pendingAiPrompt}
+                  onAutoPromptSent={() => setPendingAiPrompt(undefined)}
                 />
               )}
             </>
@@ -1663,6 +1681,8 @@ export const FormEditor = ({
               mode={mode}
               methodology={methodology}
               onMethodologyChange={setMethodology}
+              autoPrompt={pendingAiPrompt}
+              onAutoPromptSent={() => setPendingAiPrompt(undefined)}
             />
           </Drawer>
         </>

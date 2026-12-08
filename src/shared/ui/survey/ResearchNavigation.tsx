@@ -32,6 +32,19 @@ export const ResearchNavigation = ({ survey, active = 'form' }: { survey: Pick<S
   return <div className="research-editor-navigation"><Tabs activeKey={active} onChange={(key) => navigate(researchViewPath(survey.id, key as ResearchView))} items={items} /></div>;
 };
 
+/** The same tabs on a survey not saved yet: only the form exists, the rest opens after «Сохранить» */
+export const ResearchDraftNavigation = () => {
+  const later = (label: string) => <span title="Доступно после сохранения опроса">{label}</span>;
+  const items = [
+    { key: 'form', label: 'Форма' },
+    { key: 'overview', label: later('Аналитика'), disabled: true },
+    { key: 'analytics', label: later('Вопросы'), disabled: true },
+    { key: 'responses', label: later('Ответы (0)'), disabled: true },
+    { key: 'publication', label: later('Настройки'), disabled: true },
+  ];
+  return <div className="research-editor-navigation"><Tabs activeKey="form" items={items} /></div>;
+};
+
 /**
  * The survey card while the next screen of it loads: the real header (arrow, name, status, tabs) with the
  * actions of the screen being opened, inactive, and a skeleton of the tab below. The header is the same

@@ -4,6 +4,12 @@
 .design-update-modal .ant-modal-header { margin-bottom: 20px; }
 .design-update-modal .ant-modal-footer { margin-top: 24px; }
 
+/* ── The bottom sheet on phones ───────────────────────────────────────────────── */
+.design-update-sheet .ant-drawer-section { max-height: 92dvh; border-radius: 24px 24px 0 0; }
+.design-update-sheet .ant-drawer-header { padding: 20px 20px 16px; border-bottom: 0; }
+.design-update-sheet .ant-drawer-body { padding: 0 20px; }
+.design-update-sheet .ant-drawer-footer { padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border-top: 0; }
+
 /* ── Slider ───────────────────────────────────────────────────────────────────── */
 .du-viewport { overflow: hidden; }
 .du-track { display: flex; transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); }

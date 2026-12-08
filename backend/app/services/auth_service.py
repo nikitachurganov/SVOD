@@ -330,6 +330,7 @@ def build_profile_response(
         email=user.email,
         phoneNumber=user.phone_number,
         avatarUrl=avatar_url,
+        avatarColor=user.avatar_color,
         createdAt=user.created_at.isoformat(),
         role=user.role,
         emailVerified=user.email_verified_at is not None,
@@ -357,6 +358,14 @@ async def update_profile(
         middle_name=payload.middle_name,
         phone_number=user.phone_number,
     )
+    await session.commit()
+    return await get_profile(session, user)
+
+
+async def set_avatar_color(
+    session: AsyncSession, user: User, color: str | None
+) -> UserProfileResponse:
+    user.avatar_color = color
     await session.commit()
     return await get_profile(session, user)
 

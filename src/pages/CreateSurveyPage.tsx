@@ -3,40 +3,47 @@ import { Alert, Result } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { createSurvey, getSurveyProject, getSurveyProjects, type SurveyProject } from '../shared/api/surveys.api';
-import { SurveyStartChat } from '../shared/ui/survey/SurveyStartChat';
+import { createSurvey, getSurveyProject } from '../shared/api/surveys.api';
 import { mapPagesToPayload } from '../shared/api/forms.api';
 import { FormEditor } from '../shared/ui/form-builder/FormEditor';
 import type { FormPageInstance } from '../shared/types/form-builder.types';
-import type { MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
+import type { ChatEntry, MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
+import { createSurveyAiGreeting } from '../shared/ui/form-builder/aiChatHistory';
+import { useAuth } from '../shared/hooks/auth.hooks';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { createInitialSurveyPages } from '../shared/utils/welcomePage';
 import { FormEditorSkeleton } from '../shared/ui/skeletons/PageSkeletons';
+import { ResearchDraftNavigation, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 
 type ProjectCheck = 'none' | 'loading' | 'ok' | 'missing';
 
 export const CreateSurveyPage = () => {
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const start = state as { initialPrompt?: unknown; preparationId?: unknown } | null;
-  const initialPrompt = typeof start?.initialPrompt === 'string' ? start.initialPrompt.slice(0, 4000) : undefined;
-  const preparationId = typeof start?.preparationId === 'string' ? start.preparationId : undefined;
+  const location = useLocation();
+  // The request typed on the home page is read once: a reload must not send it to the AI again
+  const [initialPrompt] = useState(() => {
+    const value = (location.state as { initialPrompt?: unknown } | null)?.initialPrompt;
+    return typeof value === 'string' ? value.slice(0, 4000) : undefined;
+  });
   const { activeOrganization } = useOrganization();
+  const { user } = useAuth();
   const { setEntityParent } = useBreadcrumbEntity();
   // /surveys/create?project=<id> — the survey is created inside that project
   const [searchParams] = useSearchParams();
   const projectId = searchParams.get('project');
   const manual = searchParams.get('mode') === 'manual';
-  const [projects, setProjects] = useState<SurveyProject[]>([]);
-  const [projectsError, setProjectsError] = useState(false);
   const organizationId = activeOrganization?.id;
+  const [initialAiEntries] = useState<ChatEntry[]>(() => (manual ? [] : [createSurveyAiGreeting()]));
+
   useEffect(() => {
-    if (!organizationId) return;
-    let cancelled = false;
-    getSurveyProjects(organizationId).then((items) => { if (!cancelled) setProjects(items); }).catch(() => { if (!cancelled) setProjectsError(true); });
-    return () => { cancelled = true; };
-  }, [organizationId]);
+    if (location.state) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    // Chats of the old start screen were kept for the whole tab; they are not needed any more
+    try {
+      Object.keys(sessionStorage).filter((key) => key.startsWith('survey-creation:')).forEach((key) => sessionStorage.removeItem(key));
+    } catch { /* Nothing to clean up without storage. */ }
+  }, [location.state, location.pathname, location.search, navigate]);
+
   const [checked, setChecked] = useState<{ id: string; found: boolean } | null>(null);
   const [initialPages] = useState(createInitialSurveyPages);
   const check: ProjectCheck = !projectId
@@ -101,18 +108,11 @@ export const CreateSurveyPage = () => {
 
   const backPath = projectId ? `/surveys/projects/${projectId}` : '/surveys/projects';
 
-  if (!manual) return (
-    <div className="research-create">
-      <header className="research-create__header"><Button type="text" onClick={() => navigate(backPath)}>К проектам</Button><span>Новое исследование · Опрос</span><Button onClick={() => navigate(`/surveys/create?mode=manual${projectId ? `&project=${projectId}` : ''}`)}>Создать вручную</Button></header>
-      {projectsError && <Alert type="warning" message="Не удалось загрузить список проектов. Черновик можно подготовить и сохранить в проект по умолчанию." />}
-      <SurveyStartChat key={`${organizationId}:${projectId ?? ''}:${preparationId ?? ''}`} organizationId={activeOrganization.id} projects={projects} initialProjectId={projectId ?? undefined} initialPrompt={initialPrompt} preparationId={preparationId} />
-    </div>
-  );
-
   const handleSave = async (
     title: string,
     pages: FormPageInstance[],
     methodology?: MethodologyState,
+    aiHistory?: ChatEntry[],
   ) => {
     const created = await createSurvey(
       activeOrganization.id,
@@ -123,6 +123,10 @@ export const CreateSurveyPage = () => {
       },
       projectId,
     );
+    // The chat goes on in the editor of the saved survey
+    if (aiHistory?.some((entry) => !entry.local)) {
+      try { sessionStorage.setItem(`survey-preparation:${user?.id}:${activeOrganization.id}:${created.id}`, JSON.stringify(aiHistory)); } catch { /* The survey is saved; only the chat is not kept. */ }
+    }
     navigate(`/surveys/${created.id}`);
   };
 
@@ -131,6 +135,11 @@ export const CreateSurveyPage = () => {
       mode="survey"
       pageTitle="Новый опрос"
       initialPages={initialPages}
+      headerContent={<ResearchDraftNavigation />}
+      titleBadge={<SurveyStatusTag survey={{ status: 'draft' }} className="survey-page__status survey-page__status--draft" />}
+      initialAiEntries={initialAiEntries}
+      initialAiOpen={!manual}
+      initialAiPrompt={manual ? undefined : initialPrompt}
       saveButtonLabel="Сохранить"
       onSave={handleSave}
       onBack={() => navigate(backPath)}

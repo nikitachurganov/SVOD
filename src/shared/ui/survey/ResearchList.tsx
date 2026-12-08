@@ -3,6 +3,8 @@ import { FileText, MoreHorizontal } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { archiveSurvey, moveSurveyToProject, type SurveyListItem } from '../../api/surveys.api';
 import { useOrganization } from '../../hooks/organization.hooks';
+import { useAuth } from '../../hooks/auth.hooks';
+import { UserAvatar } from '../UserAvatar';
 import { useNotifications } from '../../context/notifications.context';
 import { MoveSurveyModal } from './MoveSurveyModal';
 import { SURVEY_STATUS_LABEL } from '../../../pages/surveyStatus';
@@ -21,6 +23,8 @@ interface Props {
 
 export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'table' }: Props) => {
   const { activeOrganization, canEdit } = useOrganization();
+  // Only one's own photo is known: the list carries the authors' names and avatar colours
+  const { profile, user } = useAuth();
   const { notifyError, notifySuccess } = useNotifications();
   const navigate = useNavigate();
   const [archiving, setArchiving] = useState<SurveyListItem | null>(null);
@@ -55,12 +59,17 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
   </DropdownMenu>;
 
   return <>
-    {variant === 'rows' ? <ul className="app-research-rows space-y-2.5" aria-label="Исследования">{surveys.map((survey) => {
+    {/* One grid for all the rows (each row is a subgrid): the avatars and the statuses stand in columns
+        however long the status of a row is. The actions button keeps its place even while it is hidden. */}
+    {variant === 'rows' ? <ul className="app-research-rows grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-y-2.5" aria-label="Исследования">{surveys.map((survey) => {
       const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
-      return <li key={survey.id} title={`${survey.project_name} · ${author}`} className="app-research-row group relative flex h-11 items-center justify-between rounded-xl bg-muted/60 px-5 transition-colors hover:bg-muted sm:h-12 sm:rounded-2xl sm:px-6">
-        <div className="min-w-0 flex-1 truncate pr-4"><Link to={`/surveys/${survey.id}`} className="text-[13px] font-medium text-foreground after:absolute after:inset-0 after:content-[''] sm:text-sm">{survey.name}</Link></div>
-        <span className="app-research-status-text shrink-0 text-right text-xs font-normal text-muted-foreground transition-[margin] group-focus-within:mr-8 group-hover:mr-8 pointer-coarse:mr-8 sm:text-[13px]">{SURVEY_STATUS_LABEL[survey.status]}{survey.responses_count > 0 && ` · ${survey.responses_count} отв.`}</span>
-        {actions(survey, 'absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100')}
+      // One's own avatar comes from the profile, so a new colour shows at once
+      const mine = !!survey.author && survey.author.id === user?.id;
+      return <li key={survey.id} title={`${survey.project_name} · ${author}`} className="app-research-row group relative col-span-full grid h-11 grid-cols-subgrid items-center rounded-xl bg-fill pl-5 pr-3 transition-colors hover:bg-fill-hover sm:h-12 sm:rounded-2xl sm:pl-6">
+        <div className="min-w-0 truncate pr-4"><Link to={`/surveys/${survey.id}`} className="text-[13px] font-medium text-foreground after:absolute after:inset-0 after:content-[''] sm:text-sm">{survey.name}</Link></div>
+        <UserAvatar name={survey.author ? author : ''} color={mine ? profile?.avatarColor : survey.author?.avatar_color} picture={mine ? profile?.avatarUrl : undefined} label={`Автор: ${author}`} className="mr-2.5" />
+        <span className="app-research-status-text mr-2 whitespace-nowrap text-xs font-normal text-muted-foreground sm:text-[13px]">{SURVEY_STATUS_LABEL[survey.status]}{survey.responses_count > 0 && ` · ${survey.responses_count} отв.`}</span>
+        {actions(survey, 'relative z-10 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100')}
       </li>;
     })}</ul> : <div className={`app-research-table-wrap app-research-table-wrap--${variant}`}>
       <table className="app-research-table" aria-label="Исследования">

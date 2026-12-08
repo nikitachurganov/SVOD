@@ -43,14 +43,18 @@ const OfferCard = ({
   action,
   current,
   details,
+  featured = true,
 }: {
   offer: TeamOfferInfo;
   action: ReactNode;
   /** Set when the team has this very plan: the card says so and holds the balances (text: paid until) */
   current?: string;
   details?: ReactNode;
+  /** The frame of the suggested plan; off where the team's own plan already wears the same frame */
+  featured?: boolean;
 }) => (
-  <article className={`plan-card${current ? ' plan-card--current' : offer.kind === 'plus' ? ' plan-card--featured' : ''}`}>
+  // A one-off pack is not a plan: it lies across the whole row under the plans
+  <article className={`plan-card${current ? ' plan-card--current' : featured && offer.kind === 'plus' ? ' plan-card--featured' : ''}${offer.days ? '' : ' plan-card--wide'}`}>
     {current ? <span className="plan-card__ribbon">Ваш тариф</span> : null}
     <div className="plan-card__head">
       <h2 className="plan-card__name">{offer.title}</h2>
@@ -189,6 +193,7 @@ export const TeamPlansPanel = ({
           // The plan the team already has is this card: its balances and «Продлить» are in it, not in a twin above
           current={offer === currentOffer ? `Оплачено до ${dateText(summary.period_end)}` : undefined}
           details={offer === currentOffer ? details : undefined}
+          featured={false}
           action={actionFor(offer)}
         />
       ))}
@@ -416,7 +421,7 @@ const PURCHASE_TITLE: Record<string, string> = {
 };
 
 /** The purchases of the team, each one apart (a repeated confirmation of one payment is still one row) */
-export const TeamPaymentHistory = ({ organizationId }: { organizationId: string }) => {
+export const TeamPaymentHistory = ({ organizationId, bare = false }: { organizationId: string; bare?: boolean }) => {
   const [rows, setRows] = useState<{ id: string; items: TeamPaymentInfo[] } | null>(null);
 
   useEffect(() => {
@@ -436,7 +441,7 @@ export const TeamPaymentHistory = ({ organizationId }: { organizationId: string 
   const items = rows && rows.id === organizationId ? rows.items : null;
   return (
     <section>
-      <h2 className="plans-page__section-title">Покупки команды</h2>
+      {bare ? null : <h2 className="plans-page__section-title">Покупки команды</h2>}
       <Table<TeamPaymentInfo>
         className="app-data-table"
         rowKey="id"

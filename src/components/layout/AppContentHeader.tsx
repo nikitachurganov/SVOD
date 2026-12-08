@@ -1,6 +1,6 @@
 import { Breadcrumb, Tooltip } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { MenuUnfoldOutlined, ReadOutlined } from '../../shared/ui/materialIcons';
+import { ReadOutlined } from '../../shared/ui/materialIcons';
 import { Link, useLocation } from 'react-router-dom';
 import { CreateResearchButton } from '../../shared/ui/survey/CreateResearchButton';
 import { IS_CLASSIC } from '../../shared/config/design';
@@ -10,6 +10,11 @@ import { useTour } from '../tour/useTour';
 import type { AppBreadcrumbItem } from './appBreadcrumbs';
 import { HeaderNotifications } from './HeaderNotifications';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
+import { AccountControls } from './AccountControls';
+import { HeaderSearch } from './HeaderSearch';
+import { FLOATING_BAR } from './floatingBar';
+import { usePageScrolled } from './usePageScrolled';
+import { cn } from '@/lib/utils';
 
 interface AppContentHeaderProps {
   breadcrumbs: AppBreadcrumbItem[] | null;
@@ -24,10 +29,9 @@ interface AppContentHeaderProps {
   onCreateOrg: () => void;
   /** Invitations to a team and decisions on join requests */
   showNotifications?: boolean;
-  /** Standalone surveys: workspace and account controls live in the sidebar. */
+  /** Standalone surveys: the workspace lives in the sidebar, notifications and the account here. */
   standalone?: boolean;
-  showMobileMenu?: boolean;
-  onMobileMenuClick?: () => void;
+  /** A phone: the logo and the search stand in the header, the settings in the account menu */
   showBrand?: boolean;
 }
 
@@ -44,29 +48,31 @@ export const AppContentHeader = ({
   onCreateOrg,
   showNotifications = true,
   standalone = false,
-  showMobileMenu,
-  onMobileMenuClick,
   showBrand = false,
 }: AppContentHeaderProps) => {
   const { start: startTour } = useTour();
   const { pathname } = useLocation();
   const { canEdit, activeOrganization } = useOrganization();
+  const docked = usePageScrolled(showBrand);
 
   return (
-  <header className={`app-content-header${standalone ? ' research-header' : ''}`} aria-label="Верхняя панель">
+  <header
+    // On a phone the header floats over the page, as tall and as round as the bottom bar; the pages
+    // leave room under it (survey-home.css). Once the page is scrolled it docks to the top edge.
+    className={cn('app-content-header', standalone && 'research-header', showBrand && cn(
+      'absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-20 box-border h-14 border-0 transition-all duration-200 motion-reduce:transition-none',
+      FLOATING_BAR,
+      docked && 'inset-x-0 top-0 h-[calc(56px+env(safe-area-inset-top))] rounded-none pt-[env(safe-area-inset-top)] shadow-sm',
+    ))}
+    data-docked={docked || undefined}
+    aria-label="Верхняя панель"
+  >
     <div className="app-content-header__main">
       <div className="app-content-header__left">
-        {showBrand && <Link className="research-header__brand" to="/surveys" aria-label="СВОД — на главную"><img src={logoUrl} alt="СВОД" /></Link>}
-        {showMobileMenu && (
-          <Button
-            type="text"
-            size="small"
-            className="app-content-header__menu-btn"
-            icon={<MenuUnfoldOutlined />}
-            aria-label="Открыть боковую навигацию"
-            onClick={onMobileMenuClick}
-          />
-        )}
+        {showBrand && <>
+          <Link className="research-header__brand" to="/surveys" aria-label="СВОД — на главную"><img src={logoUrl} alt="СВОД" /></Link>
+          <HeaderSearch />
+        </>}
         {breadcrumbs && breadcrumbs.length > 0 ? (
           <Breadcrumb
             className="app-content-header__breadcrumb"
@@ -98,6 +104,7 @@ export const AppContentHeader = ({
             onClick={() => void startTour()}
           />
         </Tooltip>}
+        {standalone && <AccountControls withSettings={showBrand} />}
       </div>
     </div>
     {!standalone && <HeaderProfileMenu

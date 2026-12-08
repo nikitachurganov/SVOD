@@ -87,6 +87,7 @@ export const ProjectFormModal = ({ open, project, onSubmit, onClose }: ProjectFo
     <Modal
       open={open}
       rootClassName="tour-project-modal"
+      phoneSheet
       title={project ? 'Изменить проект' : 'Новый проект'}
       okText={project ? 'Сохранить' : 'Создать'}
       cancelText="Отмена"

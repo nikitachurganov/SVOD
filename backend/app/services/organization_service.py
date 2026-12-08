@@ -61,6 +61,7 @@ def _to_author(user: User | None) -> PublicAuthorResponse | None:
         last_name=user.last_name,
         middle_name=user.middle_name,
         email=user.email,
+        avatar_color=user.avatar_color,
     )
 
 

@@ -22,6 +22,7 @@ def user_ns(**overrides):
         full_name="Иванова Анна",
         phone_number="+79990000000",
         avatar_url=None,
+        avatar_color=None,
         created_at=SimpleNamespace(isoformat=lambda: "2026-01-01T00:00:00+00:00"),
         password_hash=hash_password("OldPassword1"),
         is_active=True,

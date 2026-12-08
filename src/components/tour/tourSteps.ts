@@ -57,7 +57,7 @@ export const TOUR_STEPS: TourStepConfig[] = [
     description:
       'Проект — это папка для опросов одной темы. Нажмите «Новый проект», придумайте название и нажмите «Создать».',
     // The whole window while it is open, so that its fields stay usable
-    targets: ['.tour-project-modal .ant-modal', '[data-tour="new-project"]'],
+    targets: ['.tour-project-modal .ant-modal', '.tour-project-modal .ant-drawer-section', '[data-tour="new-project"]'],
     isHere: (path) => path === TOUR_START_PATH,
     resumePath: () => TOUR_START_PATH,
   },

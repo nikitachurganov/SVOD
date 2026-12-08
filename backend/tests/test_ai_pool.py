@@ -306,7 +306,8 @@ class MemberAiLimitTests(unittest.IsolatedAsyncioTestCase):
         }
         for member in self.members.values():
             member.user = SimpleNamespace(
-                id=member.user_id, first_name="A", last_name="B", middle_name=None, email="a@b.c"
+                id=member.user_id, first_name="A", last_name="B", middle_name=None, email="a@b.c",
+                avatar_color=None,
             )
             member.id = uuid.uuid4()
             member.joined_at = datetime.now(timezone.utc)

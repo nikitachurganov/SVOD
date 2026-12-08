@@ -159,7 +159,7 @@ export const SurveysPage = () => {
   const startWithAi = () => {
     const prompt = researchPrompt.trim();
     if (!prompt || !organizationId || !canEdit) return;
-    navigate('/surveys/create', { state: { initialPrompt: prompt, preparationId: crypto.randomUUID() } });
+    navigate('/surveys/create', { state: { initialPrompt: prompt } });
   };
 
   const renderBody = () => {

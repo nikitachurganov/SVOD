@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { Alert, Avatar, Upload } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { DeleteOutlined, LoadingOutlined, UploadOutlined } from '../../shared/ui/materialIcons';
-import { deleteMyAvatar, uploadMyAvatar } from '../../shared/api/profiles.api';
+import { deleteMyAvatar, setMyAvatarColor, uploadMyAvatar } from '../../shared/api/profiles.api';
+import { IS_CLASSIC } from '../../shared/config/design';
+import { FOLDER_COLORS } from '../../shared/lib/folderColors';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useNotifications } from '../../shared/context/notifications.context';
 import { buildDisplayName } from '../../shared/utils/userName';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 2 * 1024 * 1024;
+/** Black is what an avatar looks like until a colour is chosen */
+const AVATAR_COLORS = [{ key: null, label: 'Чёрный' }, ...FOLDER_COLORS] as const;
 
 /** The server explains the problem in Russian (format, size, storage unavailable); anything else is generic */
 const errorDetail = (err: unknown, fallback: string): string => {
@@ -86,12 +90,12 @@ export const ProfileAvatarCard = () => {
           >
             <button
               type="button"
-              className={`profile-page__avatar-button${busy ? ' profile-page__avatar-button--busy' : ''}`}
+              className={`profile-page__avatar-button${busy ? ' profile-page__avatar-button--busy' : ''}${IS_CLASSIC ? '' : ' profile-page__avatar-button--round'}`}
               aria-label={profile?.avatarUrl ? 'Заменить фото профиля' : 'Загрузить фото профиля'}
               aria-busy={busy}
               disabled={busy}
             >
-              <Avatar size={72} shape="square" src={profile?.avatarUrl ?? undefined} className="profile-page__avatar">
+              <Avatar size={72} shape={IS_CLASSIC ? 'square' : 'circle'} src={profile?.avatarUrl ?? undefined} className="profile-page__avatar" data-folder-color={IS_CLASSIC ? undefined : profile?.avatarColor ?? undefined}>
                 {initials}
               </Avatar>
               <span className="profile-page__avatar-overlay" aria-hidden="true">
@@ -113,6 +117,38 @@ export const ProfileAvatarCard = () => {
           ) : null}
         </div>
       </div>
+
+      {IS_CLASSIC ? null : (
+        <div className="profile-page__row profile-page__color-row">
+          <div className="profile-page__row-label">
+            <h3 id="profile-color-title">Цвет аватара</h3>
+            <p>Фон аватара с буквой. Коллеги видят его рядом с вашими исследованиями.</p>
+          </div>
+          <div className="profile-page__row-control">
+            <div className="folder-colors profile-page__colors" role="radiogroup" aria-labelledby="profile-color-title">
+              {AVATAR_COLORS.map((item) => {
+                const active = (profile?.avatarColor ?? null) === item.key;
+                return (
+                  <button
+                    key={item.key ?? 'default'}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={item.label}
+                    title={item.label}
+                    data-folder-color={item.key ?? undefined}
+                    disabled={busy}
+                    className={`folder-colors__swatch${item.key ? '' : ' profile-page__swatch-default'}${active ? ' folder-colors__swatch--active' : ''}`}
+                    onClick={() => {
+                      if (!active) void run(() => setMyAvatarColor(item.key), 'Не удалось сохранить цвет. Попробуйте ещё раз', 'Цвет аватара изменён');
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

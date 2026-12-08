@@ -1,5 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
+import { Drawer } from 'antd';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { IS_CLASSIC } from '../../shared/config/design';
 import { useAuth } from '../../shared/hooks/auth.hooks';
@@ -65,6 +67,7 @@ export const DesignUpdateModal = () => {
   // Closing remembers the notice at once; the state lets the dialog close before the page is touched again
   const [dismissed, setDismissed] = useState(false);
   const [index, setIndex] = useState(0);
+  const isPhone = useMediaQuery('(max-width: 767px)');
 
   const onboardingBusy = profile?.onboarding?.needsSurvey ?? false;
   const open = !IS_CLASSIC && !!userId && !onboardingBusy && !dismissed && !wasSeen(userId);
@@ -86,51 +89,69 @@ export const DesignUpdateModal = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  return (
-    <Modal
-      open={open}
-      onCancel={close}
-      centered
-      width={560}
-      className="design-update-modal"
-      title="Мы обновили СВОД"
-      footer={
-        <div className="du-footer">
-          <div className="du-dots" role="group" aria-label="Слайды">
-            {SLIDES.map((slide, position) => (
-              <button
-                key={slide.title}
-                type="button"
-                className="du-dot"
-                aria-label={`${position + 1}. ${slide.title}`}
-                aria-current={position === index}
-                onClick={() => setIndex(position)}
-              />
-            ))}
-          </div>
-          <Button type="primary" onClick={last ? close : () => setIndex(index + 1)}>
-            {last ? 'Понятно' : 'Далее'}
-          </Button>
-        </div>
-      }
-    >
-      <div className="du-viewport">
-        <div className="du-track" style={{ transform: `translateX(-${index * 100}%)` }}>
-          {SLIDES.map(({ title, text, Demo }, position) => {
-            const active = position === index;
-            return (
-              <section key={title} className="du-slide" aria-hidden={!active} inert={!active} aria-label={title}>
-                {/* A new key restarts the demo from its first frame when its slide comes into view */}
-                <Demo key={active ? 'on' : 'off'} active={active} />
-                <div>
-                  <h3 className="du-slide__title">{title}</h3>
-                  <p className="du-slide__text">{text}</p>
-                </div>
-              </section>
-            );
-          })}
-        </div>
+  const title = 'Мы обновили СВОД';
+
+  const footer = (
+    <div className="du-footer">
+      <div className="du-dots" role="group" aria-label="Слайды">
+        {SLIDES.map((slide, position) => (
+          <button
+            key={slide.title}
+            type="button"
+            className="du-dot"
+            aria-label={`${position + 1}. ${slide.title}`}
+            aria-current={position === index}
+            onClick={() => setIndex(position)}
+          />
+        ))}
       </div>
+      <Button type="primary" onClick={last ? close : () => setIndex(index + 1)}>
+        {last ? 'Понятно' : 'Далее'}
+      </Button>
+    </div>
+  );
+
+  const slides = (
+    <div className="du-viewport">
+      <div className="du-track" style={{ transform: `translateX(-${index * 100}%)` }}>
+        {SLIDES.map(({ title: slideTitle, text, Demo }, position) => {
+          const active = position === index;
+          return (
+            <section key={slideTitle} className="du-slide" aria-hidden={!active} inert={!active} aria-label={slideTitle}>
+              {/* A new key restarts the demo from its first frame when its slide comes into view */}
+              <Demo key={active ? 'on' : 'off'} active={active} />
+              <div>
+                <h3 className="du-slide__title">{slideTitle}</h3>
+                <p className="du-slide__text">{text}</p>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // On a phone the dialog is a sheet that comes up from the bottom, as tall as its content
+  if (isPhone) {
+    return (
+      <Drawer
+        open={open}
+        onClose={close}
+        placement="bottom"
+        rootClassName="design-update-sheet"
+        title={title}
+        closable={{ placement: 'end', 'aria-label': 'Закрыть' }}
+        styles={{ wrapper: { height: 'auto' } }}
+        footer={footer}
+      >
+        {slides}
+      </Drawer>
+    );
+  }
+
+  return (
+    <Modal open={open} onCancel={close} centered width={560} className="design-update-modal" title={title} footer={footer}>
+      {slides}
     </Modal>
   );
 };
