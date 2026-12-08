@@ -57,10 +57,15 @@ class PublicLimitsAreCountedPerPersonTests(unittest.IsolatedAsyncioTestCase):
 
         for real in ("203.0.113.7", "198.51.100.2"):
             await survey_routes.submit_public_response(
-                "tok", MagicMock(), MagicMock(), SimpleNamespace(
+                "tok",
+                MagicMock(),
+                MagicMock(),
+                SimpleNamespace(
                     client=SimpleNamespace(host="172.18.0.5"),
                     headers={"x-real-ip": real, "user-agent": "ua"},
+                    cookies={},
                 ),
+                MagicMock(),
             )
 
         self.assertEqual(seen, ["survey-submit:tok:203.0.113.7", "survey-submit:tok:198.51.100.2"])
