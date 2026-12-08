@@ -490,6 +490,7 @@ def offers(state: TeamState | None = None) -> list[TeamOfferInfo]:
             days=TEAM_PERIOD_DAYS,
             # Only the running plan can be paid again; moving to another one is not decided yet
             available=running in (None, plan.code),
+            features=sorted(_PAID_FEATURES),
         )
         for plan in TEAM_PLANS.values()
     ]
@@ -500,6 +501,7 @@ def offers(state: TeamState | None = None) -> list[TeamOfferInfo]:
             price_kopecks=TEAM_PACK_PRICE_KOPECKS,
             tokens=TEAM_PACK_TOKENS,
             seats=0,
+            features=sorted(_PACK_FEATURES),
         )
     )
     return items

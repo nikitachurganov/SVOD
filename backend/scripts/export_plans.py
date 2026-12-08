@@ -6,7 +6,8 @@ The landing keeps a snapshot of this output for its prerender; regenerate it aft
     python scripts/export_plans.py > ../../svodservice-landing/src/data/plans.json
 
 The switches (BILLING_ENABLED, SEAT_PRICING_ENABLED, TEAM_BILLING_ENABLED) are read from the
-environment like in the service, so set them as in production before exporting.
+environment like in the service, so set them as in production before exporting (the team model:
+BILLING_ENABLED=true TEAM_BILLING_ENABLED=true).
 """
 
 from __future__ import annotations
