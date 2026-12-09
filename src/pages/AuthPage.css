@@ -11,6 +11,7 @@
   --auth-input-text: var(--app-text);
   --auth-input-placeholder: var(--app-text-placeholder);
   --auth-input-icon: var(--app-text-secondary);
+  --auth-input-radius: 10px;
   --auth-card-bg: #ffffff;
   /* The main action: the same orange as the wave of the gradient */
   --auth-action-bg: #fd6a12;
@@ -250,6 +251,11 @@ html[data-theme='dark'] .auth-page {
   gap: 18px;
 }
 
+/* Surname and first name share a line */
+.auth-page__field-row--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .auth-page__field {
   margin-bottom: 0;
   min-width: 0;
@@ -271,6 +277,11 @@ html[data-theme='dark'] .auth-page {
   margin-bottom: 0;
 }
 
+/* Field error text: a little air under the input */
+.auth-page__form .ant-form-item-explain-error {
+  margin-top: 4px;
+}
+
 .auth-page__form .ant-form-item-label > label {
   font-size: 13px;
   font-weight: 500;
@@ -285,7 +296,7 @@ html[data-theme='dark'] .auth-page {
 .auth-page__input.ant-input-affix-wrapper-lg {
   padding-inline: 14px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--auth-input-radius);
   background: var(--auth-input-bg);
   color: var(--auth-input-text);
   box-shadow: none;
@@ -410,6 +421,31 @@ html[data-theme='dark'] .auth-page {
   vertical-align: baseline;
 }
 
+/* shadcn button: its h-9 / px-3 utilities are !important and live in the "utilities" layer, and a layered
+   !important beats an unlayered one, so the override has to sit in that same layer (then specificity decides) */
+@layer utilities {
+  .auth-page__switch-link[data-slot='button'] {
+    height: auto !important;
+    padding: 0 !important;
+    font-size: inherit;
+    line-height: inherit;
+    vertical-align: baseline;
+  }
+}
+
+/* «Войти» and «У вас еще нет аккаунта?» are one group: closer than the form's usual gap */
+.auth-page__submit + .auth-page__switch {
+  margin-top: -12px;
+}
+
+/* Step 2 of the sign-up: a «back» link above the fields, pulled close to them */
+.auth-page__back-row {
+  display: flex;
+  margin-bottom: -12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
 /* The same prompt is repeated under the heading, on phones only */
 .auth-page__switch--top {
   display: none;
@@ -418,7 +454,8 @@ html[data-theme='dark'] .auth-page {
 .auth-page__forgot-row {
   display: flex;
   justify-content: flex-end;
-  margin-top: -8px;
+  /* The link is now a plain 20px line: 12px under the field, 16px above «Войти» */
+  margin: -12px 0 -8px;
   font-size: 13px;
   line-height: 20px;
 }
@@ -439,6 +476,25 @@ html[data-theme='dark'] .auth-page {
   font-size: 12px;
   line-height: 18px;
   text-align: center;
+}
+
+/* Both legal blocks are quiet small print: grey text, links in the text colour with an underline */
+.auth-page__social-hint {
+  text-align: center;
+}
+
+.auth-page__social-hint a,
+.auth-page__legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.auth-page__social-hint a:hover,
+.auth-page__legal a:hover {
+  color: var(--app-text);
+  text-decoration-color: currentColor;
 }
 
 /* The content sits in the middle of the free space above the legal links */
@@ -469,7 +525,14 @@ html[data-theme='dark'] .auth-page {
 
 .auth-page__consents .ant-checkbox {
   flex: none;
-  margin-top: 2px;
+  /* The new design centres the box in the label; it must sit by the first line (20px box in a 22px line) */
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+/* An unticked box with an error under it gets the error outline (the visible square is .ant-checkbox itself) */
+.auth-page__consents .auth-page__checkbox--error .ant-checkbox {
+  border-color: var(--ant-color-error, #ff4d4f);
 }
 
 .auth-page__consent-error {
@@ -555,5 +618,322 @@ html[data-theme='dark'] .auth-page {
   .auth-page__theme-control {
     top: 24px;
     right: 24px;
+  }
+}
+
+/* Sign-in, sign-up and password recovery at /auth. */
+.auth-page--entry {
+  /* A neutral off-white (--app-bg, #f8f9fa) behind the 3D glass, a white glow instead of the peach one */
+  --auth-hero-base: var(--app-bg);
+  --auth-hero-tint: var(--app-surface);
+  --auth-pattern-opacity: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(min-content, 1fr);
+  gap: 12px;
+  background: var(--app-surface);
+}
+
+html[data-theme='dark'] .auth-page--entry {
+  --auth-hero-base: var(--app-surface-accent);
+  --auth-hero-tint: transparent;
+  --auth-pattern-opacity: 0.78;
+}
+
+.auth-page--entry .auth-page__hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--app-radius-lg);
+  background: radial-gradient(ellipse at 74% 44%, var(--auth-hero-tint), transparent 70%), var(--auth-hero-base);
+}
+
+.auth-page__hero-picture {
+  display: contents;
+}
+
+.auth-page__glass-pattern {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+  mask-image: linear-gradient(black 55%, rgb(0 0 0 / 18%) 77%, transparent 87%);
+  opacity: var(--auth-pattern-opacity);
+  pointer-events: none;
+}
+
+.auth-page--entry .auth-page__hero-content {
+  padding: clamp(24px, 3.2vw, 56px);
+  color: var(--app-text);
+}
+
+.auth-page--entry .auth-page__hero-logo {
+  content: normal;
+}
+
+.auth-page--entry .auth-page__hero-text {
+  gap: 10px;
+}
+
+.auth-page--entry .auth-page__hero-tagline {
+  font-size: clamp(26px, 3.05vw, 46px);
+  white-space: normal;
+  text-wrap: balance;
+  color: inherit;
+}
+
+.auth-page--entry .auth-page__hero-lead {
+  color: var(--app-text-secondary);
+}
+
+.auth-page--entry .auth-page__theme-control {
+  position: static;
+  flex: none;
+}
+
+.auth-page--entry .auth-page__theme-control .ant-segmented-item-label {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+}
+
+.auth-page--entry .auth-page__theme-control svg {
+  display: block;
+}
+
+.auth-page--entry .auth-page__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 20px;
+  padding: 12px;
+  background: transparent;
+}
+
+.auth-page--entry .auth-page__panel-actions {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+  width: 100%;
+}
+
+.auth-page__panel-actions .auth-page__switch {
+  text-align: start;
+}
+
+.auth-page__switch--footer {
+  display: none;
+}
+
+.auth-page--entry .auth-page__panel-body {
+  grid-row: 2;
+  margin: 0;
+  max-width: 440px;
+}
+
+.auth-page__panel-header {
+  text-align: center;
+}
+
+.auth-page__panel-header :is(.auth-page__heading, .auth-page__subtitle) {
+  max-width: none;
+}
+
+.auth-page__panel-mark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+}
+
+.auth-page__panel-header .auth-page__subtitle {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.auth-page--entry .auth-page__form {
+  gap: 16px;
+}
+
+.auth-page--entry .auth-page__field-row--pair {
+  column-gap: 12px;
+}
+
+.auth-page--entry .auth-page__consents {
+  margin-top: 0;
+}
+
+.auth-page--entry .auth-page__consents a {
+  color: var(--app-primary);
+}
+
+.auth-page--entry .auth-page__forgot-row {
+  margin: -6px 0 0;
+}
+
+@layer utilities {
+  .auth-page--entry .auth-page__switch-link[data-slot='button'] {
+    color: var(--app-primary) !important;
+  }
+
+  .auth-page--entry .auth-page__submit[data-slot='button'],
+  .auth-page--entry .auth-page__back[data-slot='button'],
+  .auth-page--entry .auth-page__social-btn[data-slot='button'] {
+    height: 44px !important;
+    border-radius: var(--app-radius-xs) !important;
+  }
+
+  .auth-page--entry .auth-page__submit[data-slot='button'] {
+    background: var(--app-text) !important;
+    color: var(--app-surface) !important;
+  }
+
+  .auth-page--entry .auth-page__submit--reset[data-slot='button'] {
+    border-radius: var(--auth-input-radius) !important;
+  }
+
+  .auth-page--entry .auth-page__submit[data-slot='button']:hover:not(:disabled) {
+    background: var(--app-text-secondary) !important;
+  }
+
+  .auth-page--entry .auth-page__social-btn[data-slot='button'] {
+    border-color: transparent !important;
+    background: var(--app-surface-accent) !important;
+    color: var(--app-text) !important;
+  }
+
+  .auth-page--entry .auth-page__social-btn[data-slot='button']:hover:not(:disabled) {
+    background: var(--app-bg-hover) !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .auth-page--entry {
+    --auth-mobile-top: max(12px, env(safe-area-inset-top));
+    --auth-mobile-gutter: 12px;
+    --auth-mobile-bottom: calc(16px + env(safe-area-inset-bottom));
+    --auth-mobile-edge: max(var(--auth-mobile-gutter), calc((100% - 520px) / 2));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(clamp(40px, 6svh, 64px), 1fr) max-content;
+    gap: 0;
+    padding-top: var(--auth-mobile-top);
+    padding-inline: var(--auth-mobile-gutter);
+    padding-bottom: var(--auth-mobile-bottom);
+    background: var(--auth-hero-base);
+  }
+
+  .auth-page--entry .auth-page__hero {
+    display: contents;
+  }
+
+  .auth-page--entry .auth-page__hero-content {
+    grid-row: 1;
+    justify-content: flex-start;
+    gap: 20px;
+    width: 100%;
+    max-width: 520px;
+    padding: 16px 12px;
+  }
+
+  .auth-page--entry .auth-page__hero-logo {
+    width: 112px;
+    height: 44px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .auth-page--entry .auth-page__hero-tagline {
+    font-size: clamp(23px, 5.3vw, 34px);
+    line-height: 1.15;
+  }
+
+  .auth-page--entry .auth-page__panel-mark {
+    display: none;
+  }
+
+  .auth-page--entry .auth-page__hero-lead {
+    max-width: 280px;
+    text-wrap: pretty;
+  }
+
+  .auth-page--entry .auth-page__theme-control {
+    position: absolute;
+    inset: calc(var(--auth-mobile-top) + 16px) calc(var(--auth-mobile-edge) + 12px) auto auto;
+  }
+
+  .auth-page--entry .auth-page__glass-pattern {
+    /* Fit between the introductory text and the bottom of the scroll area. */
+    grid-area: 2 / 1 / -1 / -1;
+    inset-inline: calc(-1 * var(--auth-mobile-gutter));
+    inset-block-end: calc(-1 * var(--auth-mobile-bottom));
+    width: calc(100% + 2 * var(--auth-mobile-gutter));
+    height: calc(100% + var(--auth-mobile-bottom));
+    object-fit: contain;
+    object-position: center bottom;
+    mask-image: none;
+    opacity: calc(var(--auth-pattern-opacity) * 0.92);
+  }
+
+  .auth-page--entry .auth-page__panel {
+    grid-row: 3;
+    align-items: start;
+    gap: 12px;
+    padding: 32px 20px 24px;
+    border: 1px solid var(--app-border-secondary);
+    border-radius: var(--app-radius-xl);
+    background: var(--app-surface);
+    grid-template-rows: auto;
+    overflow: clip;
+  }
+
+  .auth-page--entry .auth-page__panel-actions {
+    display: contents;
+  }
+
+  .auth-page__panel-actions .auth-page__switch {
+    display: none;
+  }
+
+  .auth-page--entry .auth-page__panel-body {
+    grid-row: 1;
+  }
+
+  .auth-page__switch--footer {
+    display: block;
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-page--entry {
+    /* Leave part of the folders visible above even the tallest form. */
+    grid-template-rows: max-content minmax(136px, 1fr) max-content;
+  }
+
+  .auth-page--entry .auth-page__hero-picture {
+    position: absolute;
+    z-index: -1;
+    display: block;
+    grid-area: 2 / 1 / -1 / -1;
+    inset: 24px calc(-1 * var(--auth-mobile-gutter)) calc(-1 * var(--auth-mobile-bottom));
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  .auth-page--entry .auth-page__glass-pattern {
+    inset: 0 auto auto 50%;
+    z-index: auto;
+    width: 200%;
+    height: 112%;
+    object-position: center top;
+    translate: -52% 0;
   }
 }

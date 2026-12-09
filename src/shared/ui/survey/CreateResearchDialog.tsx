@@ -4,7 +4,7 @@ import { ChevronRight, LayoutTemplate, Loader2, PencilLine, Sparkles } from 'luc
 import { createSurveyFromTemplate, getSurveyTemplates, type SurveyTemplate } from '../../api/surveyTemplates.api';
 import { useOrganization } from '../../hooks/organization.hooks';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
-import { Button } from '@/components/ui/button';
+import { Button, HOME_BUTTON_CLASS } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AiGlow } from '../AiGlow';
@@ -144,7 +144,7 @@ export const CreateResearchDialog = ({ open, onOpenChange }: { open: boolean; on
           </ul>
         )}
 
-        {sheet && <Button variant="outline" className="mt-3 h-8 w-full rounded-lg px-3.5 text-xs font-semibold" disabled={busy} onClick={() => go('/surveys/templates')}>Все шаблоны</Button>}
+        {sheet && <Button variant="outline" className={`mt-3 w-full ${HOME_BUTTON_CLASS}`} disabled={busy} onClick={() => go('/surveys/templates')}>Все шаблоны</Button>}
 
         {error && <div role="alert" className="mt-3 rounded-lg border border-destructive/40 p-3 text-xs text-destructive">{error}</div>}
       </section>

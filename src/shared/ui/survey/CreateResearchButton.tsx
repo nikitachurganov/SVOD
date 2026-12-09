@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useOrganization } from '../../hooks/organization.hooks';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { IS_CLASSIC } from '../../config/design';
-import { Button } from '@/components/ui/button';
+import { Button, HOME_BUTTON_CLASS, HOME_ICON_BUTTON_CLASS } from '@/components/ui/button';
 import { CreateResearchDialog } from './CreateResearchDialog';
 
 export const CreateResearchButton = ({ compact = false }: { compact?: boolean }) => {
@@ -16,7 +16,7 @@ export const CreateResearchButton = ({ compact = false }: { compact?: boolean })
   // On a phone the button is a square «+»: the label lives in aria-label
   const square = !IS_CLASSIC && isPhone;
   if (!compact) return <>
-    <Button size={square ? 'icon' : 'default'} className={square ? 'size-8 rounded-lg shadow-xs' : 'h-8 rounded-lg px-3.5 text-xs font-semibold shadow-xs'} aria-label={square ? 'Новое исследование' : undefined} aria-haspopup="dialog" onClick={() => setOpen(true)}>{square ? <Plus aria-hidden="true" /> : 'Новое исследование'}</Button>
+    <Button size={square ? 'icon' : 'default'} className={`shadow-xs ${square ? HOME_ICON_BUTTON_CLASS : HOME_BUTTON_CLASS}`} aria-label={square ? 'Новое исследование' : undefined} aria-haspopup="dialog" onClick={() => setOpen(true)}>{square ? <Plus aria-hidden="true" /> : 'Новое исследование'}</Button>
     {dialog}
   </>;
   return <div className="flex items-center gap-2 sm:gap-3">

@@ -14,6 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const PAGE_SIZE = 20;
 const ALL_PROJECTS = '__all';
+// One height and one radius for the search and the selects. A select sets its height through the size
+// variant, which beats a plain h-9, so the variant is named here as well
+const FIELD_CLASS = 'h-9 data-[size=default]:h-9 rounded-lg text-sm';
+const SELECT_CLASS = `${FIELD_CLASS} w-auto min-w-36`;
 
 export const SurveyStudiesPage = () => {
   const { user } = useAuth();
@@ -48,18 +52,14 @@ export const SurveyStudiesPage = () => {
       <div className="flex flex-wrap items-center gap-2" role="search" aria-label="Фильтры исследований">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input id="studies-filter-query" aria-label="Поиск по названию" placeholder="Поиск по названию" value={filters.query} onChange={(e) => update('q', e.target.value)} className="h-9 pl-8 text-sm" />
+          <Input id="studies-filter-query" aria-label="Поиск по названию" placeholder="Поиск по названию" value={filters.query} onChange={(e) => update('q', e.target.value)} className={`${FIELD_CLASS} pl-8`} />
         </div>
-        <Select value={filters.scope} onValueChange={(value) => update('scope', value)}>
-          <SelectTrigger aria-label="Чьи исследования" className="h-9 w-auto min-w-36 text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="mine">Мои исследования</SelectItem><SelectItem value="team">Вся команда</SelectItem></SelectContent>
-        </Select>
         <Select value={filters.project || ALL_PROJECTS} onValueChange={(value) => update('project', value === ALL_PROJECTS ? '' : value)}>
-          <SelectTrigger aria-label="Проект" className="h-9 w-auto min-w-36 max-w-56 text-sm"><SelectValue placeholder="Все проекты" /></SelectTrigger>
+          <SelectTrigger aria-label="Проект" className={`${SELECT_CLASS} max-w-56`}><SelectValue placeholder="Все проекты" /></SelectTrigger>
           <SelectContent><SelectItem value={ALL_PROJECTS}>Все проекты</SelectItem>{catalog.projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={filters.status} onValueChange={(value) => update('status', value)}>
-          <SelectTrigger aria-label="Статус" className="h-9 w-auto min-w-36 text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Статус" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Все, кроме архива</SelectItem>{Object.entries(SURVEY_STATUS_LABEL).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
         </Select>
         {filtered && <Button variant="ghost" size="sm" className="h-9 gap-1 text-muted-foreground" onClick={reset}><X className="size-3.5" />Сбросить</Button>}

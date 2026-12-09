@@ -53,7 +53,7 @@ Google AI Studio на Mobbin нет: его приёмы (плотные спи�
 | outline (рамка поля, кнопки-контура) | `#747775` | `--app-border-strong` |
 | outline-variant | `#c4c7c5` | `--app-border` |
 | разделитель таблицы | `#e1e3e1` | `--app-border-secondary` |
-| error / success / warning | `#b3261e` / `#146c2e` / `#b45309` | `--app-error` / `--app-success` / `--app-warning` |
+| error / success / warning | `#c83532` / `#146c2e` / `#b45309` | `--app-error` / `--app-success` / `--app-warning` |
 
 ### Тёмная
 

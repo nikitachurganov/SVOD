@@ -1,8 +1,8 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { connect } from 'node:net';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
@@ -66,6 +66,71 @@ const isPortTaken = (port: number) =>
     socket.once('error', () => resolve(false));
   });
 
+// The port of the database the backend is set up to use, when that database is on this computer
+const localDatabasePort = (backendDir: string): number | null => {
+  let url = process.env.DATABASE_URL;
+  const envFile = `${backendDir}/.env`;
+  if (!url && existsSync(envFile)) url = readFileSync(envFile, 'utf8').match(/^DATABASE_URL=(.+)$/m)?.[1]?.trim();
+  try {
+    const { hostname, port } = new URL(url ?? '');
+    return ['localhost', '127.0.0.1'].includes(hostname) ? Number(port || 5432) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Runs a command next to the dev server; true when it finished with success (never throws) */
+const run = (command: string, args: string[], cwd: string) =>
+  new Promise<boolean>((resolve) => {
+    const child = spawn(command, args, { cwd, stdio: 'inherit' });
+    child.once('error', () => resolve(false));
+    child.once('exit', (code) => resolve(code === 0));
+  });
+
+/**
+ * Postgres and MinIO live in Docker. After a restart of the computer Docker Desktop is not running, and
+ * the API then answers every request with a 500 because it cannot reach the database, so they are brought
+ * up here (Docker Desktop first, if it is down).
+ */
+/**
+ * Docker Desktop on Windows may refuse to start after a restart of the computer: it cannot remove the
+ * socket files left from the last run ("sailor-ingest.sock: The file cannot be accessed by the system").
+ * The cure is to stop its processes and move the two folders that hold only those sockets aside, which
+ * keeps the volumes (the local database). "Reset to factory defaults" would erase them.
+ */
+const repairDockerSockets = async (log: (message: string) => void) => {
+  const local = process.env.LOCALAPPDATA;
+  if (process.platform !== 'win32' || !local) return;
+  for (const image of ['Docker Desktop.exe', 'com.docker.backend.exe', 'docker-desktop.exe']) {
+    spawnSync('taskkill', ['/F', '/IM', image], { stdio: 'ignore' });
+  }
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+  for (const name of ['Docker/run', 'docker-secrets-engine']) {
+    const path = `${local}/${name}`;
+    if (!existsSync(path)) continue;
+    try {
+      renameSync(path, `${path}.broken-${stamp}`);
+      log(`Папка ${name} отложена в сторону (${name}.broken-${stamp}): в ней только сокеты`);
+    } catch {
+      // Still held by a process: the next start will say so
+    }
+  }
+};
+
+const startDatabase = async (backendDir: string, log: (message: string) => void): Promise<boolean> => {
+  const compose = ['compose', '-f', 'docker-compose.yml', 'up', '-d', '--wait', 'db', 'minio'];
+  const startDesktop = (seconds: number) => run('docker', ['desktop', 'start', '--timeout', String(seconds)], backendDir);
+  if (await run('docker', compose, backendDir)) return true;
+  log('Docker не отвечает, запускаю Docker Desktop');
+  if ((await startDesktop(90)) && (await run('docker', compose, backendDir))) return true;
+  log('Docker Desktop не поднялся, чиню сокеты и запускаю заново');
+  await repairDockerSockets(log);
+  if ((await startDesktop(120)) && (await run('docker', compose, backendDir))) return true;
+  log('Не удалось поднять базу данных. Откройте Docker Desktop и перезапустите npm run dev');
+  return false;
+};
+
 const localBackend = (apiUrl: string | undefined): Plugin => ({
   name: 'svod-local-backend',
   apply: 'serve',
@@ -77,7 +142,15 @@ const localBackend = (apiUrl: string | undefined): Plugin => ({
     if (!python || !port || !['localhost', '127.0.0.1'].includes(hostname)) return;
     server.httpServer?.once('listening', async () => {
       if (await isPortTaken(Number(port))) return;
-      server.config.logger.info(`Локальный API не запущен, запускаю backend на порту ${port}`);
+      const log = (message: string) => server.config.logger.info(message);
+      const databasePort = localDatabasePort(dir);
+      if (databasePort && !(await isPortTaken(databasePort))) {
+        log(`База данных на порту ${databasePort} не запущена, поднимаю её в Docker`);
+        await startDatabase(dir, log);
+        // A second dev server (the surveys one) may have started the API while Docker was coming up
+        if (await isPortTaken(Number(port))) return;
+      }
+      log(`Локальный API не запущен, запускаю backend на порту ${port}`);
       const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--port', port], { cwd: dir, stdio: 'inherit' });
       // Not on a restart of the dev server (a changed config): the API keeps running then
       process.once('exit', () => child.kill());

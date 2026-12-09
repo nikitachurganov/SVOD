@@ -298,10 +298,10 @@ export const AuthPageClassic = () => {
 
       {mode === 'signIn' && oauthProviders.length > 0 && (
         <p className="auth-page__hint auth-page__social-hint">
-          Если вы входите через Яндекс ID впервые, мы создадим аккаунт — это значит, что вы принимаете{' '}
-          <RouteLink to="/legal#terms" newTab>пользовательское соглашение</RouteLink>,{' '}
-          <RouteLink to="/legal#offer" newTab>публичную оферту</RouteLink> и даёте{' '}
-          <RouteLink to="/legal#consent" newTab>согласие на обработку персональных данных</RouteLink>.
+          Продолжая, вы принимаете{' '}
+          <RouteLink to="/legal#terms" newTab>соглашение</RouteLink>,{' '}
+          <RouteLink to="/legal#offer" newTab>оферту</RouteLink> и{' '}
+          <RouteLink to="/legal#consent" newTab>согласие на обработку данных</RouteLink>.
         </p>
       )}
     </>

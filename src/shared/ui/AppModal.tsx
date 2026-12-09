@@ -37,7 +37,7 @@ const AppModalBase = ({ phoneSheet, ...props }: AppModalProps) => {
   } = props;
 
   const cancelButton = (
-    <AppButton {...cancelButtonProps} onClick={onCancel}>
+    <AppButton {...cancelButtonProps} className={`rounded-[12px] ${cancelButtonProps?.className ?? ''}`} onClick={onCancel}>
       {cancelText}
     </AppButton>
   );
@@ -47,6 +47,7 @@ const AppModalBase = ({ phoneSheet, ...props }: AppModalProps) => {
       danger={okType === 'danger' || undefined}
       loading={confirmLoading}
       {...okButtonProps}
+      className={`rounded-[12px] ${okButtonProps?.className ?? ''}`}
       onClick={onOk}
     >
       {okText}

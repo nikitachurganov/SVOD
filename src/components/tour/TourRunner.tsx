@@ -18,6 +18,15 @@ const findTarget = (selectors: string[]): HTMLElement | null => {
   return null;
 };
 
+/** The corner radius of the target, or of its first child (antd's dialog draws its corners one level down) */
+const cornerRadius = (element: HTMLElement | null): number => {
+  for (const node of [element, element?.firstElementChild]) {
+    const radius = node ? parseFloat(getComputedStyle(node).borderTopLeftRadius) : 0;
+    if (radius > 0) return radius;
+  }
+  return 8;
+};
+
 /** Shows the card of the current step next to the thing it is about */
 export const TourRunner = () => {
   const { step, data, next, exit, finish, finishAndRemoveDemo } = useTour();
@@ -103,6 +112,8 @@ export const TourRunner = () => {
       zIndex={1100}
       mask={!config.freeInteraction}
       rootClassName="tour-popup"
+      // The cut-out in the dimming follows the corners of what it shows (a dialog is rounder than a button)
+      gap={{ offset: 4, radius: cornerRadius(element) + 4 }}
       onClose={exit}
       steps={[
         {

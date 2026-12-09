@@ -14,10 +14,22 @@
       "port": 5174
     },
     {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8000"],
+      "port": 8000
+    },
+    {
       "name": "backend-team",
       "runtimeExecutable": "cmd",
       "runtimeArgs": ["/c", "cd backend && set BILLING_ENABLED=true&& set TEAM_BILLING_ENABLED=true&& set BILLING_ENFORCE=true&& .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8010"],
       "port": 8010
+    },
+    {
+      "name": "prod-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--outDir", "dist-prodcheck", "--port", "5175", "--strictPort"],
+      "port": 5175
     },
     {
       "name": "surveys-team",

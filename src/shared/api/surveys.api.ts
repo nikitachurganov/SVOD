@@ -687,13 +687,31 @@ const mapPublicError = (err: unknown): PublicSurveyError => {
       );
     }
     if (status === 422 && detail && typeof detail === 'object') {
-      const missing = Array.isArray(detail.missing) ? (detail.missing as string[]) : [];
+      // FastAPI schema errors come as an array, the service's own errors as {code, missing}
+      const info = Array.isArray(detail) ? {} : (detail as { code?: unknown; missing?: unknown });
+      const missing = Array.isArray(info.missing) ? (info.missing as string[]) : [];
+      if (missing.length) {
+        return new PublicSurveyError(
+          'unknown',
+          `Ответьте на обязательные вопросы: ${missing.join(', ')}`,
+          missing,
+        );
+      }
+      if (info.code === 'answers_too_large') {
+        return new PublicSurveyError(
+          'unknown',
+          'Ответы слишком объёмные. Сократите текстовые ответы и попробуйте ещё раз.',
+        );
+      }
+      if (info.code === 'empty_answers') {
+        return new PublicSurveyError(
+          'unknown',
+          'Не получено ни одного ответа. Обновите страницу и заполните опрос заново.',
+        );
+      }
       return new PublicSurveyError(
         'unknown',
-        missing.length
-          ? `Ответьте на обязательные вопросы: ${missing.join(', ')}`
-          : 'Проверьте ответы и попробуйте ещё раз.',
-        missing,
+        'Не удалось принять ответы. Обновите страницу и попробуйте ещё раз.',
       );
     }
   }

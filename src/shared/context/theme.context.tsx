@@ -27,7 +27,7 @@ const LIGHT_PALETTE = {
   info: '#0b57d0',
   success: '#146c2e',
   warning: '#b45309',
-  error: '#b3261e',
+  error: '#c83532',
   text: '#1f1f1f',
   textSecondary: '#444746',
   textHelper: '#5f6368',

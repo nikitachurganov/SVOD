@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SURVEY_RESOURCES } from '../../data/surveyResources';
-import { Button } from '@/components/ui/button';
+import { Button, HOME_BUTTON_CLASS } from '@/components/ui/button';
 
 const guides = SURVEY_RESOURCES.filter((resource) => resource.slug !== 'results').slice(0, 3);
 
@@ -10,14 +10,14 @@ export const ResourceCards = () => <div className="grid grid-cols-1 gap-5 md:gri
       <h3 className="text-sm font-bold text-foreground/90">Панель респондентов</h3>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Привлекайте целевых участников из проверенной базы респондентов</p>
     </div>
-    <div className="pt-4"><Button variant="secondary" disabled className="h-8 cursor-not-allowed rounded-lg px-3.5 text-xs font-semibold opacity-60">Скоро появится</Button></div>
+    <div className="pt-4"><Button variant="secondary" disabled className={`cursor-not-allowed opacity-60 ${HOME_BUTTON_CLASS}`}>Скоро появится</Button></div>
   </article>
   <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border/80">
     <div>
       <h3 className="text-sm font-bold text-foreground">Примеры отчётов</h3>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Результаты исследований автоматически анализируются и визуализируются</p>
     </div>
-    <div className="pt-4"><Button variant="secondary" asChild className="h-8 rounded-lg px-3.5 text-xs font-semibold"><Link to="/surveys/examples">Смотреть отчёты</Link></Button></div>
+    <div className="pt-4"><Button variant="secondary" asChild className={HOME_BUTTON_CLASS}><Link to="/surveys/examples">Смотреть отчёты</Link></Button></div>
   </article>
   <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-2">
     {guides.map((resource, index) => <div key={resource.slug} className="flex flex-1 flex-col">

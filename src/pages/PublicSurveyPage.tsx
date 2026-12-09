@@ -133,6 +133,7 @@ export const PublicSurveyPage = ({
     } catch {
       return; // inline validation errors
     }
+    setSubmitError(null);
     const step = nav.goNext(fillRef.current?.getFieldsValue() ?? {});
     // The answer just given ends the survey (the button had no time to change): send right away
     if (step.kind === 'end') {
@@ -143,6 +144,7 @@ export const PublicSurveyPage = ({
   };
 
   const handlePrev = () => {
+    setSubmitError(null);
     nav.goBack();
     scrollToTop();
   };
@@ -177,7 +179,11 @@ export const PublicSurveyPage = ({
       const answers = pruneAnswers(pages, raw, serializeFormValuesWithFields(raw, leaves));
       await submitPublicSurvey(token, {
         answers,
-        duration_seconds: Math.round((Date.now() - startedAtRef.current) / 1000),
+        // The server accepts 0…7 days; a long-open or clock-shifted tab must not fail the whole send
+        duration_seconds: Math.min(
+          Math.max(Math.round((Date.now() - startedAtRef.current) / 1000), 0),
+          86400 * 7,
+        ),
       });
       setEndingIndex(path.ending);
       setSubmitted(true);

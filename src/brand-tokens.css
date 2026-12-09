@@ -75,7 +75,7 @@ html[data-theme='light'] {
   --app-text-secondary: #444746;
   --app-text-placeholder: #747775;
   --app-text-helper: #5f6368;
-  --app-text-error: #b3261e;
+  --app-text-error: #c83532;
   --app-text-on-brand: #ffffff;
 
   --app-primary: var(--brand-500);
@@ -91,7 +91,8 @@ html[data-theme='light'] {
   --app-info: #0b57d0;
   --app-sidebar-org-link: var(--app-link);
   --app-sidebar-org-link-hover: var(--app-link-hover);
-  --app-error: #b3261e;
+  /* red/600 in the Figma kit (UI кит → Primitives); the same hex as --app-text-error above */
+  --app-error: #c83532;
   --app-overlay: rgba(0, 0, 0, 0.32);
   --app-shadow: rgba(0, 0, 0, 0.15);
 

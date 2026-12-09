@@ -9,7 +9,7 @@ import { ProjectFormModal } from './ProjectFormModal';
 import { SeeAllButton } from './SeeAllButton';
 import { resolveFolderColor } from '../../lib/folderColors';
 import { pluralizeSurveys } from '../../../pages/surveyStatus';
-import { Button } from '@/components/ui/button';
+import { Button, HOME_BUTTON_CLASS, HOME_ICON_BUTTON_CLASS } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Props {
@@ -65,7 +65,7 @@ export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Prop
     <header className="app-dashboard-section-header">
       <div className="app-home-title"><h2 id="app-projects-title">Проекты</h2></div>
       {canCreate && <div className="app-dashboard-actions">
-        <Button variant="secondary" size={isPhone ? 'icon' : 'default'} className={isPhone ? 'size-8 rounded-lg' : 'h-8 rounded-lg px-3.5 text-xs font-semibold'} aria-label={isPhone ? 'Новый проект' : undefined} aria-haspopup="dialog" onClick={() => setFormOpen(true)}>{isPhone ? <Plus aria-hidden="true" /> : 'Новый проект'}</Button>
+        <Button variant="secondary" size={isPhone ? 'icon' : 'default'} className={isPhone ? HOME_ICON_BUTTON_CLASS : HOME_BUTTON_CLASS} aria-label={isPhone ? 'Новый проект' : undefined} aria-haspopup="dialog" onClick={() => setFormOpen(true)}>{isPhone ? <Plus aria-hidden="true" /> : 'Новый проект'}</Button>
       </div>}
     </header>
     <ProjectFormModal open={formOpen} project={null} onClose={() => setFormOpen(false)} onSubmit={create} />

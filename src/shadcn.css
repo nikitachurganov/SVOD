@@ -28,6 +28,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -66,6 +69,11 @@
   --accent: var(--app-surface-accent);
   --accent-foreground: var(--app-text);
   --destructive: var(--app-error);
+  /* The solid danger button (Figma: status/error-solid, status/error-solid-hover, text/on-brand).
+     Same in light and dark, like the orange primary: --destructive turns pale pink in dark and is for text. */
+  --destructive-solid: #c83532;
+  --destructive-solid-hover: #a92c2a;
+  --destructive-foreground: #ffffff;
   --border: var(--app-border-secondary);
   --input: var(--app-border);
   --ring: #fc8507;

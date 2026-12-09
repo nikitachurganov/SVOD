@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { Alert, Checkbox, Divider, Form, Input, Segmented, Typography } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { MoonOutlined, SunOutlined } from '../shared/ui/materialIcons';
+import { Moon, Sun } from 'lucide-react';
 import axios from 'axios';
 import { useHref, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../shared/hooks/auth.hooks';
@@ -14,9 +14,12 @@ import {
 } from '../shared/api/auth.api';
 import { HOME_PATH } from '../shared/config/appMode';
 import { personNameError } from '../shared/utils/personName';
+import heroPatternUrl from '../assets/auth-glass-pattern.webp';
+import completeFoldersUrl from '../assets/auth-folders-complete.webp';
+import markUrl from '../assets/FAV icon.svg';
 import logoUrl from '../assets/logo.svg';
+import darkLogoUrl from '../assets/logo-dark.svg';
 import yandexLogoUrl from '../assets/logo-yandex.svg';
-import { AuthHeroBackground } from '../components/auth/AuthHeroBackground';
 import './AuthPage.css';
 
 type AuthMode = 'signIn' | 'signUp' | 'forgot';
@@ -51,9 +54,9 @@ const glueShortWords = (text: string) =>
 
 /** One line under the heading of the form card */
 const SUBTITLES: Record<AuthMode, string> = {
-  signIn: 'Войдите, чтобы создавать опросы и смотреть ответы.',
-  signUp: 'Пара минут — и можно собирать первые ответы.',
-  forgot: 'Пришлём на почту ссылку для нового пароля.',
+  signIn: 'Войдите, чтобы вести исследования и смотреть результаты.',
+  signUp: 'Пара минут — и можно запускать первое исследование.',
+  forgot: 'Укажите почту, с которой вы регистрировались, — мы отправим ссылку для смены пароля.',
 };
 
 /** What the server puts into ?oauth_error= when the return from Yandex ID did not end in a sign-in */
@@ -135,10 +138,13 @@ export const AuthPage = () => {
   // Two separate ticks: the terms and the offer, and the consent to personal data processing
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedData, setAcceptedData] = useState(false);
+  const [signUpStep, setSignUpStep] = useState<'email' | 'details' | 'oauthConsent'>('email');
 
   const { signIn, signUp } = useAuth();
   const { themeMode, toggleTheme } = useThemeMode();
   const navigate = useNavigate();
+  const panelRef = useRef<HTMLElement>(null);
+  const panelBodyRef = useRef<HTMLDivElement>(null);
   const [justRegistered, setJustRegistered] = useState(false);
   const requestedPath = typeof routeState?.from === 'string' ? routeState.from : HOME_PATH;
   // A new account owns nothing yet: the page the previous session came from (someone else's survey)
@@ -148,6 +154,44 @@ export const AuthPage = () => {
     justRegistered && !/^\/(join|plans|surveys\/from-demo)(\/|\?|$)/.test(requestedPath)
       ? HOME_PATH
       : requestedPath;
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const body = panelBodyRef.current;
+    if (!panel || !body || typeof ResizeObserver === 'undefined' || !panel.animate) return;
+
+    const mobileMotion = window.matchMedia('(max-width: 980px) and (prefers-reduced-motion: no-preference)');
+    let previousHeight = panel.getBoundingClientRect().height;
+    let animation: Animation | undefined;
+
+    const reset = () => {
+      animation?.cancel();
+      animation = undefined;
+      previousHeight = panel.getBoundingClientRect().height;
+    };
+
+    // Measure the content so animating the panel itself does not trigger the observer.
+    const observer = new ResizeObserver(() => {
+      const startHeight = animation?.playState === 'running'
+        ? panel.getBoundingClientRect().height
+        : previousHeight;
+      reset();
+      if (!mobileMotion.matches || Math.abs(previousHeight - startHeight) < 1) return;
+
+      animation = panel.animate(
+        [{ height: `${startHeight}px` }, { height: `${previousHeight}px` }],
+        { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      );
+    });
+    observer.observe(body);
+    mobileMotion.addEventListener('change', reset);
+
+    return () => {
+      observer.disconnect();
+      mobileMotion.removeEventListener('change', reset);
+      animation?.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +221,7 @@ export const AuthPage = () => {
     setNotice(null);
     setResetSent(false);
     setFieldErrors({});
+    setSignUpStep('email');
   };
 
   const openForgot = () => {
@@ -222,18 +267,31 @@ export const AuthPage = () => {
     }
   };
 
+  const consentErrors = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    if (!acceptedTerms) errors['su-terms'] = 'Нужно принять условия, чтобы создать аккаунт';
+    if (!acceptedData) errors['su-data'] = 'Нужно согласие на обработку персональных данных';
+    return errors;
+  };
+
   const onSignUp = async (e: FormEvent) => {
     e.preventDefault();
     const errors: Record<string, string> = {};
+    if (!signUpFields.email.trim()) errors['su-email'] = 'Электронная почта обязательна';
+    if (signUpStep === 'email') {
+      if (Object.keys(errors).length) { setFieldErrors(errors); return; }
+      setFieldErrors({});
+      setErrorText(null);
+      setSignUpStep('details');
+      return;
+    }
+    Object.assign(errors, consentErrors());
     if (!signUpFields.lastName.trim()) errors['su-lastName'] = 'Фамилия обязательна';
     else { const problem = personNameError(signUpFields.lastName); if (problem) errors['su-lastName'] = `Фамилия: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`; }
     if (!signUpFields.firstName.trim()) errors['su-firstName'] = 'Имя обязательно';
     else { const problem = personNameError(signUpFields.firstName); if (problem) errors['su-firstName'] = `Имя: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`; }
-    if (!signUpFields.email) errors['su-email'] = 'Электронная почта обязательна';
     if (!signUpFields.password || signUpFields.password.length < 8) errors['su-password'] = 'Пароль должен содержать не менее 8 символов';
     if (signUpFields.password !== signUpFields.confirmPassword) errors['su-confirmPassword'] = 'Пароли не совпадают';
-    if (!acceptedTerms) errors['su-terms'] = 'Нужно принять условия, чтобы создать аккаунт';
-    if (!acceptedData) errors['su-data'] = 'Нужно согласие на обработку персональных данных';
     if (Object.keys(errors).length) { setFieldErrors(errors); return; }
 
     setLoading(true);
@@ -263,12 +321,18 @@ export const AuthPage = () => {
   };
 
   const startOAuth = (provider: OAuthProvider) => {
-    // A first sign-in through a provider creates an account, so the same consents are needed as for a form sign-up
     if (mode === 'signUp') {
-      const errors: Record<string, string> = {};
-      if (!acceptedTerms) errors['su-terms'] = 'Нужно принять условия, чтобы создать аккаунт';
-      if (!acceptedData) errors['su-data'] = 'Нужно согласие на обработку персональных данных';
-      if (Object.keys(errors).length) { setFieldErrors(errors); return; }
+      const errors = consentErrors();
+      if (Object.keys(errors).length) {
+        if (signUpStep === 'oauthConsent') {
+          setFieldErrors(errors);
+        } else {
+          setSignUpStep('oauthConsent');
+          setFieldErrors({});
+          setErrorText(null);
+        }
+        return;
+      }
     }
     setLoading(true);
     startOAuthSignIn(provider, redirectTo);
@@ -276,7 +340,7 @@ export const AuthPage = () => {
 
   const switchPrompt = mode === 'signIn' ? (
     <>
-      У вас еще нет аккаунта?{' '}
+      Нет аккаунта?{' '}
       <Button type="link" className="auth-page__switch-link" onClick={() => switchMode('signUp')}>
         Создать аккаунт
       </Button>
@@ -290,10 +354,7 @@ export const AuthPage = () => {
     </>
   );
 
-  const authSocialBlock = (
-    <>
-      <Divider plain className="auth-page__divider">Или</Divider>
-
+  const yandexButton = (
       <div className="auth-page__social-row">
         <Button
           block
@@ -305,20 +366,12 @@ export const AuthPage = () => {
           Войти с Яндекс ID
         </Button>
       </div>
-
-      {mode === 'signIn' && oauthProviders.length > 0 && (
-        <p className="auth-page__hint auth-page__social-hint">
-          Если вы входите через Яндекс ID впервые, мы создадим аккаунт — это значит, что вы принимаете{' '}
-          <RouteLink to="/legal#terms" newTab>пользовательское соглашение</RouteLink>,{' '}
-          <RouteLink to="/legal#offer" newTab>публичную оферту</RouteLink> и даёте{' '}
-          <RouteLink to="/legal#consent" newTab>согласие на обработку персональных данных</RouteLink>.
-        </p>
-      )}
-    </>
   );
 
   const signInForm = (
     <form onSubmit={(e) => void onSignIn(e)} className="auth-page__form">
+      {yandexButton}
+      <Divider plain className="auth-page__divider">Или</Divider>
       <Form layout="vertical" colon={false} component={false} className="auth-page__form-fields" size="large">
         <div className="auth-page__field-row">
           <Form.Item
@@ -365,10 +418,6 @@ export const AuthPage = () => {
       <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit">
         {loading ? 'Вход…' : 'Войти'}
       </Button>
-
-      <p className="auth-page__switch">{switchPrompt}</p>
-
-      {authSocialBlock}
     </form>
   );
 
@@ -387,9 +436,6 @@ export const AuthPage = () => {
     </div>
   ) : (
     <form onSubmit={(e) => void onForgot(e)} className="auth-page__form">
-      <p className="auth-page__hint">
-        Укажите почту, с которой вы регистрировались, — мы отправим ссылку для смены пароля.
-      </p>
       <Form layout="vertical" colon={false} component={false} className="auth-page__form-fields" size="large">
         <Form.Item
           label="Почта"
@@ -408,84 +454,115 @@ export const AuthPage = () => {
         </Form.Item>
       </Form>
 
-      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit">
+      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit auth-page__submit--reset">
         {loading ? 'Отправка…' : 'Отправить ссылку'}
       </Button>
     </form>
   );
 
-  const signUpForm = (
+  const signUpConsents = (
+    <div className="auth-page__consents">
+      <Checkbox
+        checked={acceptedTerms}
+        aria-invalid={Boolean(fieldErrors['su-terms'])}
+        aria-describedby={fieldErrors['su-terms'] ? 'su-terms-error' : undefined}
+        className={fieldErrors['su-terms'] ? 'auth-page__checkbox--error' : undefined}
+        onChange={(e) => { setAcceptedTerms(e.target.checked); clearError('su-terms'); }}
+      >
+        Принимаю <RouteLink to="/legal#terms" newTab>пользовательское соглашение</RouteLink> и{' '}
+        <RouteLink to="/legal#offer" newTab>публичную оферту</RouteLink>
+      </Checkbox>
+      {fieldErrors['su-terms'] && <div id="su-terms-error" className="auth-page__consent-error" role="alert">{fieldErrors['su-terms']}</div>}
+
+      <Checkbox
+        checked={acceptedData}
+        aria-invalid={Boolean(fieldErrors['su-data'])}
+        aria-describedby={fieldErrors['su-data'] ? 'su-data-error' : undefined}
+        className={fieldErrors['su-data'] ? 'auth-page__checkbox--error' : undefined}
+        onChange={(e) => { setAcceptedData(e.target.checked); clearError('su-data'); }}
+      >
+        Даю <RouteLink to="/legal#consent" newTab>согласие на{' '}обработку персональных данных</RouteLink>, с{' '}
+        <RouteLink to="/legal#privacy" newTab>политикой конфиденциальности</RouteLink> ознакомлен(а)
+      </Checkbox>
+      {fieldErrors['su-data'] && <div id="su-data-error" className="auth-page__consent-error" role="alert">{fieldErrors['su-data']}</div>}
+    </div>
+  );
+
+  const returnToEmail = (
+    <Button
+      block
+      className="auth-page__back"
+      disabled={loading}
+      onClick={() => { setSignUpStep('email'); setFieldErrors({}); setErrorText(null); }}
+    >
+      Вернуться назад
+    </Button>
+  );
+
+  const signUpForm = signUpStep === 'oauthConsent' ? (
+    <div className="auth-page__form">
+      {signUpConsents}
+      {yandexButton}
+      {returnToEmail}
+    </div>
+  ) : (
     <form onSubmit={(e) => void onSignUp(e)} className="auth-page__form">
+      {signUpStep === 'email' && (
+        <>
+          {yandexButton}
+          <Divider plain className="auth-page__divider">Или</Divider>
+        </>
+      )}
       <Form layout="vertical" colon={false} component={false} className="auth-page__form-fields" size="large">
-        <Form.Item label="Почта" validateStatus={fieldErrors['su-email'] ? 'error' : undefined} help={fieldErrors['su-email'] || undefined}>
-          <Input id="su-email" variant="borderless" className="auth-page__input" placeholder="example@mail.ru" autoComplete="email" value={signUpFields.email} onChange={(e) => { setSignUpFields((p) => ({ ...p, email: e.target.value })); clearError('su-email'); }} />
-        </Form.Item>
-        <div className="auth-page__field-row">
-          <Form.Item label="Фамилия" validateStatus={fieldErrors['su-lastName'] ? 'error' : undefined} help={fieldErrors['su-lastName'] || undefined}>
-            <Input id="su-lastName" variant="borderless" className="auth-page__input" placeholder="Иванов" autoComplete="family-name" value={signUpFields.lastName} onChange={(e) => { setSignUpFields((p) => ({ ...p, lastName: e.target.value })); clearError('su-lastName'); }} />
+        {signUpStep === 'email' ? (
+          <Form.Item label="Почта" validateStatus={fieldErrors['su-email'] ? 'error' : undefined} help={fieldErrors['su-email'] || undefined}>
+            <Input id="su-email" variant="borderless" className="auth-page__input" placeholder="example@mail.ru" autoComplete="email" value={signUpFields.email} onChange={(e) => { setSignUpFields((p) => ({ ...p, email: e.target.value })); clearError('su-email'); }} />
           </Form.Item>
-          <Form.Item label="Имя" validateStatus={fieldErrors['su-firstName'] ? 'error' : undefined} help={fieldErrors['su-firstName'] || undefined}>
-            <Input id="su-firstName" variant="borderless" className="auth-page__input" placeholder="Иван" autoComplete="given-name" value={signUpFields.firstName} onChange={(e) => { setSignUpFields((p) => ({ ...p, firstName: e.target.value })); clearError('su-firstName'); }} />
-          </Form.Item>
-        </div>
-        <div className="auth-page__field-row">
-          <Form.Item label="Пароль" validateStatus={fieldErrors['su-password'] ? 'error' : undefined} help={fieldErrors['su-password'] || undefined}>
-            <Input.Password id="su-password" variant="borderless" className="auth-page__input" placeholder="Придумайте пароль" autoComplete="new-password" value={signUpFields.password} onChange={(e) => { setSignUpFields((p) => ({ ...p, password: e.target.value })); clearError('su-password'); }} />
-          </Form.Item>
-          <Form.Item label="Подтвердите пароль" validateStatus={fieldErrors['su-confirmPassword'] ? 'error' : undefined} help={fieldErrors['su-confirmPassword'] || undefined}>
-            <Input.Password id="su-confirmPassword" variant="borderless" className="auth-page__input" placeholder="Повторите пароль" autoComplete="new-password" value={signUpFields.confirmPassword} onChange={(e) => { setSignUpFields((p) => ({ ...p, confirmPassword: e.target.value })); clearError('su-confirmPassword'); }} />
-          </Form.Item>
-        </div>
+        ) : (
+          <>
+            <div className="auth-page__field-row auth-page__field-row--pair">
+              <Form.Item label="Фамилия" validateStatus={fieldErrors['su-lastName'] ? 'error' : undefined} help={fieldErrors['su-lastName'] || undefined}>
+                <Input id="su-lastName" autoFocus variant="borderless" className="auth-page__input" placeholder="Иванов" autoComplete="family-name" value={signUpFields.lastName} onChange={(e) => { setSignUpFields((p) => ({ ...p, lastName: e.target.value })); clearError('su-lastName'); }} />
+              </Form.Item>
+              <Form.Item label="Имя" validateStatus={fieldErrors['su-firstName'] ? 'error' : undefined} help={fieldErrors['su-firstName'] || undefined}>
+                <Input id="su-firstName" variant="borderless" className="auth-page__input" placeholder="Иван" autoComplete="given-name" value={signUpFields.firstName} onChange={(e) => { setSignUpFields((p) => ({ ...p, firstName: e.target.value })); clearError('su-firstName'); }} />
+              </Form.Item>
+            </div>
+            <Form.Item label="Пароль" validateStatus={fieldErrors['su-password'] ? 'error' : undefined} help={fieldErrors['su-password'] || undefined}>
+              <Input.Password id="su-password" variant="borderless" className="auth-page__input" placeholder="Придумайте пароль" autoComplete="new-password" value={signUpFields.password} onChange={(e) => { setSignUpFields((p) => ({ ...p, password: e.target.value })); clearError('su-password'); }} />
+            </Form.Item>
+            <Form.Item label="Подтвердите пароль" validateStatus={fieldErrors['su-confirmPassword'] ? 'error' : undefined} help={fieldErrors['su-confirmPassword'] || undefined}>
+              <Input.Password id="su-confirmPassword" variant="borderless" className="auth-page__input" placeholder="Повторите пароль" autoComplete="new-password" value={signUpFields.confirmPassword} onChange={(e) => { setSignUpFields((p) => ({ ...p, confirmPassword: e.target.value })); clearError('su-confirmPassword'); }} />
+            </Form.Item>
+            {signUpConsents}
+          </>
+        )}
       </Form>
 
-      <div className="auth-page__consents">
-        <Checkbox
-          checked={acceptedTerms}
-          onChange={(e) => { setAcceptedTerms(e.target.checked); clearError('su-terms'); }}
-        >
-          Принимаю <RouteLink to="/legal#terms" newTab>пользовательское соглашение</RouteLink> и{' '}
-          <RouteLink to="/legal#offer" newTab>публичную оферту</RouteLink>
-        </Checkbox>
-        {fieldErrors['su-terms'] && <div className="auth-page__consent-error" role="alert">{fieldErrors['su-terms']}</div>}
-
-        <Checkbox
-          checked={acceptedData}
-          onChange={(e) => { setAcceptedData(e.target.checked); clearError('su-data'); }}
-        >
-          Даю <RouteLink to="/legal#consent" newTab>согласие на обработку персональных данных</RouteLink>, с{' '}
-          <RouteLink to="/legal#privacy" newTab>политикой конфиденциальности</RouteLink> ознакомлен(а)
-        </Checkbox>
-        {fieldErrors['su-data'] && <div className="auth-page__consent-error" role="alert">{fieldErrors['su-data']}</div>}
-      </div>
-
       <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit">
-        {loading ? 'Создание аккаунта…' : 'Создать аккаунт'}
+        {signUpStep === 'email' ? 'Продолжить' : loading ? 'Создание аккаунта…' : 'Создать аккаунт'}
       </Button>
-
-      {authSocialBlock}
+      {signUpStep === 'details' && returnToEmail}
     </form>
   );
 
-  return (
-    <div className="auth-page">
-      <Segmented
-        className="auth-page__theme-control"
-        size="middle"
-        value={themeMode}
-        aria-label="Переключение темы"
-        onChange={(value) => {
-          if (value !== themeMode) toggleTheme();
-        }}
-        options={[
-          { label: '', value: 'light', icon: <SunOutlined />, title: 'Светлая тема' },
-          { label: '', value: 'dark', icon: <MoonOutlined />, title: 'Темная тема' },
-        ]}
-      />
+  let subtitle = mode === 'forgot' && resetSent ? null : SUBTITLES[mode];
+  if (mode === 'signUp' && signUpStep === 'details') {
+    subtitle = `Осталось назвать себя и придумать пароль для ${signUpFields.email.trim()}.`;
+  }
+  if (mode === 'signUp' && signUpStep === 'oauthConsent') {
+    subtitle = 'Подтвердите согласия, чтобы продолжить с Яндекс ID.';
+  }
 
-      <div className="auth-page__hero" aria-hidden="true">
-        <AuthHeroBackground />
+  return (
+    <div className="auth-page auth-page--entry">
+      <div className="auth-page__hero">
+        <picture className="auth-page__hero-picture">
+          <source media="(max-width: 980px)" srcSet={completeFoldersUrl} />
+          <img src={heroPatternUrl} alt="" className="auth-page__glass-pattern" />
+        </picture>
         <div className="auth-page__hero-content">
-          <img src={logoUrl} alt="СВОД" className="auth-page__hero-logo" />
+          <img src={themeMode === 'dark' ? darkLogoUrl : logoUrl} alt="СВОД" className="auth-page__hero-logo" />
           <div className="auth-page__hero-text">
             <p className="auth-page__hero-tagline">
               Спросите. Поймите. Решите.
@@ -497,13 +574,29 @@ export const AuthPage = () => {
         </div>
       </div>
 
-      <section className="auth-page__panel" aria-label="Форма авторизации">
-        <h1 className="auth-page__heading">{HEADINGS[mode]}</h1>
-        <p className="auth-page__subtitle">{glueShortWords(SUBTITLES[mode])}</p>
-
-        <div className="auth-page__panel-body">
-          {/* On a phone the bottom link is a long scroll away, so the same prompt is repeated under the heading */}
-          {mode !== 'signIn' && <p className="auth-page__switch auth-page__switch--top">{switchPrompt}</p>}
+      <section ref={panelRef} className="auth-page__panel" aria-labelledby="auth-heading">
+        <div className="auth-page__panel-actions">
+          <p className="auth-page__switch">{switchPrompt}</p>
+          <Segmented
+            className="auth-page__theme-control"
+            size="middle"
+            value={themeMode}
+            aria-label="Переключение темы"
+            onChange={(value) => {
+              if (value !== themeMode) toggleTheme();
+            }}
+            options={[
+              { label: '', value: 'light', icon: <Sun size={16} aria-hidden="true" />, title: 'Светлая тема' },
+              { label: '', value: 'dark', icon: <Moon size={16} aria-hidden="true" />, title: 'Тёмная тема' },
+            ]}
+          />
+        </div>
+        <div ref={panelBodyRef} className="auth-page__panel-body">
+          <header className="auth-page__panel-header">
+            <img src={markUrl} alt="" className="auth-page__panel-mark" />
+            <h1 id="auth-heading" className="auth-page__heading">{HEADINGS[mode]}</h1>
+            {subtitle && <p className="auth-page__subtitle">{glueShortWords(subtitle)}</p>}
+          </header>
           {notice && (
             <Alert
               type="success"
@@ -526,14 +619,8 @@ export const AuthPage = () => {
           )}
 
           {mode === 'signIn' ? signInForm : mode === 'signUp' ? signUpForm : forgotForm}
-
-          {mode !== 'signIn' && <p className="auth-page__switch">{switchPrompt}</p>}
+          <p className="auth-page__switch auth-page__switch--footer">{switchPrompt}</p>
         </div>
-        <p className="auth-page__hint auth-page__legal">
-          <RouteLink to="/pricing">Тарифы</RouteLink> · <RouteLink to="/legal#offer">Оферта</RouteLink> ·{' '}
-          <RouteLink to="/legal#terms">Соглашение</RouteLink> · <RouteLink to="/legal#privacy">Конфиденциальность</RouteLink> ·{' '}
-          <RouteLink to="/legal#contacts">Контакты и реквизиты</RouteLink>
-        </p>
       </section>
     </div>
   );

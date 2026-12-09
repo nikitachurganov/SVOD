@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Newspaper } from 'lucide-react';
 import { CHANGELOG } from '../../shared/config/changelog';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
@@ -32,7 +32,7 @@ export const WhatsNew = ({ className }: { className?: string }) => {
     <DialogTrigger asChild>
       {/* Narrow headers keep the icon only: the name stays for screen readers */}
       <button type="button" aria-label={TITLE} title={TITLE} className={cn(className, 'w-10 lg:w-auto lg:gap-2 lg:px-3')}>
-        <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Newspaper className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="hidden lg:block">{TITLE}</span>
       </button>
     </DialogTrigger>
