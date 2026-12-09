@@ -7,6 +7,7 @@ SQL conditions built from ``now`` and mirror ``billing_service.effective_plan_co
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, and_, case, exists, false, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +26,7 @@ from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.team_billing import TeamBilling
 from app.models.usage_counter import UsageCounter
 from app.models.user import User
+from app.models.user_login import UserLogin
 from app.models.user_onboarding import UserOnboarding
 from app.repositories.survey_repository import WELCOME_PROJECT_NAME
 
@@ -487,6 +489,63 @@ async def user_totals(session: AsyncSession, now: datetime) -> dict[str, int]:
     ).one()
     keys = ("total", "new_7d", "new_30d", "active_30d", "email_verified", "blocked")
     return {key: int(value or 0) for key, value in zip(keys, row)}
+
+
+async def period_counts(session: AsyncSession, *, start: datetime, end: datetime) -> dict[str, int]:
+    """How many people there were by ``end``, and how many registered or confirmed their email
+    between ``start`` and ``end``."""
+    row = (
+        await session.execute(
+            select(
+                func.count(User.id).filter(User.created_at < end),
+                func.count(User.id).filter(User.created_at >= start, User.created_at < end),
+                func.count(User.id).filter(User.email_verified_at >= start, User.email_verified_at < end),
+            )
+        )
+    ).one()
+    return {key: int(value or 0) for key, value in zip(("total", "new", "verified"), row)}
+
+
+class UserEvents(NamedTuple):
+    """The moments the charts are drawn from."""
+
+    created: list[datetime]
+    verified: list[datetime]
+    # Who signed in and when
+    logins: list[tuple[uuid.UUID, datetime]]
+
+
+async def user_events(session: AsyncSession, *, since: datetime) -> UserEvents:
+    created = await session.execute(select(User.created_at).where(User.created_at >= since))
+    verified = await session.execute(
+        select(User.email_verified_at).where(User.email_verified_at >= since)
+    )
+    logins = await session.execute(
+        select(UserLogin.user_id, UserLogin.logged_at).where(UserLogin.logged_at >= since)
+    )
+    return UserEvents(
+        created=list(created.scalars().all()),
+        verified=list(verified.scalars().all()),
+        logins=[(row.user_id, row.logged_at) for row in logins],
+    )
+
+
+async def login_journal_start(session: AsyncSession) -> datetime | None:
+    """The first sign-in the journal knows, None while it is empty."""
+    return await session.scalar(select(func.min(UserLogin.logged_at)))
+
+
+async def count_seen_since(session: AsyncSession, *, since: datetime) -> int:
+    """People who signed in since then. Exact without the journal: the account keeps the latest."""
+    return int(await session.scalar(select(func.count(User.id)).where(User.last_login_at >= since)) or 0)
+
+
+async def count_logged_in(session: AsyncSession, *, start: datetime, end: datetime) -> int:
+    """People who signed in between the two moments, by the journal."""
+    statement = select(func.count(func.distinct(UserLogin.user_id))).where(
+        UserLogin.logged_at >= start, UserLogin.logged_at < end
+    )
+    return int(await session.scalar(statement) or 0)
 
 
 async def tier_totals(session: AsyncSession, now: datetime, grace_days: int) -> dict[str, int]:

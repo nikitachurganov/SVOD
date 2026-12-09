@@ -120,7 +120,7 @@ async def login(session: AsyncSession, payload: LoginRequest) -> TokenResponse:
             detail="Account is deactivated",
         )
 
-    user.last_login_at = datetime.now(timezone.utc)
+    user_repository.record_login(session, user, datetime.now(timezone.utc))
     await session.commit()
     token = create_access_token(subject=str(user.id))
     return TokenResponse(access_token=token)

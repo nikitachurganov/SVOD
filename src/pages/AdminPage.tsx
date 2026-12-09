@@ -49,12 +49,13 @@ export const AdminPage = () => {
   const changed = useCallback(() => setRefreshKey((key) => key + 1), []);
 
   return (
-    <div className="registry-page registry-page--wide">
+    <div className={`registry-page registry-page--wide${activeTab === 'users' ? ' registry-page--fill' : ''}`}>
       <div className="registry-page__header">
         <div className="registry-page__title-row">
           <h1 className="registry-page__title">Администрирование</h1>
         </div>
         <PageTabs<AdminTabKey>
+          underlined
           aria-label="Разделы администрирования"
           value={activeTab}
           onChange={(key) => setParams(key === 'users' ? {} : { tab: key }, { replace: true })}

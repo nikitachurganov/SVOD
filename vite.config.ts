@@ -1,6 +1,10 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { connect } from 'node:net';
+import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 
 // ─── Two designs in one build (src/shared/config/design.ts) ────────────────────────────────────────
@@ -49,10 +53,42 @@ const designScope = () => ({
   },
 });
 
+// ─── The local API next to the dev server ──────────────────────────────────────────────────────────
+// Without it every screen answers "no connection to the server", so the dev server starts it itself
+// when VITE_API_URL points at this computer and nobody listens there yet.
+const isPortTaken = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const socket = connect({ port, host: '127.0.0.1' });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
+
+const localBackend = (apiUrl: string | undefined): Plugin => ({
+  name: 'svod-local-backend',
+  apply: 'serve',
+  configureServer(server) {
+    if (!apiUrl) return;
+    const { hostname, port } = new URL(apiUrl, 'http://unset.invalid');
+    const dir = fileURLToPath(new URL('./backend', import.meta.url));
+    const python = [`${dir}/.venv/Scripts/python.exe`, `${dir}/.venv/bin/python`].find((path) => existsSync(path));
+    if (!python || !port || !['localhost', '127.0.0.1'].includes(hostname)) return;
+    server.httpServer?.once('listening', async () => {
+      if (await isPortTaken(Number(port))) return;
+      server.config.logger.info(`Локальный API не запущен, запускаю backend на порту ${port}`);
+      const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--port', port], { cwd: dir, stdio: 'inherit' });
+      // Not on a restart of the dev server (a changed config): the API keeps running then
+      process.once('exit', () => child.kill());
+    });
+  },
+});
+
 // https://vite.dev/config/
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), localBackend(loadEnv(mode, process.cwd()).VITE_API_URL)],
     css: { postcss: { plugins: [designScope()] } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     build: {

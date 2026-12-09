@@ -62,7 +62,7 @@ export const AppContentHeader = ({
     className={cn('app-content-header', standalone && 'research-header', showBrand && cn(
       'absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-20 box-border h-14 border-0 transition-all duration-200 motion-reduce:transition-none',
       FLOATING_BAR,
-      docked && 'inset-x-0 top-0 h-[calc(56px+env(safe-area-inset-top))] rounded-none pt-[env(safe-area-inset-top)] shadow-sm',
+      docked && 'inset-x-0 top-0 h-[calc(56px+env(safe-area-inset-top))] rounded-none pt-[env(safe-area-inset-top)] shadow-[0_1px_10px_rgba(0,0,0,0.05)]',
     ))}
     data-docked={docked || undefined}
     aria-label="Верхняя панель"

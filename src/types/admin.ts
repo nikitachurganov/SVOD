@@ -264,7 +264,41 @@ export interface AdminGrantPayload {
   limit_overrides?: LimitOverrides;
 }
 
+export interface AdminPeriodCounts {
+  /** The first and the last Moscow day of the period, YYYY-MM-DD */
+  date_from: string;
+  date_to: string;
+  /** How many people there were at the end of the period */
+  total: number;
+  new: number;
+  verified: number;
+  /** People who signed in; null when the journal does not cover the whole period */
+  logins: number | null;
+}
+
+/** One hour of a one-day period, or one day of a longer one */
+export interface AdminPoint {
+  at: string;
+  total: number;
+  new: number;
+  verified: number;
+  /** null before the journal of sign-ins began */
+  logins: number | null;
+}
+
+export interface AdminUserDynamics {
+  days: number;
+  current: AdminPeriodCounts;
+  /** The same number of days right before */
+  previous: AdminPeriodCounts;
+  /** The line of the current period */
+  points: AdminPoint[];
+}
+
 export interface AdminStats {
+  dynamics: AdminUserDynamics[];
+  /** The day the journal of sign-ins began, YYYY-MM-DD */
+  logins_since: string | null;
   users: {
     total: number;
     new_7d: number;

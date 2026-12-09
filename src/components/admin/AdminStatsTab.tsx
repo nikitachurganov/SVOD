@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Card, Skeleton, Statistic } from 'antd';
+import { Alert, Skeleton } from 'antd';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { adminErrorText, getAdminStats } from '../../shared/api/admin.api';
 import type { AdminStats } from '../../types/admin';
 import { formatRub, formatUsd } from './adminLabels';
+import { AdminUserCharts } from './AdminUserCharts';
 
 interface Props {
   refreshKey: number;
@@ -18,15 +21,19 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 
 const Tile = ({ title, value, hint }: { title: string; value: ReactNode; hint?: string }) => (
-  <Card size="small" className="admin-stats__tile">
-    <Statistic title={title} value={value as string | number} />
-    {hint ? <div className="admin-stats__hint">{hint}</div> : null}
+  <Card>
+    <CardHeader>
+      <CardDescription>{title}</CardDescription>
+      <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+    </CardHeader>
+    {hint ? <CardContent className="text-xs text-muted-foreground">{hint}</CardContent> : null}
   </Card>
 );
 
 export const AdminStatsTab = ({ refreshKey }: Props) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [days, setDays] = useState(7);
   // Bumped by the retry button
   const [attempt, setAttempt] = useState(0);
 
@@ -64,17 +71,27 @@ export const AdminStatsTab = ({ refreshKey }: Props) => {
   if (!stats) return <Skeleton active paragraph={{ rows: 8 }} />;
 
   const share = stats.ai_cost_share_of_revenue;
+  const period = stats.dynamics.find((item) => item.days === days);
 
   return (
     <div className="admin-stats">
-      <Group title="Пользователи">
-        <Tile title="Всего" value={stats.users.total} />
-        <Tile title="Новых за 7 дней" value={stats.users.new_7d} />
-        <Tile title="Новых за 30 дней" value={stats.users.new_30d} />
-        <Tile title="Заходили за 30 дней" value={stats.users.active_30d} />
-        <Tile title="Подтвердили почту" value={stats.users.email_verified} />
-        <Tile title="Заблокированы" value={stats.users.blocked} />
-      </Group>
+      <section className="admin-stats__group">
+        <div className="admin-stats__head">
+          <h3 className="admin-section">Пользователи</h3>
+          <Segmented
+            aria-label="Период графиков"
+            value={String(days)}
+            onChange={(next) => setDays(Number(next))}
+            options={stats.dynamics.map((item) => ({
+              value: String(item.days),
+              label: item.days === 1 ? '1 день' : `${item.days} дней`,
+            }))}
+          />
+        </div>
+        {period ? (
+          <AdminUserCharts data={period} verifiedTotal={stats.users.email_verified} loginsSince={stats.logins_since} />
+        ) : null}
+      </section>
 
       <Group title="Тарифы сейчас">
         <Tile title="«Старт»" value={stats.plans.free} />

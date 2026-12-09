@@ -1,4 +1,5 @@
 from app.models.user import User
+from app.models.user_login import UserLogin
 from app.models.password_reset import PasswordResetToken
 from app.models.email_verification import EmailVerificationToken
 from app.models.user_identity import UserIdentity
@@ -22,6 +23,7 @@ from app.models.landing_demo_draft import LandingDemoDraft
 
 __all__ = [
     "User",
+    "UserLogin",
     "PasswordResetToken",
     "EmailVerificationToken",
     "UserIdentity",

@@ -16,13 +16,15 @@ interface Props<T extends string> {
   'aria-label': string;
   /** The classic design draws the count its own way */
   renderClassicLabel?: (tab: PageTab<T>) => ReactNode;
+  /** Ordinary underlined tabs in the new design as well */
+  underlined?: boolean;
 }
 
 /**
  * The sections of a page (team, settings, admin). The new design shows them as shadcn tabs-buttons,
  * the production design keeps its underlined tabs.
  */
-export function PageTabs<T extends string>({ tabs, value, onChange, renderClassicLabel, ...props }: Props<T>) {
+export function PageTabs<T extends string>({ tabs, value, onChange, renderClassicLabel, underlined, ...props }: Props<T>) {
   if (IS_CLASSIC) {
     return (
       <div className="registry-page__tabs" role="tablist" aria-label={props['aria-label']}>
@@ -43,7 +45,7 @@ export function PageTabs<T extends string>({ tabs, value, onChange, renderClassi
   }
   return (
     <Tabs value={value} onValueChange={(next) => onChange(next as T)} className="sv-ui pb-4">
-      <TabsList aria-label={props['aria-label']}>
+      <TabsList aria-label={props['aria-label']} variant={underlined ? 'line' : 'plate'}>
         {tabs.map((tab) => (
           <TabsTrigger key={tab.key} value={tab.key}>
             {tab.label}

@@ -48,8 +48,10 @@ from app.schemas.admin import (
     AdminLimits,
     AdminOnboarding,
     AdminPayment,
+    AdminPeriodCounts,
     AdminPlanRequest,
     AdminPlanRequestList,
+    AdminPoint,
     AdminStats,
     AdminSubscription,
     AdminTeamBalance,
@@ -57,6 +59,7 @@ from app.schemas.admin import (
     AdminTokenPackRequest,
     AdminUsage,
     AdminUserDetail,
+    AdminUserDynamics,
     AdminUserList,
     AdminUserPatch,
     AdminUserRow,
@@ -86,6 +89,9 @@ MAX_PAGE_SIZE = 100
 # The Excel export takes every person that matches the filters, up to this many
 MAX_EXPORT_ROWS = 50_000
 EXPORT_CHUNK = 1_000
+# The periods of the summary page's charts, and the clock their days are counted by
+DYNAMICS_DAYS = (1, 7, 30)
+MOSCOW = timezone(timedelta(hours=3))
 
 
 def _now() -> datetime:
@@ -726,6 +732,91 @@ def _monthly_kopecks(plan_code: str, interval: str, count: int) -> int:
     return plan.price_month_kopecks * count
 
 
+def _points(
+    events: admin_repository.UserEvents,
+    *,
+    start: datetime,
+    step: timedelta,
+    now: datetime,
+    total_before: int,
+    journal_start: datetime | None,
+) -> list[AdminPoint]:
+    """The period cut into steps that have begun by now."""
+    points: list[AdminPoint] = []
+    total, at = total_before, start
+    while at <= now:
+        end = at + step
+        new = sum(1 for moment in events.created if at <= moment < end)
+        total += new
+        logins = None
+        if journal_start is not None and journal_start < end:
+            logins = len({who for who, moment in events.logins if at <= moment < end})
+        points.append(
+            AdminPoint(
+                at=at,
+                total=total,
+                new=new,
+                verified=sum(1 for moment in events.verified if at <= moment < end),
+                logins=logins,
+            )
+        )
+        at = end
+    return points
+
+
+async def user_dynamics(
+    session: AsyncSession, now: datetime, journal_start: datetime | None
+) -> list[AdminUserDynamics]:
+    """Each period as a line, with its figures beside those of the period just before it.
+
+    A period is whole Moscow days ending today, so "1 day" is today so far, drawn by hours.
+    """
+    today = now.astimezone(MOSCOW).replace(hour=0, minute=0, second=0, microsecond=0)
+    events = await admin_repository.user_events(
+        session, since=today - timedelta(days=max(DYNAMICS_DAYS) - 1)
+    )
+
+    result = []
+    for days in DYNAMICS_DAYS:
+        current_from = today - timedelta(days=days - 1)
+        previous_from = current_from - timedelta(days=days)
+
+        current = await admin_repository.period_counts(session, start=current_from, end=now)
+        previous = await admin_repository.period_counts(session, start=previous_from, end=current_from)
+        previous_logins = None
+        if journal_start is not None and journal_start <= previous_from:
+            previous_logins = await admin_repository.count_logged_in(
+                session, start=previous_from, end=current_from
+            )
+
+        result.append(
+            AdminUserDynamics(
+                days=days,
+                current=AdminPeriodCounts(
+                    date_from=current_from.date(),
+                    date_to=today.date(),
+                    logins=await admin_repository.count_seen_since(session, since=current_from),
+                    **current,
+                ),
+                previous=AdminPeriodCounts(
+                    date_from=previous_from.date(),
+                    date_to=(current_from - timedelta(days=1)).date(),
+                    logins=previous_logins,
+                    **previous,
+                ),
+                points=_points(
+                    events,
+                    start=current_from,
+                    step=timedelta(hours=1) if days == 1 else timedelta(days=1),
+                    now=now,
+                    total_before=current["total"] - current["new"],
+                    journal_start=journal_start,
+                ),
+            )
+        )
+    return result
+
+
 async def get_stats(session: AsyncSession) -> AdminStats:
     now = _now()
     grace = settings.BILLING_PAST_DUE_GRACE_DAYS
@@ -737,6 +828,7 @@ async def get_stats(session: AsyncSession) -> AdminStats:
         session, since=now - timedelta(days=30)
     )
     cost_rub = float(cost_usd) * settings.AI_COST_RUB_PER_USD
+    journal_start = await admin_repository.login_journal_start(session)
     return AdminStats(
         users=AdminUserStats(**users),
         plans=AdminTierStats(
@@ -754,4 +846,6 @@ async def get_stats(session: AsyncSession) -> AdminStats:
         # A ratio: 0.12 is twelve percent of the revenue (the cost in kopecks over the revenue)
         ai_cost_share_of_revenue=round(cost_rub * 100 / revenue, 4) if revenue > 0 else None,
         pending_plan_requests=await plan_request_repository.count_pending(session),
+        dynamics=await user_dynamics(session, now, journal_start),
+        logins_since=journal_start.astimezone(MOSCOW).date() if journal_start else None,
     )

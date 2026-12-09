@@ -1,9 +1,11 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
+from app.models.user_login import UserLogin
 
 
 async def get_by_id(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -32,6 +34,12 @@ async def list_active_ids(
         stmt = stmt.where(User.id > after_id)
     result = await session.execute(stmt.order_by(User.id).limit(limit))
     return list(result.scalars().all())
+
+
+def record_login(session: AsyncSession, user: User, now: datetime) -> None:
+    """Mark a sign-in on the account and in the journal (no commit)."""
+    user.last_login_at = now
+    session.add(UserLogin(user_id=user.id, logged_at=now))
 
 
 async def create(session: AsyncSession, user: User) -> User:

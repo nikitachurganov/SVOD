@@ -22,13 +22,116 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
   margin-bottom: 12px;
 }
 
+/* The search gives up width first, so the row holds in one line on a laptop */
 .admin-filters__search {
-  width: 280px;
-  max-width: 100%;
+  flex: 1 1 150px;
+  max-width: 280px;
 }
 
 .admin-filters__select {
-  min-width: 170px;
+  width: 140px;
+}
+
+/* The three boxes stay together: a narrower window moves them to the next line as one, and only
+   a window narrower than the three splits them */
+.admin-filters__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  white-space: nowrap;
+}
+
+.admin-filters--split {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.admin-filters__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* In the new design the fields look like the buttons beside them, at rest and under the pointer:
+   a pale frame that does not change, and a grey fill on hover. Focus keeps antd's own colours.
+   The dark theme's buttons take the stronger border. */
+html[data-design='new'] .admin-filters--split .ant-input-affix-wrapper:not(:focus-within),
+html[data-design='new'] .admin-filters--split .ant-select-outlined:not(.ant-select-focused) {
+  border-color: var(--app-border-secondary);
+}
+
+html[data-design='new'][data-theme='dark'] .admin-filters--split .ant-input-affix-wrapper:not(:focus-within),
+html[data-design='new'][data-theme='dark'] .admin-filters--split .ant-select-outlined:not(.ant-select-focused) {
+  border-color: var(--app-border);
+}
+
+html[data-design='new'] .admin-filters--split .ant-input-affix-wrapper:hover:not(:focus-within),
+html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.ant-select-focused) {
+  background-color: var(--fill-hover);
+}
+
+/* Under the fields the boxes are as tall as a field, so the second line reads as a line of controls */
+.admin-filters__main .admin-filters__checks {
+  min-height: 40px;
+  align-items: center;
+  align-content: center;
+}
+
+/* The users tab fills the window: the page stays put, the table scrolls under its header and the
+   pagination stays in view. A phone keeps the page scroll: its filters alone take half the screen. */
+@media (min-width: 768px) {
+  .registry-page--fill .registry-page__content,
+  .registry-page--fill .registry-page__card.ant-card,
+  .registry-page--fill .registry-page__card > .ant-card-body,
+  .admin-table,
+  .admin-table > .ant-spin,
+  .admin-table .ant-spin-container,
+  .admin-table .ant-table,
+  .admin-table .ant-table-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .registry-page--fill .registry-page__content {
+    overflow: hidden;
+  }
+
+  .admin-filters {
+    flex-shrink: 0;
+  }
+
+  /* Both directions scroll here, so the sideways scrollbar is always at hand too */
+  .admin-table .ant-table-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto !important;
+  }
+
+  .admin-table .ant-table-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    /* Rows pass under the header, so it cannot stay see-through */
+    background: var(--app-surface) !important;
+  }
+
+  .admin-table .ant-table-pagination.ant-pagination {
+    flex-shrink: 0;
+    margin-top: 12px;
+  }
+}
+
+/* The rows-per-page select stands at the left end of the footer, the pages stay on the right.
+   antd hides it on narrow screens; here it stays. */
+.admin-table .ant-pagination .ant-pagination-options {
+  display: inline-block;
+  order: -1;
+  margin-inline: 0 auto;
 }
 
 .admin-section {
@@ -121,14 +224,25 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
   gap: 12px;
 }
 
-.admin-stats__tile {
-  border-radius: 8px;
+/* The title of the group and the period switch of its charts */
+.admin-stats__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
 }
 
-.admin-stats__hint {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--app-text-secondary);
+.admin-stats__head .admin-section {
+  margin: 0;
+}
+
+.admin-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 /* The drawer never exceeds the screen on a phone */
@@ -137,9 +251,20 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
 }
 
 @media (max-width: 767px) {
-  .admin-filters__search,
-  .admin-filters__select {
-    width: 100%;
+  /* The search takes what «Фильтры» leaves of its line */
+  .admin-filters__search {
+    flex-basis: 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* A phone puts the buttons on their own line under the search */
+  .admin-filters--split {
+    flex-wrap: wrap;
+  }
+
+  .admin-filters__main {
+    flex-basis: 100%;
   }
 }
 
@@ -150,79 +275,20 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
   margin-left: auto;
 }
 
-.admin-columns {
-  width: 280px;
-  max-height: min(70vh, 560px);
-  overflow-y: auto;
-}
-
-.admin-columns__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 4px 0 6px;
-  font-weight: 600;
-  color: var(--app-text);
-}
-
-.admin-columns__head:not(:first-child) {
-  margin-top: 14px;
-}
-
-.admin-columns__hint {
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--app-text-secondary);
-}
-
-.admin-columns__presets {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-columns__preset {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: var(--app-radius-md, 8px);
-}
-
-.admin-columns__preset.is-active {
-  background: var(--app-surface-accent);
-}
-
-.admin-columns__preset-name {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 8px;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: var(--app-text);
-  font: inherit;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.admin-columns__preset.is-active .admin-columns__preset-name {
-  font-weight: 600;
-}
-
-.admin-columns__save {
-  width: 100%;
-}
-
-.admin-columns__list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
+/* On a phone the line is the whole width: «Обновить» and the reset on the left, the two icons on
+   the right. The words wrap among themselves on the narrowest screens. */
 @media (max-width: 767px) {
-  .admin-filters__end {
-    margin-left: 0;
+  .admin-filters--split .admin-filters__end {
+    flex-basis: 100%;
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+
+  .admin-filters__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    margin-right: auto;
   }
 }

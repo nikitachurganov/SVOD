@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -330,8 +330,41 @@ class AdminTierStats(BaseModel):
     past_due: int
 
 
+class AdminPeriodCounts(BaseModel):
+    """One period of a chart: its first and last day, what happened in it, the total at its end."""
+
+    date_from: date
+    date_to: date
+    total: int
+    new: int
+    verified: int
+    # People who signed in; None when the journal does not cover the whole period
+    logins: int | None
+
+
+class AdminPoint(BaseModel):
+    """One hour (of a one-day period) or one day of a line chart, in Moscow time."""
+
+    at: datetime
+    total: int
+    new: int
+    verified: int
+    # None before the journal of sign-ins began
+    logins: int | None
+
+
+class AdminUserDynamics(BaseModel):
+    days: int
+    current: AdminPeriodCounts
+    previous: AdminPeriodCounts
+    points: list[AdminPoint]
+
+
 class AdminStats(BaseModel):
     users: AdminUserStats
+    dynamics: list[AdminUserDynamics] = []
+    # The day the journal of sign-ins began; None while it is empty
+    logins_since: date | None = None
     plans: AdminTierStats
     # Monthly income expected from the paid plans that run now (trials excluded), in kopecks;
     # a plan given by hand counts at the monthly price

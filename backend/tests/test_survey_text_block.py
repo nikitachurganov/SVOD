@@ -88,6 +88,40 @@ class WelcomePageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("около 2 мин", block["placeholder"])
         self.assertEqual(pages[1:], self.QUESTIONS)
 
+    def _greeting(self, text):
+        return builder.insert_welcome_page(self.QUESTIONS, text=text)[0]["fields"][0]["placeholder"]
+
+    def test_duration_and_anonymity_written_by_the_model_are_not_repeated(self):
+        body = self._greeting(
+            "Мы изучаем, как маркетологи используют ИИ. Опрос займёт 5–7 минут, все ответы "
+            "анонимны. Спасибо, что помогаете!"
+        )
+        self.assertNotIn("около 2 мин", body)
+        self.assertEqual(body.count("анонимн"), 1)
+        self.assertIn("в обобщённом виде", body)
+        self.assertIn("Нажмите «Далее»", body)
+
+    def test_other_ways_to_state_the_duration_are_recognised(self):
+        for text in (
+            "Это займёт всего пару минут.",
+            "Уделите нам 5 минут.",
+            "Анкета короткая: 3 мин. вашего времени.",
+            "Прохождение — около 10 минут.",
+        ):
+            with self.subTest(text=text):
+                self.assertNotIn("около 2 мин", self._greeting(text))
+
+    def test_minutes_and_anonymity_as_the_topic_do_not_hide_the_system_text(self):
+        body = self._greeting(
+            "Мы изучаем, сколько минут занимает дорога на работу. Ещё спросим про анонимные чаты."
+        )
+        self.assertIn("около 2 мин", body)
+        self.assertIn("Ответы анонимны", body)
+
+    def test_generation_prompt_leaves_duration_and_anonymity_to_the_system(self):
+        prompt = builder._build_generation_prompt(["likert"], "вуза")
+        self.assertIn("Не пиши в нём, сколько займёт опрос", prompt)
+
     def test_default_text_is_used_without_model_text(self):
         pages = builder.insert_welcome_page(self.QUESTIONS, text=None)
         self.assertIn("Спасибо", pages[0]["fields"][0]["placeholder"])

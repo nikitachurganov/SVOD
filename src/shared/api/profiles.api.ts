@@ -1,3 +1,4 @@
+import axios from 'axios';
 import api from '../lib/api';
 import type { OnboardingState, UserProfile } from '../../types/profile';
 
@@ -44,13 +45,18 @@ const toProfile = (data: MeResponse): UserProfile => ({
   onboarding: data.onboarding ?? NO_ONBOARDING,
 });
 
+/**
+ * `null`: the server refused the session. Throws when the server did not answer or failed itself —
+ * nothing is known about the session then, and the caller must not sign the person out.
+ */
 export const getProfileById = async (
   _userId: string,
 ): Promise<UserProfile | null> => {
   try {
     const { data } = await api.get<MeResponse>('/auth/me');
     return toProfile(data);
-  } catch {
+  } catch (error) {
+    if (axios.isAxiosError(error) && (!error.response || error.response.status >= 500)) throw error;
     return null;
   }
 };

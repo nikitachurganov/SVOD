@@ -20,6 +20,9 @@ import {
   markRegistrationPending,
   setTrackedUser,
 } from '../analytics/metrika';
+import { ServerDownNotice } from '../ui/ServerDownNotice';
+
+const SESSION_RETRY_MS = 3000;
 
 const hasAccessToken = (): boolean => {
   if (typeof window === 'undefined') return false;
@@ -30,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthContextValue['user']>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(hasAccessToken);
+  const [isServerDown, setIsServerDown] = useState(false);
 
   const applyProfile = useCallback((p: UserProfile | null) => {
     if (p) {
@@ -54,33 +58,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    try {
-      const p = await getProfileById('me');
-      applyProfile(p);
-    } catch {
-      applyProfile(null);
-    }
+    applyProfile(await getProfileById('me'));
   }, [applyProfile]);
 
   useEffect(() => {
     if (!hasAccessToken()) return;
 
     let cancelled = false;
-    getProfileById('me')
-      .then((p) => {
-        if (cancelled) return;
-        applyProfile(p);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        applyProfile(null);
-      })
-      .finally(() => {
-        if (!cancelled) setIsAuthLoading(false);
-      });
+    let retry: number | undefined;
+    const restoreSession = () => {
+      getProfileById('me')
+        .then((p) => {
+          if (cancelled) return;
+          setIsServerDown(false);
+          applyProfile(p);
+          setIsAuthLoading(false);
+        })
+        .catch(() => {
+          // The server could not answer: keep the session and ask again
+          if (cancelled) return;
+          setIsServerDown(true);
+          retry = window.setTimeout(restoreSession, SESSION_RETRY_MS);
+        });
+    };
+    restoreSession();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
     };
   }, [applyProfile]);
 
@@ -110,7 +115,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    await loadProfile();
+    // A refresh that cannot reach the server changes nothing: what is on screen stays
+    await loadProfile().catch(() => undefined);
   }, [loadProfile]);
 
   const value = useMemo<AuthContextValue>(
@@ -126,5 +132,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [user, profile, isAuthLoading, signIn, signUp, signOut, refreshProfile],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {isServerDown && <ServerDownNotice />}
+    </AuthContext.Provider>
+  );
 };

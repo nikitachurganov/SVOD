@@ -820,6 +820,12 @@ class StatsTests(unittest.IsolatedAsyncioTestCase):
         patch.object(
             admin_service.payment_repository, "sum_received", AsyncMock(return_value=123_00)
         ).start()
+        patch.object(
+            repo, "period_counts", AsyncMock(return_value=dict(total=10, new=2, verified=1))
+        ).start()
+        patch.object(repo, "user_events", AsyncMock(return_value=repo.UserEvents([], [], []))).start()
+        patch.object(repo, "login_journal_start", AsyncMock(return_value=None)).start()
+        patch.object(repo, "count_seen_since", AsyncMock(return_value=6)).start()
         patch.object(admin_service.settings, "AI_COST_RUB_PER_USD", 90).start()
         self.addCleanup(patch.stopall)
 

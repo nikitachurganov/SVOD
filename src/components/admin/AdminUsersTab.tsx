@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Card, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
-import { DownloadOutlined, ReloadOutlined } from '../../shared/ui/materialIcons';
+import { FileExcelOutlined } from '@ant-design/icons';
+import { X } from 'lucide-react';
+import { ReloadOutlined, SearchOutlined } from '../../shared/ui/materialIcons';
+import { useDebouncedCallback } from '../../shared/hooks/useDebouncedCallback';
+import { IS_CLASSIC } from '../../shared/config/design';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { adminErrorText, downloadAdminUsersXlsx, listAdminUsers } from '../../shared/api/admin.api';
 import { useNotifications } from '../../shared/context/notifications.context';
 import type {
@@ -23,28 +28,45 @@ import {
 } from '../onboarding/onboardingOptions';
 import { PLAN_TITLES, STATUS_LABELS, formatDate, formatDateTime, personName } from './adminLabels';
 import { AdminColumnsPicker } from './AdminColumnsPicker';
+import { AdminPhoneFilters } from './AdminPhoneFilters';
 import { useColumnPresets } from './useColumnPresets';
 
-const PAGE_SIZE = 25;
+/** The server gives 100 rows at most (admin_service.MAX_PAGE_SIZE) */
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE_STORAGE_KEY = 'svod.admin.users.pageSize';
+const SEARCH_DELAY_MS = 300;
 
-const TIER_OPTIONS = [
+const readPageSize = (): number => {
+  try {
+    const stored = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+    return PAGE_SIZE_OPTIONS.includes(stored) ? stored : DEFAULT_PAGE_SIZE;
+  } catch {
+    return DEFAULT_PAGE_SIZE;
+  }
+};
+
+const storePageSize = (size: number): void => {
+  try {
+    localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(size));
+  } catch {
+    // Without storage the choice lives until the tab is closed
+  }
+};
+
+const TIER_OPTIONS: { value: AdminTier; label: string }[] = [
   { value: 'free', label: 'Бесплатный «Старт»' },
   { value: 'paid', label: 'Платный' },
   { value: 'trial', label: 'Пробный период' },
   { value: 'past_due', label: 'Ожидает оплаты' },
 ];
 
-const VERIFIED_OPTIONS = [
-  { value: 'yes', label: 'Почта подтверждена' },
-  { value: 'no', label: 'Почта не подтверждена' },
-];
-
-const ACTIVE_OPTIONS = [
-  { value: 'yes', label: 'Активные' },
-  { value: 'no', label: 'Заблокированные' },
-];
-
 const muted = { color: 'var(--app-text-secondary)' } as const;
+
+/** Icon buttons as tall and as round as the fields beside them; antd's in the old design are equal already */
+const FILTER_BUTTON_CLASS = IS_CLASSIC ? undefined : 'size-10 rounded-[12px]';
+/** The same height for the buttons with words that a phone has */
+const PHONE_BUTTON_CLASS = IS_CLASSIC ? undefined : 'h-10 rounded-[12px] px-3';
 
 /** The columns that can be hidden; «Пользователь» is always shown */
 const TOGGLABLE_COLUMNS = [
@@ -126,35 +148,37 @@ interface Props {
 export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
   const [search, setSearch] = useState('');
   const [tier, setTier] = useState<AdminTier | undefined>();
-  const [verified, setVerified] = useState<'yes' | 'no' | undefined>();
-  const [active, setActive] = useState<'yes' | 'no' | undefined>();
+  const [verified, setVerified] = useState(false);
   const [createdSurvey, setCreatedSurvey] = useState(false);
   const [usedAi, setUsedAi] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const isPhone = useMediaQuery('(max-width: 767px)');
   const { notifyError } = useNotifications();
   const columnsState = useColumnPresets(COLUMNS_STORAGE_KEY, ALL_COLUMN_KEYS, ALL_COLUMN_KEYS);
   const [sort, setSort] = useState<AdminSortField>('created_at');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(readPageSize);
+  // Answers can come back out of order while the search is typed: only the last request counts
+  const lastRequest = useRef(0);
   const [data, setData] = useState<Paged<AdminUserRow> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const query = useMemo<AdminUsersQuery>(
     () => ({
-      q: search.trim() || undefined,
+      q: search || undefined,
       tier,
-      email_verified: verified === undefined ? undefined : verified === 'yes',
-      is_active: active === undefined ? undefined : active === 'yes',
       // A ticked box keeps those who did it; an empty one does not filter
+      email_verified: verified || undefined,
       created_survey: createdSurvey || undefined,
       used_ai: usedAi || undefined,
       sort,
       direction,
       page,
-      page_size: PAGE_SIZE,
+      page_size: pageSize,
     }),
-    [search, tier, verified, active, createdSurvey, usedAi, sort, direction, page],
+    [search, tier, verified, createdSurvey, usedAi, sort, direction, page, pageSize],
   );
 
   const handleExport = async () => {
@@ -170,14 +194,18 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
   };
 
   const load = useCallback(async () => {
+    const request = ++lastRequest.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await listAdminUsers(query));
+      const result = await listAdminUsers(query);
+      if (request === lastRequest.current) setData(result);
     } catch (err) {
-      setError(adminErrorText(err, 'Не удалось загрузить пользователей'));
+      if (request === lastRequest.current) {
+        setError(adminErrorText(err, 'Не удалось загрузить пользователей'));
+      }
     } finally {
-      setLoading(false);
+      if (request === lastRequest.current) setLoading(false);
     }
   }, [query]);
 
@@ -188,6 +216,27 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
   // A filter changes the result, so the first page is shown again
   const withFirstPage = <T,>(setter: (value: T) => void) => (value: T) => {
     setter(value);
+    setPage(1);
+  };
+
+  const applySearch = useDebouncedCallback(
+    withFirstPage((value: string) => setSearch(value)),
+    SEARCH_DELAY_MS,
+  );
+
+  // A ticked box keeps those who did it; the computer shows them in the row, a phone in a window
+  const flags = [
+    { key: 'verified', label: 'Почта подтверждена', checked: verified, onChange: withFirstPage(setVerified) },
+    { key: 'created_survey', label: 'Создал опрос', checked: createdSurvey, onChange: withFirstPage(setCreatedSurvey) },
+    { key: 'used_ai', label: 'Использовал ИИ', checked: usedAi, onChange: withFirstPage(setUsedAi) },
+  ];
+  const filtersActive = tier !== undefined || flags.some((flag) => flag.checked);
+  const changeTier =withFirstPage((value: AdminTier | undefined) => setTier(value));
+  const resetFilters = () => {
+    setTier(undefined);
+    setVerified(false);
+    setCreatedSurvey(false);
+    setUsedAi(false);
     setPage(1);
   };
 
@@ -360,8 +409,8 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         width: 220,
         render: (_, row) => (
           <Space size={[4, 4]} wrap>
-            {row.role === 'admin' ? <Tag color="purple">Администратор</Tag> : null}
             {row.is_active ? <Tag color="success">Активен</Tag> : <Tag color="error">Заблокирован</Tag>}
+            {row.role === 'admin' ? <Tag color="purple">Администратор</Tag> : null}
             {!row.ai_enabled ? <Tag color="warning">ИИ выключен</Tag> : null}
             {row.deletion_requested_at ? <Tag color="orange">Удаление запрошено</Tag> : null}
           </Space>
@@ -390,54 +439,86 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       setSort('created_at');
       setDirection('desc');
     }
-    setPage(pagination.current ?? 1);
+    const size = pagination.pageSize ?? pageSize;
+    if (size !== pageSize) {
+      setPageSize(size);
+      storePageSize(size);
+      setPage(1);
+    } else {
+      setPage(pagination.current ?? 1);
+    }
   };
 
   return (
     <Card className="registry-page__card">
-      <div className="admin-filters">
-        <Input.Search
-          allowClear
-          placeholder="Поиск по имени или почте"
-          className="admin-filters__search"
-          onSearch={withFirstPage(setSearch)}
-        />
-        <Select
-          allowClear
-          placeholder="Тариф"
-          options={TIER_OPTIONS}
-          value={tier}
-          onChange={withFirstPage((value: AdminTier | undefined) => setTier(value))}
-          className="admin-filters__select"
-        />
-        <Select
-          allowClear
-          placeholder="Почта"
-          options={VERIFIED_OPTIONS}
-          value={verified}
-          onChange={withFirstPage((value: 'yes' | 'no' | undefined) => setVerified(value))}
-          className="admin-filters__select"
-        />
-        <Select
-          allowClear
-          placeholder="Аккаунт"
-          options={ACTIVE_OPTIONS}
-          value={active}
-          onChange={withFirstPage((value: 'yes' | 'no' | undefined) => setActive(value))}
-          className="admin-filters__select"
-        />
-        <Checkbox
-          checked={createdSurvey}
-          onChange={(event) => withFirstPage(setCreatedSurvey)(event.target.checked)}
-        >
-          Создал опрос
-        </Checkbox>
-        <Checkbox checked={usedAi} onChange={(event) => withFirstPage(setUsedAi)(event.target.checked)}>
-          Использовал ИИ
-        </Checkbox>
-        <Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Обновить" />
+      <div className="admin-filters admin-filters--split">
+        {/* The filters wrap among themselves, so the buttons on the right stay level with the fields */}
+        <div className="admin-filters__main">
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="Имя или почта"
+            aria-label="Поиск по имени или почте"
+            className="admin-filters__search"
+            onChange={(event) => applySearch(event.target.value.trim())}
+          />
+          {!isPhone && (
+            <Select
+              allowClear
+              placeholder="Тариф"
+              options={TIER_OPTIONS}
+              value={tier}
+              onChange={changeTier}
+              className="admin-filters__select"
+            />
+          )}
+          {isPhone ? (
+            <AdminPhoneFilters
+              tier={tier}
+              tierOptions={TIER_OPTIONS}
+              onTierChange={changeTier}
+              flags={flags}
+              onReset={resetFilters}
+            />
+          ) : (
+            <>
+              <Button
+                className={FILTER_BUTTON_CLASS}
+                icon={<ReloadOutlined />}
+                onClick={() => void load()}
+                aria-label="Обновить"
+                title="Обновить"
+              />
+              <div className="admin-filters__checks">
+                {flags.map((flag) => (
+                  <Checkbox key={flag.key} checked={flag.checked} onChange={(event) => flag.onChange(event.target.checked)}>
+                    {flag.label}
+                  </Checkbox>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
         <div className="admin-filters__end">
+          {isPhone && (
+            <div className="admin-filters__actions">
+              <Button className={PHONE_BUTTON_CLASS} icon={<ReloadOutlined />} onClick={() => void load()}>
+                Обновить
+              </Button>
+              {filtersActive && (
+                <Button
+                  className={PHONE_BUTTON_CLASS}
+                  icon={<X className="size-4" />}
+                  onClick={resetFilters}
+                  aria-label="Сбросить фильтры"
+                >
+                  Сбросить
+                </Button>
+              )}
+            </div>
+          )}
           <AdminColumnsPicker
+            buttonClassName={FILTER_BUTTON_CLASS}
             columns={TOGGLABLE_COLUMNS}
             visible={columnsState.visible}
             presets={columnsState.presets}
@@ -446,9 +527,14 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
             onSavePreset={columnsState.savePreset}
             onDeletePreset={columnsState.deletePreset}
           />
-          <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void handleExport()}>
-            Выгрузить в Excel
-          </Button>
+          <Button
+            className={FILTER_BUTTON_CLASS}
+            icon={<FileExcelOutlined />}
+            loading={exporting}
+            onClick={() => void handleExport()}
+            aria-label="Выгрузить в Excel"
+            title="Выгрузить в Excel"
+          />
         </div>
       </div>
 
@@ -467,6 +553,7 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
       ) : (
         <Table<AdminUserRow>
           rowKey="id"
+          className="admin-table"
           columns={shownColumns}
           dataSource={data?.items ?? []}
           loading={loading}
@@ -476,9 +563,12 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
           onChange={handleTableChange}
           pagination={{
             current: page,
-            pageSize: PAGE_SIZE,
+            pageSize,
             total: data?.total ?? 0,
-            showSizeChanger: false,
+            // An object turns the changer on; four options need no typing in it
+            showSizeChanger: { showSearch: false },
+            pageSizeOptions: PAGE_SIZE_OPTIONS,
+            locale: { items_per_page: 'на странице' },
             showTotal: (total) => `Всего: ${total}`,
           }}
           onRow={(row) => ({

@@ -151,7 +151,7 @@ async def complete(
         raise OAuthFlowError(ERROR_FAILED) from None
 
     user, created = await resolve_account(session, profile)
-    user.last_login_at = datetime.now(timezone.utc)
+    user_repository.record_login(session, user, datetime.now(timezone.utc))
     await session.commit()
     return OAuthResult(token=create_access_token(subject=str(user.id)), is_new_user=created)
 

@@ -65,7 +65,16 @@ const DARK_PALETTE: typeof LIGHT_PALETTE = {
   split: '#393b3d',
 };
 
-const FONT_TEXT = "'Google Sans Text', 'Google Sans', Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+/** The backgrounds of tags and alerts in the light theme. antd derives them from the status colour,
+ *  and from our dark green and amber it gets a muddy grey that the text drowns in. */
+const LIGHT_STATUS_SURFACES = {
+  colorSuccessBg: '#e6f4ea',
+  colorSuccessBorder: '#b7dfc2',
+  colorWarningBg: '#fef3e2',
+  colorWarningBorder: '#f5d9a8',
+};
+
+const FONT_TEXT ="'Google Sans Text', 'Google Sans', Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
 const ELEVATION_2 = '0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)';
 
 /** The antd theme of the production design (before the redesign): its colours, antd's own shapes */
@@ -167,6 +176,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       colorSuccess: palette.success,
       colorWarning: palette.warning,
       colorError: palette.error,
+      ...(isDark ? {} : LIGHT_STATUS_SURFACES),
       colorText: palette.text,
       colorTextSecondary: palette.textSecondary,
       colorTextTertiary: palette.textHelper,

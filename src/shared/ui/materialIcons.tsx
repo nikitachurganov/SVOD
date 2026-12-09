@@ -19,6 +19,7 @@ const materialIcon = (icon: string, spin = false, classic?: unknown) => {
 export const ApartmentOutlined = materialIcon('account-tree', false, Ant.ApartmentOutlined);
 export const AutoAwesomeOutlined = materialIcon('auto-awesome');
 export const ApiOutlined = materialIcon('api', false, Ant.ApiOutlined);
+export const ColumnsOutlined = materialIcon('view-column', false, Ant.InsertRowRightOutlined);
 export const ArrowDownOutlined = materialIcon('arrow-downward', false, Ant.ArrowDownOutlined);
 export const ArrowLeftOutlined = materialIcon('arrow-back', false, Ant.ArrowLeftOutlined);
 export const ArrowRightOutlined = materialIcon('arrow-forward', false, Ant.ArrowRightOutlined);

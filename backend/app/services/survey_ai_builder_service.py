@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -142,7 +143,8 @@ nps, csat, ces, sus, ueq, attention_check не меняй и не удаляй.
 {{
   "reply": "<короткий ответ пользователю на русском: что сделано или уточняющий вопрос>",
   "title": "<название опроса или null, если менять не нужно>",
-  "welcome": "<текст приветствия: 2–4 предложения — о чём исследование, благодарность за участие, анонимность; \
+  "welcome": "<текст приветствия: 2–3 предложения — о чём исследование и благодарность за участие. \
+Не пиши в нём, сколько займёт опрос, про анонимность и про кнопку «Далее»: это система добавит сама; \
 null, если пользователь правит уже готовый опрос>",
   "pages": [ {{ "title": "Страница 1", "fields": [ ...поля... ] }} ] | null
 }}
@@ -330,6 +332,41 @@ def _is_welcome_page(page: dict[str, Any]) -> bool:
     return bool(fields) and all(f.get("type") == "textBlock" for f in fields)
 
 
+# A sentence ends before a capital letter, so "3 мин. вашего времени" stays whole
+_SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[A-ZА-ЯЁ«\"])")
+_MINUTES = re.compile(r"\bмин(?:ут\w*|\b)", re.IGNORECASE)
+_TIME_TO_FILL_IN = re.compile(
+    r"займ[её]т|отнимет|потребует|уйд[её]т|прохожден|заполнен|рассчитан|удели|опрос|анкет",
+    re.IGNORECASE,
+)
+_ANONYMOUS_ANSWERS = re.compile(
+    r"(?=.*анонимн)(?=.*(?:ответ|опрос|анкет|участи|гарантир|это анонимн))", re.IGNORECASE
+)
+
+
+def _mentions_duration(text: str) -> bool:
+    return any(
+        _MINUTES.search(sentence) and _TIME_TO_FILL_IN.search(sentence)
+        for sentence in _SENTENCE_END.split(text)
+    )
+
+
+def _mentions_anonymity(text: str) -> bool:
+    return any(_ANONYMOUS_ANSWERS.search(sentence) for sentence in _SENTENCE_END.split(text))
+
+
+def _welcome_footer(body: str, minutes: int) -> str:
+    """What every greeting says, without what the model's own text has already said."""
+    sentences = []
+    if not _mentions_duration(body):
+        sentences.append(f"Опрос займёт около {minutes} мин.")
+    start = "Ответы" if _mentions_anonymity(body) else "Ответы анонимны и"
+    sentences.append(f"{start} будут использованы только в обобщённом виде.")
+    if "«Далее»" not in body:
+        sentences.append("Нажмите «Далее», чтобы начать.")
+    return " ".join(sentences)
+
+
 def insert_welcome_page(pages: list[dict[str, Any]], *, text: str | None) -> list[dict[str, Any]]:
     """First page without questions: a greeting and thanks for taking part. Added by code so every
     generated survey has it, whatever the model returned."""
@@ -338,10 +375,7 @@ def insert_welcome_page(pages: list[dict[str, Any]], *, text: str | None) -> lis
     questions = sum(1 for _ in survey_methodology_service.iter_leaf_fields(pages))
     minutes = max(1, round(questions / 2))
     body = (text or "").strip() or _DEFAULT_WELCOME
-    body += (
-        f"\n\nОпрос займёт около {minutes} мин. Ответы анонимны и будут использованы "
-        "только в обобщённом виде. Нажмите «Далее», чтобы начать."
-    )
+    body += f"\n\n{_welcome_footer(body, minutes)}"
     welcome = {
         "type": "textBlock",
         # The survey name is already shown above the form, so the heading is a plain greeting

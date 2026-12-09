@@ -73,6 +73,12 @@
 - Inline styles допустимы там, где уже приняты в проекте (form-builder, некоторые pages), но для shell/layout предпочитать CSS-классы.
 - Assets: `src/assets/logo.svg`, `src/assets/FAV icon.svg`.
 
+## Телефон (ширина до 767px)
+
+- **Фильтры открываются на весь экран.** Модалка фильтров на телефоне — только `FiltersScreenContent` из `src/components/ui/filters-screen.tsx` внутри `Dialog`: не центрированное окно и не нижняя шторка. Правило действует для всего сервиса.
+- Выбор из списка внутри фильтров — нижняя шторка `BottomSheetContent` (`src/components/ui/bottom-sheet.tsx`) поверх экрана фильтров.
+- Образец: `src/components/admin/AdminPhoneFilters.tsx`.
+
 ## Form builder
 
 - `@dnd-kit` для drag-and-drop.
