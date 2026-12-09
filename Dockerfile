@@ -32,6 +32,8 @@ ENV VITE_LEGAL_EMAIL=$VITE_LEGAL_EMAIL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_FORMILY_RUNTIME=$VITE_FORMILY_RUNTIME
 
+# tsc -b and vite build outgrow Node's default heap on the 3 GB VPS (OOM on 2026-12-09); the VPS has 4 GB swap
+ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN npm run build
 
 FROM nginx:1.27-alpine
