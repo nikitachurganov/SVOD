@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Result } from 'antd';
+import { Result } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -21,6 +22,10 @@ type ProjectCheck = 'none' | 'loading' | 'ok' | 'missing';
 export const CreateSurveyPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [initialDraft] = useState(() => {
+    const value = location.state?.surveyBrief;
+    return typeof value === 'string' ? value.slice(0, 2000) : undefined;
+  });
   // The request typed on the home page is read once: a reload must not send it to the AI again
   const [initialPrompt] = useState(() => {
     const value = (location.state as { initialPrompt?: unknown } | null)?.initialPrompt;
@@ -140,6 +145,7 @@ export const CreateSurveyPage = () => {
       initialAiEntries={initialAiEntries}
       initialAiOpen={!manual}
       initialAiPrompt={manual ? undefined : initialPrompt}
+      initialAiDraft={manual ? undefined : initialDraft}
       saveButtonLabel="Сохранить"
       onSave={handleSave}
       onBack={() => navigate(backPath)}

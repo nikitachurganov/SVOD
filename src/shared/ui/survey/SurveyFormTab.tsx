@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Card, Empty, Popover } from 'antd';
+import { Card, Empty } from 'antd';
+import { List } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { EditOutlined, EyeOutlined, QuestionCircleOutlined } from '../materialIcons';
+import { EditOutlined, EyeOutlined } from '../materialIcons';
 
 import type { SurveyDetail } from '../../api/surveys.api';
 import type { CreateFormFieldPayload } from '../../api/forms.api';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { MethodologySummaryCard } from './MethodologySummaryCard';
+import { SurveyMethodologyTags } from './SurveyMethodologyTags';
 import { answerKindLabel } from './surveyFormat';
 
 const pluralizeQuestions = (n: number): string => {
@@ -21,36 +23,31 @@ const pluralizeQuestions = (n: number): string => {
 const optionLabel = (option: NonNullable<CreateFormFieldPayload['options']>[number]): string =>
   typeof option === 'string' ? option : option.label;
 
-/**
- * The type of the answer. For a question with options it opens the list of them (hover, click,
- * Enter or a tap) — so they can be read without going to the editor.
- */
-const TypeTag = ({ field }: { field: CreateFormFieldPayload }) => {
-  const label = answerKindLabel(field.type, field.config);
+const QuestionOptions = ({ field }: { field: CreateFormFieldPayload }) => {
+  if (field.type !== 'dropdown' && field.type !== 'radio' && field.type !== 'checkbox') return null;
   const options = (field.options ?? []).map(optionLabel);
-  if (options.length === 0) return <span className="survey-type-tag">{label}</span>;
+  if (options.length === 0) return null;
+
   return (
-    <Popover
-      trigger={['hover', 'click']}
-      placement="left"
-      title={`Варианты ответа (${options.length})`}
-      content={
-        <ol className="survey-options-list">
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="text"
+          size="small"
+          className="text-muted-foreground"
+          icon={<List className="size-4" aria-hidden="true" />}
+          title="Варианты ответа"
+          aria-label={`Варианты ответа на вопрос «${field.label}»`}
+        />
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Варианты ответа" className="max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-24px)] overflow-y-auto bg-popover p-3">
+        <PopoverTitle>Варианты ответа ({options.length})</PopoverTitle>
+        <ol className="survey-options-list list-decimal" tabIndex={0} aria-label="Список вариантов ответа">
           {options.map((option, index) => (
             <li key={index}>{option}</li>
           ))}
         </ol>
-      }
-    >
-      <button
-        type="button"
-        className="survey-type-tag"
-        aria-haspopup="dialog"
-        aria-label={`${label}: показать варианты ответа (${options.length})`}
-      >
-        {label}
-        <QuestionCircleOutlined style={{ fontSize: 12 }} aria-hidden="true" />
-      </button>
+      </PopoverContent>
     </Popover>
   );
 };
@@ -99,16 +96,21 @@ const OutlineRows = ({ items }: { items: OutlineItem[] }) => (
         return (
           <li key={key} className="survey-form-outline__row survey-form-outline__row--text">
             <span className="survey-form-outline__num" aria-hidden="true" />
-            <span className="survey-form-outline__label">{item.field.label || 'Текст без вопроса'}</span>
-            <span className="survey-type-tag">Текст</span>
+            <div className="min-w-0">
+              <span className="survey-form-outline__label">{item.field.label || 'Текст без вопроса'}</span>
+              <span className="block text-xs leading-5 text-muted-foreground">Текст</span>
+            </div>
           </li>
         );
       }
       return (
         <li key={key} className="survey-form-outline__row">
           <span className="survey-form-outline__num">{item.number}</span>
-          <span className="survey-form-outline__label">{item.field.label}</span>
-          <TypeTag field={item.field} />
+          <div className="min-w-0">
+            <span className="survey-form-outline__label">{item.field.label}</span>
+            <span className="block text-xs leading-5 text-muted-foreground">{answerKindLabel(item.field.type, item.field.config)}</span>
+          </div>
+          <QuestionOptions field={item.field} />
         </li>
       );
     })}
@@ -121,7 +123,7 @@ interface SurveyFormTabProps {
   /** A reader sees the questions but cannot change them */
   readOnly?: boolean;
   onPreview: () => void;
-  onOpenReport: () => void;
+  onOpenReport?: () => void;
   /** The page header already has «Предпросмотр» and «Редактировать» and shows the warning about answers itself */
   actionsInHeader?: boolean;
 }
@@ -203,9 +205,7 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
         )}
       </Card>
 
-      {survey.methodology_summary && (
-        <MethodologySummaryCard summary={survey.methodology_summary} onOpenReport={onOpenReport} surface="white" />
-      )}
+      {onOpenReport && <SurveyMethodologyTags survey={survey} onOpenReport={onOpenReport} />}
 
       <Modal
         open={warningOpen}

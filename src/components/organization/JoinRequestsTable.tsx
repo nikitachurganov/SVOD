@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Form, Input, Select, Table, Typography, message } from 'antd';
+import { Form, Input, Select, Table, Typography } from 'antd';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
@@ -62,11 +63,11 @@ export const JoinRequestsTable = ({ requests, loading, onDecided, canAssignAdmin
         job_title: values.job_title?.trim() || null,
         specialization: values.specialization?.trim() || null,
       });
-      message.success(`${approving.user ? buildDisplayName(approving.user) : 'Участник'} теперь в ${TEAM_PREP}`);
+      toast.success(`${approving.user ? buildDisplayName(approving.user) : 'Участник'} теперь в ${TEAM_PREP}`);
       onDecided(approving.id, true);
       setApproving(null);
     } catch (err) {
-      message.error(apiErrorText(err, 'Не удалось принять заявку'));
+      toast.error(apiErrorText(err, 'Не удалось принять заявку'));
     } finally {
       setBusy(false);
     }
@@ -77,12 +78,12 @@ export const JoinRequestsTable = ({ requests, loading, onDecided, canAssignAdmin
     setBusy(true);
     try {
       await rejectJoinRequest(rejecting.id, rejectReason);
-      message.success('Заявка отклонена');
+      toast.success('Заявка отклонена');
       onDecided(rejecting.id, false);
       setRejecting(null);
       setRejectReason('');
     } catch (err) {
-      message.error(apiErrorText(err, 'Не удалось отклонить заявку'));
+      toast.error(apiErrorText(err, 'Не удалось отклонить заявку'));
     } finally {
       setBusy(false);
     }

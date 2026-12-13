@@ -1,5 +1,8 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Dropdown, Input } from 'antd';
+import { BookOpen, Pencil } from 'lucide-react';
+import { Menu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Input } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
   BookOutlined,
@@ -335,7 +338,6 @@ export const AiFormBuilderPanel = ({
         flexShrink: 0,
         display: 'flex',
         flexDirection: 'column',
-        borderLeft: typeof width === 'number' ? '1px solid var(--app-border-secondary)' : 'none',
         background: 'var(--app-surface)',
       }}
     >
@@ -364,28 +366,14 @@ export const AiFormBuilderPanel = ({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {isSurvey && methodology?.summary && (
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: [
-                  {
-                    key: 'report',
-                    label: 'Подробный обзор методик',
-                    onClick: () => setReportOpen(true),
-                  },
-                  {
-                    key: 'edit',
-                    label: 'Изменить набор',
-                    disabled: isLoading,
-                    onClick: () => setPickerOpen(true),
-                  },
-                ],
-              }}
-            >
+            <Menu trigger={
               <Button type="text" size="small" icon={<BookOutlined />} aria-label="Методики">
                 Методики
               </Button>
-            </Dropdown>
+            }>
+              <DropdownMenuItem icon={BookOpen} onSelect={() => setReportOpen(true)}>Подробный обзор методик</DropdownMenuItem>
+              <DropdownMenuItem icon={Pencil} disabled={isLoading} onSelect={() => setPickerOpen(true)}>Изменить набор</DropdownMenuItem>
+            </Menu>
           )}
           <Button
             type="text"
@@ -474,34 +462,23 @@ export const AiFormBuilderPanel = ({
             {entries.length === 0 && (
               <p style={{ marginTop: 0 }}>
                 {isSurvey
-                  ? 'Опишите, что нужно выяснить и у кого, — ИИ определит цели, подберёт методики исследования и соберёт опрос. Потом его можно доработать сообщениями или вручную.'
+                  ? 'Опишите, что нужно выяснить и у кого, — ИИ определит цели, подберёт методики теста и соберёт опрос. Потом его можно доработать сообщениями или вручную.'
                   : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
               </p>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {SURVEY_EXAMPLE_PROMPTS.map((prompt) => (
-                <button
+                <UiButton variant="secondary" size="sm"
                   key={prompt}
                   type="button"
                   onClick={() => send(prompt)}
                   disabled={quotaExhausted}
-                  // Gemini suggestion card: a tonal tile with generous corners
-                  className="ai-suggestion"
-                  style={{
-                    opacity: quotaExhausted ? 0.5 : 1,
-                    textAlign: 'left',
-                    padding: '12px 16px',
-                    border: 'none',
-                    borderRadius: 'var(--app-radius-md)',
-                    background: 'var(--app-surface-accent)',
-                    color: 'var(--app-text)',
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                    cursor: 'pointer',
-                  }}
+                  // Suggestions may wrap without clipping their labels.
+                  className="h-auto min-h-11 justify-start whitespace-normal py-3 text-left"
+
                 >
                   {prompt}
-                </button>
+                </UiButton>
               ))}
             </div>
           </div>

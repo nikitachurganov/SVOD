@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Input, Radio, Select } from 'antd';
+import { Input, Radio, Select } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import axios from 'axios';
 
@@ -76,7 +77,7 @@ export const CreateSurveyModal = ({
   return (
     <Modal
       open={open}
-      title="Создать исследование"
+      title="Создать тест"
       okText="Продолжить"
       cancelText="Отмена"
       okButtonProps={{ disabled: !canContinue }}

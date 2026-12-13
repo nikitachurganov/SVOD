@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
   Descriptions,
   Drawer,
   Progress,
@@ -10,8 +9,9 @@ import {
   Table,
   Tag,
   Tooltip,
-  message,
 } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppTabs as Tabs } from '@/shared/ui/AppTabs';
@@ -313,10 +313,10 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
     setBusy(true);
     try {
       setDetail(await action());
-      message.success(done);
+      toast.success(done);
       onChanged();
     } catch (err) {
-      message.error(adminErrorText(err, 'Не удалось выполнить действие'));
+      toast.error(adminErrorText(err, 'Не удалось выполнить действие'));
     } finally {
       setBusy(false);
     }

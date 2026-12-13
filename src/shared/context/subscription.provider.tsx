@@ -18,10 +18,12 @@ const loadTeam = (organizationId: string | null): Promise<TeamBillingSummary | n
 export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const organizationId = useContext(OrganizationContext)?.activeOrganization?.id ?? null;
+  const organization = useContext(OrganizationContext);
+  const organizationId = organization?.activeOrganization?.id ?? null;
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
-  const [team, setTeam] = useState<{ id: string; summary: TeamBillingSummary } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // A resolved null means this team has no billing summary. Until then keep the personal plan hidden.
+  const [team, setTeam] = useState<{ id: string; summary: TeamBillingSummary | null } | null>(null);
+  const [loadingSubscription, setLoadingSubscription] = useState(true);
 
   const refresh = useCallback(async () => {
     const [nextSubscription, nextTeam] = await Promise.all([
@@ -30,7 +32,8 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
     ]);
     // The plan is a convenience in the interface; the server enforces the limits whatever is shown
     if (nextSubscription) setSubscription(nextSubscription);
-    setTeam(organizationId && nextTeam ? { id: organizationId, summary: nextTeam } : null);
+    // A previous team's refresh can finish after the new team's initial request.
+    setTeam((current) => current && current.id === organizationId ? { ...current, summary: nextTeam } : current);
   }, [organizationId]);
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
       })
       .catch(() => {})
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoadingSubscription(false);
       });
     return () => {
       cancelled = true;
@@ -53,7 +56,7 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
     if (!userId || !organizationId) return;
     let cancelled = false;
     void loadTeam(organizationId).then((summary) => {
-      if (!cancelled) setTeam(summary ? { id: organizationId, summary } : null);
+      if (!cancelled) setTeam({ id: organizationId, summary });
     });
     return () => {
       cancelled = true;
@@ -69,6 +72,8 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
 
   // An answer that came for the previous team is never shown for the new one
   const teamSummary = team && team.id === organizationId ? team.summary : null;
+  const loadingTeam = organizationId ? team?.id !== organizationId : organization?.isLoading;
+  const isLoading = !!userId && !teamSummary && (loadingSubscription || !!loadingTeam);
   const value = useMemo(
     () => ({ subscription, team: teamSummary, isLoading, refresh, replace: setSubscription }),
     [subscription, teamSummary, isLoading, refresh],

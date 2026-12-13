@@ -1,5 +1,7 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Alert, Segmented, Skeleton } from 'antd';
+import { Skeleton } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate } from 'react-router-dom';
@@ -137,11 +139,12 @@ export const UpgradeModal = ({ open, onClose }: Props) => {
             <span className="upgrade-card__badge">{current === 'researcher' ? 'Ваш тариф' : 'Самый популярный'}</span>
           </div>
           <p className="plan-card__tagline">Для тех, кто исследует постоянно, одному или командой</p>
-          <Segmented<QuoteTerm>
+          <Tabs<QuoteTerm>
+            variant="compact"
+            aria-label="Период оплаты"
             block
-            size="small"
             value={term}
-            onChange={setTerm}
+            onValueChange={setTerm}
             options={[
               { label: 'Месяц', value: 'month' },
               { label: 'Год · выгоднее', value: 'year' },
@@ -177,7 +180,7 @@ export const UpgradeModal = ({ open, onClose }: Props) => {
 
         <article className={`upgrade-card${current === 'pack' ? ' upgrade-card--current' : ''}`}>
           <h3 className="plan-card__name">{pack.title}</h3>
-          <p className="plan-card__tagline">Одно исследование под ключ, без подписки</p>
+          <p className="plan-card__tagline">Один тест под ключ, без подписки</p>
           <div className="plan-card__price">
             <span className="plan-card__amount">{formatPrice(plans.pack_price_kopecks)}</span>
             <span className="plan-card__period">

@@ -1,96 +1,123 @@
+import { useState } from 'react';
+import type { Location } from 'react-router-dom';
 import { getSurveyExample } from '../../shared/data/surveyExamples';
 import { SURVEY_RESOURCES } from '../../shared/data/surveyResources';
+import { researchRoute, researchViewPath, type ResearchLocationState } from '../../shared/utils/researchNavigation';
 
 export type AppBreadcrumbItem = {
   title: string;
   path?: string;
+  state?: ResearchLocationState;
 };
 
-const LOADING_TITLE = 'Загрузка...';
+const home = { title: 'Главная', path: '/surveys' };
+const projects = { title: 'Проекты', path: '/surveys/projects' };
+const studies = { title: 'Тесты', path: '/surveys/studies' };
+const examples = { title: 'Примеры отчётов', path: '/surveys/examples' };
+const projectPath = /^\/surveys\/projects\/[^/]+$/;
 
-const SURVEYS_ROOT_CRUMB: AppBreadcrumbItem = { title: 'Опросы', path: '/surveys' };
-
-const STANDALONE_HOME_CRUMB: AppBreadcrumbItem = { title: 'Главная', path: '/surveys' };
-
-/**
- * Standalone surveys service: the header brand already says «Опросы», so the home page has no trail
- * at all, and every other page starts it with «Главная».
- */
-export const withStandaloneRoot = (items: AppBreadcrumbItem[] | null): AppBreadcrumbItem[] => {
-  if (!items || items.length === 0) return [];
-  if (items[0].path === SURVEYS_ROOT_CRUMB.path) {
-    // The surveys list is the home page: its crumb is «Главная», alone it is not worth showing
-    return items.length === 1 ? [] : [STANDALONE_HOME_CRUMB, ...items.slice(1)];
-  }
-  return [STANDALONE_HOME_CRUMB, ...items];
-};
-
-/** Team pages: participants and settings */
-export const getTeamBreadcrumbs = (pathname: string): AppBreadcrumbItem[] | null => {
-  if (pathname === '/participants') return [{ title: 'Участники' }];
-  if (pathname === '/settings') return [{ title: 'Настройки' }];
-  return null;
+const ACCOUNT_SECTIONS: Record<string, { title: string; tabs?: Record<string, string> }> = {
+  '/settings': { title: 'Настройки', tabs: { team: 'Команда', plans: 'Тарифы', integrations: 'Интеграции' } },
+  '/participants': { title: 'Участники', tabs: { requests: 'Заявки на вступление', invitations: 'Приглашения' } },
+  '/admin': { title: 'Администрирование', tabs: { requests: 'Заявки на тариф', stats: 'Сводка' } },
+  '/plans': { title: 'Тарифы' },
 };
 
 export const getBreadcrumbsForPath = (
-  pathname: string,
+  location: Pick<Location, 'pathname' | 'search' | 'state'>,
   entityTitle?: string | null,
   entityParent?: AppBreadcrumbItem | null,
-): AppBreadcrumbItem[] | null => {
-  if (pathname === '/profile') {
-    return [{ title: 'Профиль' }];
+  classic = false,
+  profileOrigin: AppBreadcrumbItem = home,
+): AppBreadcrumbItem[] => {
+  const pathname = location.pathname.replace(/\/$/, '') || '/';
+  if (pathname === '/' || pathname === home.path) return [];
+  if (pathname === '/profile') return [profileOrigin, { title: 'Профиль' }];
+
+  const accountSection = ACCOUNT_SECTIONS[pathname];
+  if (accountSection) {
+    const tab = new URLSearchParams(location.search).get('tab');
+    const label = tab && accountSection.tabs && Object.hasOwn(accountSection.tabs, tab) ? accountSection.tabs[tab] : undefined;
+    return label
+      ? [home, { title: accountSection.title, path: pathname }, { title: label }]
+      : [home, { title: accountSection.title }];
   }
 
-  if (pathname === '/plans') {
-    return [{ title: 'Тарифы' }];
+  if (pathname === studies.path) return [home, { title: studies.title }];
+  if (pathname === projects.path) return [home, { title: projects.title }];
+  if (pathname === examples.path) return [home, { title: examples.title }];
+  if (pathname === '/surveys/templates') return [home, { title: 'Шаблоны опросов' }];
+  if (pathname === '/surveys/new' || pathname === '/surveys/new/survey') {
+    const project = new URLSearchParams(location.search).get('project');
+    const parents = project
+      ? [home, ...(classic ? [] : [projects]), { title: 'Проект', path: `/surveys/projects/${encodeURIComponent(project)}` }]
+      : [home];
+    if (pathname === '/surveys/new') return [...parents, { title: 'Новый тест' }];
+    return [...parents, { title: 'Новый тест', path: '/surveys/new' + location.search }, { title: 'Опрос' }];
   }
 
-  if (pathname === '/admin') {
-    return [{ title: 'Администрирование' }];
-  }
-
-  const surveysRoot: AppBreadcrumbItem = { title: 'Опросы', path: '/surveys' };
-  const sectionTitles: Record<string, string> = {
-    '/surveys/studies': 'Исследования',
-    '/surveys/projects': 'Проекты',
-    '/surveys/templates': 'Готовые анкеты',
-  };
-  if (sectionTitles[pathname]) return [surveysRoot, { title: sectionTitles[pathname] }];
-  if (pathname === '/surveys/examples') return [surveysRoot, { title: 'Примеры отчётов' }];
   const exampleMatch = pathname.match(/^\/surveys\/examples\/([^/]+)$/);
-  if (exampleMatch) {
-    return [surveysRoot, { title: 'Примеры отчётов', path: '/surveys/examples' }, { title: getSurveyExample(exampleMatch[1])?.title ?? 'Пример не найден' }];
-  }
+  if (exampleMatch) return [home, examples, { title: getSurveyExample(exampleMatch[1])?.title ?? 'Пример отчёта' }];
   if (pathname.startsWith('/surveys/resources/')) {
-    return [surveysRoot, { title: SURVEY_RESOURCES.find((item) => pathname === `/surveys/resources/${item.slug}`)?.title ?? 'Материал не найден' }];
-  }
-  // Survey pages know their project; without it the crumb is simply left out
-  const projectCrumb: AppBreadcrumbItem[] = entityParent ? [entityParent] : [];
-
-  if (/^\/surveys\/projects\/[^/]+$/.test(pathname)) {
-    return [surveysRoot, { title: 'Проекты', path: '/surveys/projects' }, { title: entityTitle?.trim() || LOADING_TITLE }];
+    return [home, { title: SURVEY_RESOURCES.find((item) => pathname === `/surveys/resources/${item.slug}`)?.title ?? 'Материал' }];
   }
 
-  if (pathname === '/surveys/create') {
-    return [surveysRoot, ...projectCrumb, { title: 'Создание опроса' }];
+  const projectSection = classic ? [] : [projects];
+  if (projectPath.test(pathname)) {
+    return [home, ...projectSection, { title: entityTitle?.trim() || 'Проект' }];
   }
 
-  const surveyEditMatch = pathname.match(/^\/surveys\/([^/]+)\/edit$/);
-  if (surveyEditMatch) {
-    return [
-      surveysRoot,
-      ...projectCrumb,
-      { title: entityTitle?.trim() || LOADING_TITLE, path: `/surveys/${surveyEditMatch[1]}` },
-      { title: 'Редактирование' },
+  const projectTrail = entityParent ? [...projectSection, entityParent] : [];
+  if (pathname === '/surveys/create' || pathname.startsWith('/surveys/from-demo/')) {
+    return [home, ...projectTrail, { title: 'Создание опроса' }];
+  }
+
+  const [, , id, segment] = pathname.split('/');
+  if (!pathname.startsWith('/surveys/') || !id) return [home];
+
+  const state = location.state as ResearchLocationState | null;
+  const source = state?.researchList;
+  const sourcePath = source?.pathname.replace(/\/$/, '');
+  let parents = projectTrail;
+  if (source && sourcePath === studies.path && !classic) {
+    parents = [{ ...studies, path: studies.path + source.search }];
+  } else if (source && sourcePath && projectPath.test(sourcePath)) {
+    parents = [
+      ...projectSection,
+      {
+        title: source.title || (entityParent?.path === sourcePath ? entityParent.title : 'Проект'),
+        path: sourcePath + source.search,
+      },
     ];
+  } else if (sourcePath === home.path) {
+    parents = [];
   }
 
-  const surveyDetailMatch = pathname.match(
-    /^\/surveys\/([^/]+)(?:\/(?:form|publication|analytics|responses(?:\/[^/]+)?|results(?:\/(?:overview|questions|insights|responses(?:\/[^/]+)?))?))?$/,
-  );
-  if (surveyDetailMatch && surveyDetailMatch[1] !== 'create') {
-    return [surveysRoot, ...projectCrumb, { title: entityTitle?.trim() || LOADING_TITLE }];
-  }
+  const title = entityTitle?.trim() || (state?.surveyPreview?.id === id ? state.surveyPreview.name : 'Тест');
+  const survey = { title, path: researchViewPath(id, 'form'), state: state ?? undefined };
+  const trail = [home, ...parents];
+  if (segment === 'edit') return [...trail, survey, { title: 'Редактирование' }];
 
-  return null;
+  const route = researchRoute(pathname);
+  if (route.known && route.responseId) return [...trail, survey, { title: 'Ответ' }];
+  return [...trail, { title }];
 };
+
+/** Remember the last page outside the profile, including its filters and survey navigation state. */
+export function useAppBreadcrumbs(
+  location: Location,
+  entityTitle: string | null,
+  entityParent: AppBreadcrumbItem | null,
+  classic: boolean,
+) {
+  const [origin, setOrigin] = useState<AppBreadcrumbItem>(home);
+  const items = getBreadcrumbsForPath(location, entityTitle, entityParent, classic, origin);
+  if (!/^\/profile\/?$/.test(location.pathname)) {
+    const title = items.at(-1)?.title ?? home.title;
+    const path = location.pathname + location.search + location.hash;
+    if (origin.path !== path || origin.title !== title || origin.state !== location.state) {
+      setOrigin({ title, path, state: location.state });
+    }
+  }
+  return items;
+}

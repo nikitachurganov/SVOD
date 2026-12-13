@@ -1,5 +1,7 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Card, Segmented, Select, Spin, Table } from 'antd';
+import { Card, Select, Spin, Table } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import type { ColumnsType } from 'antd/es/table';
 import axios from 'axios';
 
@@ -42,10 +44,10 @@ const KIND_LABEL: Record<QuestionStat['kind'], string> = {
 type View = 'chart' | 'table';
 
 const ViewSwitch = ({ value, onChange }: { value: View; onChange: (v: View) => void }) => (
-  <Segmented<View>
-    size="small"
+  <Tabs<View>
+    variant="compact"
     value={value}
-    onChange={onChange}
+    onValueChange={onChange}
     options={[
       { label: 'График', value: 'chart' },
       { label: 'Таблица', value: 'table' },

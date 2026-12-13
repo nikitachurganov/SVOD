@@ -17,13 +17,13 @@ interface AppTabsProps {
   defaultActiveKey?: string;
   onChange?: (key: string) => void;
   className?: string;
+  variant?: 'plate' | 'line';
 }
 
 /**
- * Tabs of the service with the antd call shape. The new design draws them with shadcn tabs
- * (a pill of buttons); the production design keeps the underlined antd tabs.
+ * The new design uses shadcn tabs. The classic design uses underlined antd tabs.
  */
-export const AppTabs = ({ items, activeKey, defaultActiveKey, onChange, className }: AppTabsProps) => {
+export const AppTabs = ({ items, activeKey, defaultActiveKey, onChange, className, variant }: AppTabsProps) => {
   const [inner, setInner] = useState(defaultActiveKey ?? items[0]?.key ?? '');
 
   if (IS_CLASSIC) {
@@ -49,7 +49,7 @@ export const AppTabs = ({ items, activeKey, defaultActiveKey, onChange, classNam
       }}
       className={['sv-ui', className].filter(Boolean).join(' ')}
     >
-      <TabsList>
+      <TabsList variant={variant}>
         {items.map((item) => (
           <TabsTrigger key={item.key} value={item.key} disabled={item.disabled}>
             {item.label}

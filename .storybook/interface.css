@@ -1,0 +1,72 @@
+/* Docs use document scrolling, even though the app shell locks html and body. */
+html[data-design]:has(> body > #storybook-docs:not([hidden])) {
+  height: auto;
+  overflow-y: auto;
+}
+
+html[data-design] > body:has(> #storybook-docs:not([hidden])) {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+#storybook-sidebar-region {
+  font-family: var(--app-font-display);
+}
+
+#storybook-sidebar-region a[href*='svod-catalog--components'] img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 24px;
+}
+
+#storybook-sidebar-region :has(> #storybook-explorer-searchfield) {
+  border-radius: var(--app-radius-xs);
+  background-color: var(--app-pill-bg);
+}
+
+#storybook-sidebar-region :has(> #storybook-explorer-searchfield):focus-within {
+  background-color: var(--app-pill-bg-focus);
+}
+
+#storybook-explorer-tree [data-nodetype] {
+  border-radius: var(--app-radius-xs);
+  min-height: 32px;
+}
+
+#storybook-explorer-tree [data-selected='true'] {
+  background-color: var(--app-menu-active-bg);
+  color: var(--app-menu-active-text);
+  font-weight: 500;
+}
+
+#storybook-explorer-tree [data-selected='true'] svg {
+  color: inherit;
+}
+
+#storybook-explorer-tree :is([data-testid='context-menu'], [data-testid='tree-change-status-button'], [data-testid='tree-status-button']) {
+  background: transparent;
+  box-shadow: none;
+}
+
+#storybook-explorer-tree [data-testid='context-menu'] {
+  color: inherit;
+}
+
+#storybook-explorer-tree :is([data-testid='tree-change-status-button'], [data-testid='tree-status-button']):hover,
+#storybook-explorer-tree [data-testid='context-menu']:is(:hover, [aria-expanded='true']) {
+  background: var(--primitive-background-hover);
+}
+
+#storybook-explorer-tree :is([data-testid='context-menu'], [data-testid='tree-change-status-button'], [data-testid='tree-status-button']):active {
+  background: var(--primitive-background-pressed);
+}
+
+#root [role='toolbar'] :is(button, [role='button']) {
+  border-radius: var(--app-radius-xs);
+}
+
+:is(#storybook-docs, #storybook-panel-root) .docblock-argstable input:is([type='radio'], [type='checkbox']) {
+  accent-color: var(--brand-500);
+}

@@ -4,9 +4,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import faviconUrl from './assets/FAV icon.svg';
 import 'antd/dist/reset.css';
+import './figma-color-tokens.css';
 import './brand-tokens.css';
 import './index.css';
 import './shadcn.css';
+import './scrollbars.css';
 // The production design: the same sheets as before the redesign, active only under data-design="classic"
 import './brand-tokens.classic.css';
 import './index.classic.css';
@@ -18,6 +20,7 @@ import './components/billing/upgrade-modal.classic.css';
 import './components/organization/team-quota.classic.css';
 import App from './App.tsx';
 import { ThemeProvider } from './shared/context/theme.context.tsx';
+import { Toaster } from './components/ui/sonner';
 import { AuthProvider } from './shared/context/auth.provider.tsx';
 import { OrganizationProvider } from './shared/context/organization.provider.tsx';
 import { captureAttribution } from './shared/analytics/attribution';
@@ -45,6 +48,7 @@ createRoot(document.getElementById('root')!).render(
           <App />
         </OrganizationProvider>
       </AuthProvider>
+      <Toaster />
     </ThemeProvider>
   </StrictMode>,
 );

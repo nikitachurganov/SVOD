@@ -31,6 +31,23 @@ export function researchViewPath(id: string, view: ResearchView): string {
  *  (survey page → editor, editor → survey page after saving or going back) */
 export type SurveyHeaderPreview = Pick<SurveyDetail, 'id' | 'name' | 'status' | 'responses_count' | 'project_id' | 'project_name'>;
 
+export type ResearchLocationState = {
+  researchList?: { pathname: string; search: string; title?: string };
+  surveyPreview?: SurveyHeaderPreview;
+};
+
+export function researchReturnDestination(list: ResearchLocationState['researchList'], projectId?: string) {
+  if (list && /^\/surveys\/studies\/?$/.test(list.pathname)) {
+    return { to: list, label: 'Вернуться к тестам' };
+  }
+  if (list && /^\/surveys\/projects\/[^/]+\/?$/.test(list.pathname)) {
+    return { to: list, label: 'Вернуться к проекту' };
+  }
+  return projectId
+    ? { to: `/surveys/projects/${projectId}`, label: 'Вернуться к проекту' }
+    : { to: '/surveys/studies', label: 'Вернуться к тестам' };
+}
+
 export const surveyHeaderPreview = (survey: SurveyHeaderPreview, name = survey.name): SurveyHeaderPreview => ({
   id: survey.id,
   name,

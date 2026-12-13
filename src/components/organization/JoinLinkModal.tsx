@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Input, Spin, Switch, Typography, message } from 'antd';
+import { Input, Spin, Switch, Typography } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -46,7 +48,7 @@ export const JoinLinkModal = ({ open, organizationId, onClose }: Props) => {
     setError(null);
     try {
       setLink(await action());
-      if (success) message.success(success);
+      if (success) toast.success(success);
     } catch {
       setError('Не удалось изменить ссылку');
     } finally {
@@ -93,8 +95,8 @@ export const JoinLinkModal = ({ open, organizationId, onClose }: Props) => {
                   icon={<CopyOutlined />}
                   onClick={async () => {
                     const ok = await copyToClipboard(link.url ?? '');
-                    if (ok) message.success('Ссылка скопирована');
-                    else message.error('Не удалось скопировать ссылку');
+                    if (ok) toast.success('Ссылка скопирована');
+                    else toast.error('Не удалось скопировать ссылку');
                   }}
                 >
                   Копировать

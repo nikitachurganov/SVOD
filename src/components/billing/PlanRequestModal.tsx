@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Radio } from 'antd';
+import { Form, Input, Radio } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { billingActionError, createPlanRequest, getPlans } from '../../shared/api/billing.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';
@@ -95,7 +96,7 @@ export const PlanRequestModal = ({ open, onClose, onSent, initialTerm = 'month' 
               «Исследователь» на год{researcher ? ` — ${formatPrice(researcher.price_year_kopecks)}` : ''}
             </Radio>
             <Radio value="one_off">
-              Разовый доступ «Исследование»
+              Разовый доступ «Тест»
               {plans
                 ? ` — ${formatPrice(plans.pack_price_kopecks)} на ${plans.pack_days} дней, ${formatCreditsWithWord(plans.pack.limits.ai_tokens_per_period)} ИИ, без продления`
                 : ''}

@@ -5,12 +5,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import team_roles
 from app.constants.billing_plans import FEATURE_CROSSTABS, FEATURE_CSV_EXPORT
 from app.knowledge.methodologies import CATEGORIES, METHODOLOGIES
 from app.models.survey import Survey, SurveyProject, SurveyResponse
+from app.models.mcp import SurveyExternalAnalysis
 from app.models.user import User
 from app.repositories import organization_repository, survey_repository
 from app.schemas.survey import (
@@ -28,6 +30,9 @@ from app.schemas.survey import (
     SurveyAiSummary,
     SurveyAiSummaryRequest,
     SurveyDetail,
+    ExternalAnalysisInput,
+    ExternalAnalysisItem,
+    ExternalAnalysisPage,
     SurveyListItem,
     SurveyProjectItem,
     SurveyQuestion,
@@ -166,10 +171,11 @@ async def _ensure_member(
 
 
 async def _get_for_member(
-    session: AsyncSession, survey_id: str, user: User, *, edit: bool = False
+    session: AsyncSession, survey_id: str, user: User, *, edit: bool = False,
+    organization_id: uuid.UUID | None = None,
 ) -> Survey:
     survey = await survey_repository.get_by_id(session, _parse_uuid(survey_id))
-    if survey is None:
+    if survey is None or (organization_id is not None and survey.organization_id != organization_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Survey not found")
     await _ensure_member(session, survey.organization_id, user, edit=edit)
     return survey
@@ -305,6 +311,8 @@ async def list_surveys(
     mine: bool = False,
     include_archived: bool = False,
     project_id: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> list[SurveyListItem]:
     await _ensure_member(session, organization_id, user)
     project = (
@@ -319,6 +327,8 @@ async def list_surveys(
         created_by_user_id=user.id if mine else None,
         include_archived=include_archived,
         project_id=project.id if project else None,
+        limit=limit,
+        offset=offset,
     )
     ids = [s.id for s in surveys]
     counts = await survey_repository.response_counts(session, ids)
@@ -361,8 +371,10 @@ async def get_counts(
     )
 
 
-async def get_survey(session: AsyncSession, user: User, survey_id: str) -> SurveyDetail:
-    survey = await _get_for_member(session, survey_id, user)
+async def get_survey(
+    session: AsyncSession, user: User, survey_id: str, *, organization_id: uuid.UUID | None = None
+) -> SurveyDetail:
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     counts = await survey_repository.response_counts(session, [survey.id])
     last_dates = await survey_repository.last_response_dates(session, [survey.id])
     real_counts = await survey_repository.real_response_counts(session, [survey.id])
@@ -513,9 +525,10 @@ async def list_responses(
     offset: int,
     flagged: bool | None = None,
     newest_first: bool = True,
+    organization_id: uuid.UUID | None = None,
 ) -> SurveyResponsesPage:
     """``total`` counts the responses under the filter; ``flagged`` is always the overall count."""
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     rows, total = await survey_repository.list_numbered_responses(
         session,
         survey.id,
@@ -532,9 +545,10 @@ async def list_responses(
 
 
 async def get_response_detail(
-    session: AsyncSession, user: User, survey_id: str, response_id: str
+    session: AsyncSession, user: User, survey_id: str, response_id: str,
+    *, organization_id: uuid.UUID | None = None,
 ) -> SurveyResponseDetail:
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     return await response_detail(session, survey, response_id)
 
 
@@ -631,9 +645,10 @@ async def get_question_answers(
 
 
 async def get_results(
-    session: AsyncSession, user: User, survey_id: str, *, exclude_flagged: bool = True
+    session: AsyncSession, user: User, survey_id: str, *, exclude_flagged: bool = True,
+    organization_id: uuid.UUID | None = None,
 ) -> SurveyResults:
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     analysis = await billing_guard.load_analysis(
         session,
         user,
@@ -645,6 +660,39 @@ async def get_results(
     return survey_results.build_results(
         survey.pages, analysis.rows, exclude_flagged=analysis.exclude_flagged
     )
+
+
+async def list_external_analyses(
+    session: AsyncSession, user: User, survey_id: str, *, limit: int, offset: int,
+    organization_id: uuid.UUID | None = None,
+) -> ExternalAnalysisPage:
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
+    rows = (await session.scalars(
+        select(SurveyExternalAnalysis)
+        .where(SurveyExternalAnalysis.survey_id == survey.id)
+        .order_by(SurveyExternalAnalysis.created_at.desc(), SurveyExternalAnalysis.id.desc())
+        .offset(offset).limit(limit + 1)
+    )).all()
+    return ExternalAnalysisPage(
+        items=[ExternalAnalysisItem.model_validate(row) for row in rows[:limit]],
+        next_offset=offset + limit if len(rows) > limit else None,
+    )
+
+
+async def save_external_analysis(
+    session: AsyncSession, user: User, survey_id: str, payload: ExternalAnalysisInput,
+    *, organization_id: uuid.UUID, client_name: str,
+) -> ExternalAnalysisItem:
+    survey = await _get_for_member(
+        session, survey_id, user, edit=True, organization_id=organization_id
+    )
+    report = SurveyExternalAnalysis(
+        survey_id=survey.id, author_id=user.id, title=payload.title, body=payload.body,
+        client_name=client_name, created_at=datetime.now(timezone.utc),
+    )
+    session.add(report)
+    await session.commit()
+    return ExternalAnalysisItem.model_validate(report)
 
 
 async def get_crosstab(

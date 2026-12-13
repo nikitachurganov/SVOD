@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Drawer, Skeleton, Switch, Table, Tag } from 'antd';
+import { Drawer, Skeleton, Switch, Table, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   adminErrorText,

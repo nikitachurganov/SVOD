@@ -10,6 +10,7 @@ import { SeeAllButton } from './SeeAllButton';
 import { resolveFolderColor } from '../../lib/folderColors';
 import { pluralizeSurveys } from '../../../pages/surveyStatus';
 import { Button, HOME_BUTTON_CLASS, HOME_ICON_BUTTON_CLASS } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Props {
@@ -19,8 +20,7 @@ interface Props {
   onRetry: () => void;
 }
 
-/** Round buttons over the row's sides. Positioned without a transform: the button's press effect uses it. */
-const arrowClass = 'absolute top-[calc(50%-18px)] z-20 size-9 rounded-full border-0 bg-white text-foreground shadow-lg hover:bg-[#f0f2f4] dark:bg-[#2f3133] dark:text-white dark:hover:bg-[#3c3f42]';
+const arrowClass = 'absolute inset-y-0 z-10 my-auto';
 
 /** Project folders in one horizontal row: scrolled by the arrows, a swipe or the trackpad */
 export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Props) => {
@@ -43,7 +43,14 @@ export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Prop
   const measure = useCallback(() => {
     const el = track.current;
     if (!el) return;
-    setEdges({ start: el.scrollLeft <= 1, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 });
+    const left = el.scrollLeft;
+    const right = el.scrollWidth - el.clientWidth - left;
+    const start = left <= 1;
+    const end = right <= 1;
+    // Let the fade recede with the last few pixels of a swipe.
+    el.style.setProperty('--fade-left', start ? '0px' : Math.min(left, 56) + 'px');
+    el.style.setProperty('--fade-right', end ? '0px' : Math.min(right, 56) + 'px');
+    setEdges(prev => prev.start === start && prev.end === end ? prev : { start, end });
   }, []);
 
   useEffect(() => {
@@ -53,19 +60,29 @@ export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Prop
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [measure, projects.length, loading]);
+  }, [measure, projects.length, loading, failed]);
 
   const scrollBy = (direction: 1 | -1) => {
     const el = track.current;
     if (!el) return;
-    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: 'smooth' });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: reducedMotion ? 'instant' : 'smooth' });
   };
 
   return <>
     <header className="app-dashboard-section-header">
       <div className="app-home-title"><h2 id="app-projects-title">Проекты</h2></div>
       {canCreate && <div className="app-dashboard-actions">
-        <Button variant="secondary" size={isPhone ? 'icon' : 'default'} className={isPhone ? HOME_ICON_BUTTON_CLASS : HOME_BUTTON_CLASS} aria-label={isPhone ? 'Новый проект' : undefined} aria-haspopup="dialog" onClick={() => setFormOpen(true)}>{isPhone ? <Plus aria-hidden="true" /> : 'Новый проект'}</Button>
+        <Button
+          variant="secondary"
+          size={isPhone ? 'icon-sm' : 'sm'}
+          className={isPhone ? HOME_ICON_BUTTON_CLASS : HOME_BUTTON_CLASS}
+          aria-label={isPhone ? 'Новый проект' : undefined}
+          aria-haspopup="dialog"
+          onClick={() => setFormOpen(true)}
+        >
+          {isPhone ? <Plus aria-hidden="true" /> : 'Новый проект'}
+        </Button>
       </div>}
     </header>
     <ProjectFormModal open={formOpen} project={null} onClose={() => setFormOpen(false)} onSubmit={create} />
@@ -73,7 +90,7 @@ export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Prop
       {[0, 1, 2].map((key) => <Skeleton key={key} className="app-project-slider__item h-[210px] rounded-2xl" />)}
     </div> : failed ? <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 p-4 text-sm text-destructive">
       <span>Не удалось загрузить проекты</span><Button variant="outline" size="sm" onClick={onRetry}>Повторить</Button>
-    </div> : !projects.length ? <p className="py-6 text-sm text-muted-foreground">Проектов пока нет. Проект — это папка для исследований одной темы.</p>
+    </div> : !projects.length ? <p className="py-6 text-sm text-muted-foreground">Проектов пока нет. Проект — это папка для тестов одной темы.</p>
       : <div className="relative">
       <ul ref={track} className="app-project-slider" aria-label="Проекты" onScroll={measure}>
         {projects.map((project) => <li key={project.id} className="project-env app-project-slider__item" data-folder-color={resolveFolderColor(project.color, project.id)}>
@@ -84,11 +101,16 @@ export const ProjectFolderSlider = ({ projects, loading, failed, onRetry }: Prop
           </div>
         </li>)}
       </ul>
-      {/* A blurred edge and an arrow stand only on a side there is something to scroll to */}
-      {!edges.start && <div className="app-project-edge app-project-edge--prev" aria-hidden />}
-      {!edges.end && <div className="app-project-edge app-project-edge--next" aria-hidden />}
-      {!edges.start && <Button variant="outline" size="icon" className={`${arrowClass} -left-3`} aria-label="Предыдущие проекты" onClick={() => scrollBy(-1)}><ChevronLeft className="size-4" /></Button>}
-      {!edges.end && <Button variant="outline" size="icon" className={`${arrowClass} -right-3`} aria-label="Следующие проекты" onClick={() => scrollBy(1)}><ChevronRight className="size-4" /></Button>}
+      {!edges.start && (
+        <IconButton variant="floating" size="sm" className={`${arrowClass} -left-1`} aria-label="Предыдущие проекты" onClick={() => scrollBy(-1)}>
+          <ChevronLeft aria-hidden="true" />
+        </IconButton>
+      )}
+      {!edges.end && (
+        <IconButton variant="floating" size="sm" className={`${arrowClass} -right-1`} aria-label="Следующие проекты" onClick={() => scrollBy(1)}>
+          <ChevronRight aria-hidden="true" />
+        </IconButton>
+      )}
       </div>}
     {!loading && !failed && projects.length > 0 && <SeeAllButton to="/surveys/projects" label="Посмотреть все проекты" />}
   </>;

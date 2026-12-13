@@ -7,8 +7,8 @@ import {
   Tag,
   TimePicker,
   Upload,
-  message,
 } from 'antd';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import dayjs from 'dayjs';
@@ -100,7 +100,7 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
         beforeUpload={(file) => {
           const fileError = validateFieldFile(file, field.type);
           if (fileError) {
-            message.error(fileError);
+            toast.error(fileError);
             return Upload.LIST_IGNORE;
           }
           setFieldValue(field.id, [...files, file]);

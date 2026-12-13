@@ -7,6 +7,8 @@ from app.api.routes.landing_demo import router as landing_demo_router
 from app.api.routes.organizations import router as organizations_router
 from app.api.routes.notifications import router as notifications_router
 from app.api.routes.join import router as join_router
+from app.api.routes.mcp import router as mcp_router
+from app.api.routes.mcp_oauth import router as mcp_oauth_router
 from app.api.routes.surveys import (
     methodologies_router,
     projects_router as survey_projects_router,
@@ -16,6 +18,8 @@ from app.api.routes.surveys import (
 )
 
 api_router = APIRouter()
+api_router.include_router(mcp_router, tags=["mcp"])
+api_router.include_router(mcp_oauth_router, tags=["mcp"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(billing_router, prefix="/billing", tags=["billing"])

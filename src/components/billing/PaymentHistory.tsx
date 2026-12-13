@@ -1,3 +1,4 @@
+import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useEffect, useState } from 'react';
 import { Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -62,7 +63,7 @@ const columns: ColumnsType<PaymentInfo> = [
 
 /** The person's payments; nothing is drawn while there are none */
 export const PaymentHistory = ({ reloadKey }: { reloadKey: number }) => {
-  const [payments, setPayments] = useState<PaymentInfo[]>([]);
+  const [payments, setPayments] = useState<PaymentInfo[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,12 +71,15 @@ export const PaymentHistory = ({ reloadKey }: { reloadKey: number }) => {
       .then((next) => {
         if (!cancelled) setPayments(next);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setPayments((current) => current ?? []);
+      });
     return () => {
       cancelled = true;
     };
   }, [reloadKey]);
 
+  if (!payments) return <AccountSkeleton section="purchases" />;
   if (payments.length === 0) return null;
 
   return (

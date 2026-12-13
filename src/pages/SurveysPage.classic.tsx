@@ -1,9 +1,11 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Dropdown, Empty, Grid, Input, Modal } from 'antd';
-import type { MenuProps } from 'antd';
-import { FileTextOutlined, FolderOutlined, MoreOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
+import { Empty, Grid, Input, Modal } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { FileTextOutlined, FolderOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -144,17 +146,6 @@ export const SurveysPageClassic = () => {
     }
   };
 
-  const menuFor = (project: SurveyProject): MenuProps => ({
-    items: [
-      { key: 'rename', label: 'Изменить' },
-      { key: 'delete', label: 'Удалить', danger: true },
-    ],
-    onClick: ({ key }) => {
-      if (key === 'rename') openForm(project);
-      if (key === 'delete') setDeleting(project);
-    },
-  });
-
   const deleteBlocked = !!deleting && deleting.surveys_count > 0;
 
   const renderBody = () => {
@@ -286,14 +277,7 @@ export const SurveysPageClassic = () => {
                       {project.name}
                     </Link>
                     {canEdit && (
-                      <Dropdown menu={menuFor(project)} trigger={['click']} placement="bottomRight">
-                        <Button
-                          type="text"
-                          className="project-env__menu"
-                          icon={<MoreOutlined />}
-                          aria-label={`Действия с проектом «${project.name}»`}
-                        />
-                      </Dropdown>
+                      <ProjectMenu name={project.name} onEdit={() => openForm(project)} onDelete={() => setDeleting(project)} />
                     )}
                   </div>
                   <div className="project-env__count">{pluralizeSurveys(project.surveys_count)}</div>

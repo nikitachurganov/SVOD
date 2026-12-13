@@ -57,6 +57,15 @@ class UpdateProfileTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.fullName, "Петрова Мария Олеговна")
         session.commit.assert_awaited_once()
 
+    async def test_omitted_middle_name_is_preserved_when_updating_names(self):
+        user = user_ns(middle_name="Олеговна")
+        payload = UpdateProfileRequest(first_name="Мария", last_name="Петрова")
+
+        result = await auth_service.update_profile(session_mock(), user, payload)
+
+        self.assertEqual(user.middle_name, "Олеговна")
+        self.assertEqual(result.fullName, "Петрова Мария Олеговна")
+
     async def test_middle_name_can_be_cleared_and_phone_is_kept(self):
         user = user_ns(middle_name="Олеговна")
         payload = UpdateProfileRequest(first_name="Анна", last_name="Иванова", middle_name="   ")

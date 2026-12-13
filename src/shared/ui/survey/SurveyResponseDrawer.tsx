@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Drawer, Grid, Spin, Tag } from 'antd';
+import { Drawer, Grid, Spin, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { LeftOutlined, RightOutlined } from '../materialIcons';
 import axios from 'axios';

@@ -7,7 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useMatch } from 'react-router-dom';
+import { researchRoute } from '../utils/researchNavigation';
 
 /** An intermediate crumb between the section and the entity, e.g. the project of a survey */
 export type BreadcrumbParent = { title: string; path: string };
@@ -28,7 +29,12 @@ type Override = {
 };
 
 export function BreadcrumbProvider({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const survey = useMatch('/surveys/:id/*');
+  // The title and parent belong to the survey, including when a tab was opened directly.
+  const pathname = survey && researchRoute(location.pathname).known
+    ? survey.pathnameBase
+    : location.pathname;
   const [override, setOverride] = useState<Override | null>(null);
 
   const current = override?.pathname === pathname ? override : null;

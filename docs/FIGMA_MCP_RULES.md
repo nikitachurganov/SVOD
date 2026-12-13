@@ -10,6 +10,8 @@
 
 ## Workflow
 
+Если работа относится к существующему компоненту, найдите его историю и исходник в [каталоге Storybook](STORYBOOK.md). Для сопоставления между Storybook и Figma используйте `storybook/figma.ts`.
+
 ### 1. Получить контекст
 
 ```
@@ -92,7 +94,8 @@ MCP возвращает Tailwind-референс. **Не добавлять Ta
 
 ## Design file
 
-СВОД Figma: `yVoUXpjNKwi4srpF3wqTHx`
+- [СВОД · актуальный UI-кит и макеты](https://www.figma.com/design/EeDUzRA8qA1djPws5HFr54/SVOD?node-id=161-2)
+- [СВОД · архивные макеты](https://www.figma.com/design/yVoUXpjNKwi4srpF3wqTHx/SVOD)
 
 ## Skills (Cursor)
 

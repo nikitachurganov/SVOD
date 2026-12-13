@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -169,12 +169,14 @@ async def add_ai_usage_log(
     status: str,
     organization_id: uuid.UUID | None = None,
     charged_tokens: int | None = None,
+    charge_unit: str | None = None,
 ) -> AIUsageLog:
     row = AIUsageLog(
         user_id=user_id,
         survey_id=survey_id,
         organization_id=organization_id,
         charged_tokens=charged_tokens,
+        charge_unit=charge_unit,
         action=action,
         calls=calls,
         model=model,
@@ -199,6 +201,50 @@ async def sum_ai_cost_usd(
         stmt = stmt.where(AIUsageLog.user_id == user_id)
     result = await session.execute(stmt)
     return Decimal(str(result.scalar_one()))
+
+
+def _ai_history_scope(user_id: uuid.UUID, organization_id: uuid.UUID | None):
+    conditions = [AIUsageLog.user_id == user_id]
+    if organization_id is not None:
+        conditions.append(AIUsageLog.organization_id == organization_id)
+    return conditions
+
+
+async def list_ai_history(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    organization_id: uuid.UUID | None,
+    *,
+    limit: int,
+    before: uuid.UUID | None,
+) -> list[AIUsageLog]:
+    scope = _ai_history_scope(user_id, organization_id)
+    stmt = select(AIUsageLog).where(*scope)
+    if before is not None:
+        anchor = select(AIUsageLog.created_at, AIUsageLog.id).where(*scope, AIUsageLog.id == before)
+        stmt = stmt.where(tuple_(AIUsageLog.created_at, AIUsageLog.id) < anchor.scalar_subquery())
+    return list(await session.scalars(stmt.order_by(AIUsageLog.created_at.desc(), AIUsageLog.id.desc()).limit(limit)))
+
+
+async def summarize_ai_history(
+    session: AsyncSession, user_id: uuid.UUID, organization_id: uuid.UUID | None, since: datetime
+) -> list[tuple[str | None, int, int, int]]:
+    stmt = (
+        select(
+            AIUsageLog.charge_unit,
+            func.sum(AIUsageLog.prompt_tokens),
+            func.sum(AIUsageLog.completion_tokens),
+            func.coalesce(func.sum(AIUsageLog.charged_tokens), 0),
+        )
+        .where(*_ai_history_scope(user_id, organization_id), AIUsageLog.created_at >= since)
+        .group_by(AIUsageLog.charge_unit)
+        .order_by(AIUsageLog.charge_unit)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        (unit, int(prompt), int(completion), int(charged))
+        for unit, prompt, completion, charged in rows
+    ]
 
 
 async def charged_tokens_by_user(

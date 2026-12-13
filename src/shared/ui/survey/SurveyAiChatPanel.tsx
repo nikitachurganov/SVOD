@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Drawer, Grid, Input, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -282,23 +283,14 @@ export const SurveyAiChatPanel = ({
             {unavailableNote && <p style={{ margin: 0, color: 'var(--app-text)' }}>{unavailableNote}</p>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
-                <button
+                <UiButton variant="outline" size="sm" className="h-auto min-h-9 justify-start whitespace-normal py-2 text-left"
                   key={prompt}
                   type="button"
                   onClick={() => void send(prompt)}
-                  style={{
-                    textAlign: 'left',
-                    padding: '8px 12px',
-                    border: '1px solid var(--app-border)',
-                    borderRadius: 8,
-                    background: bubbleBg,
-                    color: 'var(--app-text)',
-                    fontSize: 13,
-                    cursor: 'pointer',
-                  }}
+
                 >
                   {prompt}
-                </button>
+                </UiButton>
               ))}
             </div>
           </div>
@@ -460,9 +452,9 @@ export const SurveyAiChatPanel = ({
               </p>
               <div className="ag-chips">
                 {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
-                  <button key={prompt} type="button" className="ag-chip" onClick={() => void send(prompt)}>
+                  <UiButton variant="secondary" size="sm" key={prompt} type="button" className="h-auto min-h-9 justify-start whitespace-normal py-2 text-left" onClick={() => void send(prompt)}>
                     {prompt}
-                  </button>
+                  </UiButton>
                 ))}
               </div>
             </div>
@@ -531,15 +523,15 @@ export const SurveyAiChatPanel = ({
               disabled={isLoading || quotaExhausted}
               maxLength={2000}
             />
-            <button
+            <UiButton variant="default" size="icon-sm"
               type="button"
-              className="ag-send"
+
               aria-label="Отправить"
               disabled={!canSend}
               onClick={() => void send(draft)}
             >
               <SendOutlined />
-            </button>
+            </UiButton>
           </div>
           <div className="ag-hint">Агент опирается на ответы опроса и может ошибаться</div>
         </div>}

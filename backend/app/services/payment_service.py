@@ -244,9 +244,10 @@ async def create_team_checkout(
     kind: str,
     now: datetime | None = None,
     *,
+    term: str = INTERVAL_MONTH,
     return_to: str | None = None,
 ) -> Payment:
-    """Pay for a team: a pack of 99 ₽, or a month of one of the two plans.
+    """Pay for a team: a pack or a monthly or annual plan.
 
     The buyer is the owner of the team (who else may buy is still to be decided: spec, section 6, item
     5). What is paid is added to that team only, however many teams the person has. The plan is
@@ -262,6 +263,8 @@ async def create_team_checkout(
     if not team_roles.can_manage_billing(member.role_tag):
         raise _error(status.HTTP_403_FORBIDDEN, "billing_forbidden", "Оплачивает владелец команды")
 
+    if term not in (INTERVAL_MONTH, INTERVAL_YEAR) or (kind == team_billing_service.KIND_PACK and term == INTERVAL_YEAR):
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "invalid_term", "Недоступный срок оплаты")
     if kind == team_billing_service.KIND_PACK:
         return await _open_payment(
             session,
@@ -287,15 +290,18 @@ async def create_team_checkout(
             "plan_change_unavailable",
             f"У команды действует «{state.plan.title}». Смена тарифа пока недоступна.",
         )
+    annual = term == INTERVAL_YEAR
+    start = state.period_end or now
+    days = (team_billing_service.add_months(start, 12) - start).days if annual else TEAM_PERIOD_DAYS
     return await _open_payment(
         session,
         user,
         plan.code,
-        INTERVAL_MONTH,
-        TEAM_PERIOD_DAYS,
+        term,
+        days,
         plan.seats,
-        plan.price_kopecks,
-        f"Тариф «{plan.title}»: 1 месяц, команда «{org.name}»",
+        plan.price_year_kopecks if annual else plan.price_kopecks,
+        f"Тариф «{plan.title}»: {'1 год' if annual else '1 месяц'}, команда «{org.name}»",
         now,
         return_to=return_to,
         organization_id=organization_id,
@@ -437,7 +443,7 @@ async def create_addon(session: AsyncSession, user: User, now: datetime | None =
         raise _error(
             status.HTTP_409_CONFLICT,
             "no_active_subscription",
-            "Пакет докупается к действующему тарифу или пакету «Исследование»",
+            "Пакет докупается к действующему тарифу или пакету «Тест»",
         )
     return await _open_payment(
         session,

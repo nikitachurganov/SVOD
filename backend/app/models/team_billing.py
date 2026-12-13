@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.constants.billing_plans import TEAM_FREE_TOKENS
@@ -32,6 +32,8 @@ class TeamBilling(Base):
     plan_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Current and upcoming prepaid quota months, ordered by start time. Null for ordinary monthly plans.
+    quota_schedule: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     # Токены+ left of the quota of the paid month; burns when the month ends
     plan_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
     # Токены+ of the packs of 99 ₽: no expiry, kept when a subscription ends or renews

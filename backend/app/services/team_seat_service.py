@@ -126,11 +126,11 @@ async def ai_quota_for_org(
         state = await team_billing_service.get_state(session, org.id)
         if state.plan is None:
             return TeamAiQuota()
-        spent = await billing_repository.charged_tokens_by_user(session, org.id, state.period_start)
+        spent = await billing_repository.charged_tokens_by_user(session, org.id, state.quota_start)
         return TeamAiQuota(
             pool_used=state.plan.quota_tokens - state.plan_tokens,
             pool_max=state.plan.quota_tokens,
-            resets_at=state.period_end,
+            resets_at=state.quota_end,
             spent_by_user={str(user_id): tokens for user_id, tokens in spent.items()},
         )
     window_left = seat_window.days_left(ent, datetime.now(timezone.utc))

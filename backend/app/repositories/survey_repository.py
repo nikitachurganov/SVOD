@@ -51,6 +51,8 @@ async def list_filtered(
     created_by_user_id: uuid.UUID | None = None,
     include_archived: bool = False,
     project_id: uuid.UUID | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> list[Survey]:
     stmt = _apply_filters(
         select(Survey),
@@ -59,7 +61,7 @@ async def list_filtered(
         created_by_user_id=created_by_user_id,
         include_archived=include_archived,
         project_id=project_id,
-    ).order_by(Survey.created_at.desc())
+    ).order_by(Survey.created_at.desc(), Survey.id).limit(limit).offset(offset)
     result = await session.execute(stmt)
     return list(result.scalars().all())
 

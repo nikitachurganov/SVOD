@@ -94,6 +94,37 @@ class SubscriptionUsage(BaseModel):
     ai_extra_tokens: int = 0
 
 
+AiChargeUnit = Literal["tokens", "tokens_plus", "credit_tokens"]
+
+
+class AiUsageItem(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    action: str
+    model: str | None
+    prompt_tokens: int
+    completion_tokens: int
+    charged_tokens: int | None
+    charge_unit: AiChargeUnit | None
+    status: str
+    created_at: datetime
+
+
+class AiUsageChargeTotal(BaseModel):
+    unit: AiChargeUnit | None
+    amount: int
+
+
+class AiUsagePage(BaseModel):
+    items: list[AiUsageItem]
+    next_cursor: uuid.UUID | None
+    team_billing_enabled: bool
+    prompt_tokens_30d: int
+    completion_tokens_30d: int
+    charges_30d: list[AiUsageChargeTotal]
+
+
 class PlanRequestCreate(BaseModel):
     """A request for a paid plan that an administrator activates after the payment."""
 
@@ -213,6 +244,8 @@ class TeamOfferInfo(BaseModel):
     kind: str
     title: str
     price_kopecks: int
+    price_year_kopecks: int | None = None
+    year_discount_percent: int | None = None
     tokens: int
     # Seats with the owner; 0 for the pack, which adds none
     seats: int
@@ -252,12 +285,14 @@ class TeamBillingSummary(BaseModel):
 class TeamCheckoutRequest(BaseModel):
     # "pack", or the code of a team plan
     kind: str
+    term: Literal["month", "year"] = "month"
     return_to: str | None = None
 
 
 class TeamPaymentInfo(BaseModel):
     id: uuid.UUID
     plan_code: str
+    term: str
     amount_kopecks: int
     status: str
     created_at: datetime

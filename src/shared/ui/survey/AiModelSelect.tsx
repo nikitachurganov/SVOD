@@ -1,6 +1,8 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import { Dropdown, Select } from 'antd';
-import { CheckOutlined, DownOutlined } from '@ant-design/icons';
+import { Menu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
+import { Select } from 'antd';
+import { DownOutlined } from '@ant-design/icons';
 import { useTeamBilling } from '../../hooks/teamBilling.hooks';
 import { getAiModel, setAiModel } from '../../lib/aiModel';
 
@@ -48,24 +50,18 @@ export const AiModelSelect = ({
 
   if (variant === 'menu') {
     return (
-      <Dropdown
-        trigger={['click']}
-        placement="topLeft"
-        menu={{
-          selectedKeys: [selected],
-          onClick: ({ key }) => choose(key),
-          items: models.map((model, index) => ({
-            key: model,
-            label: label(model, index),
-            icon: model === selected ? <CheckOutlined /> : <span style={{ width: 14, display: 'inline-block' }} />,
-          })),
-        }}
-      >
-        <button type="button" className={`ai-model-menu${className ? ` ${className}` : ''}`} aria-label="Модель ИИ">
+      <Menu side="top" align="start" className="w-80" trigger={
+        <UiButton variant="ghost" size="sm" type="button" className={className} aria-label="Модель ИИ">
           {shortLabel(selected, models.indexOf(selected))}
           <DownOutlined aria-hidden />
-        </button>
-      </Dropdown>
+        </UiButton>
+      }>
+        <DropdownMenuRadioGroup value={selected} onValueChange={choose}>
+          {models.map((model, index) => (
+            <DropdownMenuRadioItem key={model} value={model}>{label(model, index)}</DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </Menu>
     );
   }
 

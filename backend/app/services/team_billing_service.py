@@ -41,6 +41,7 @@ from app.constants.billing_plans import (
     FEATURE_CSV_EXPORT,
     INTERVAL_MONTH,
     INTERVAL_NONE,
+    INTERVAL_YEAR,
     PLAN_PACK,
     PLAN_START,
     PLAN_TEAM_PACK,
@@ -54,6 +55,7 @@ from app.constants.billing_plans import (
     TEAM_PLANS,
     TEAM_STRONG_MODEL_WEIGHT,
     TEAM_UNSUBSCRIBED_SEATS,
+    TEAM_YEAR_DISCOUNT_PERCENT,
     TeamPlan,
 )
 from app.core.config import settings
@@ -152,6 +154,9 @@ class TeamState:
     free_cycle_start: datetime
     free_cycle_end: datetime
     permanent_tools: bool
+    quota_start: datetime | None = None
+    quota_end: datetime | None = None
+    term: str = INTERVAL_NONE
 
     @property
     def paid_tokens(self) -> int:
@@ -185,16 +190,32 @@ def subscription_active(row: TeamBilling, now: datetime) -> bool:
     return row.plan_code in TEAM_PLANS and row.period_end is not None and now < row.period_end
 
 
+def _quota_index(schedule: list[dict[str, str]], now: datetime) -> int:
+    # Index zero is the period already reflected in plan_tokens. Missed months never accumulate.
+    index = 0
+    while index + 1 < len(schedule) and datetime.fromisoformat(schedule[index + 1]["start"]) <= now:
+        index += 1
+    return index
+
+
 def view(row: TeamBilling, created_at: datetime, now: datetime) -> TeamState:
     """The state of the team's row at ``now``. Pure: nothing is written."""
     active = subscription_active(row, now)
+    schedule = (row.quota_schedule or []) if active else []
+    index = _quota_index(schedule, now)
+    tokens = TEAM_PLANS[row.plan_code].quota_tokens if index else row.plan_tokens
+    start = datetime.fromisoformat(schedule[index]["start"]) if schedule else row.period_start
+    end = datetime.fromisoformat(schedule[index + 1]["start"]) if index + 1 < len(schedule) else row.period_end
     cycle_start, cycle_end = free_cycle(created_at, now)
     renewed = row.free_cycle_start is None or row.free_cycle_start < cycle_start
     return TeamState(
         plan=TEAM_PLANS[row.plan_code] if active else None,
         period_start=row.period_start if active else None,
         period_end=row.period_end if active else None,
-        plan_tokens=max(row.plan_tokens, 0) if active else 0,
+        plan_tokens=max(tokens, 0) if active else 0,
+        quota_start=start if active else None,
+        quota_end=end if active else None,
+        term=schedule[index]["term"] if schedule else (INTERVAL_MONTH if active else INTERVAL_NONE),
         purchased_tokens=max(row.purchased_tokens, 0),
         free_tokens=TEAM_FREE_TOKENS if renewed else max(row.free_tokens, 0),
         free_cycle_start=cycle_start,
@@ -213,6 +234,12 @@ def refresh(row: TeamBilling, created_at: datetime, now: datetime) -> None:
         # The month is over: what is left of its quota burns, the packs stay
         row.plan_code = None
         row.plan_tokens = 0
+        row.quota_schedule = None
+    elif row.quota_schedule:
+        index = _quota_index(row.quota_schedule, now)
+        if index:
+            row.quota_schedule = row.quota_schedule[index:]
+            row.plan_tokens = TEAM_PLANS[row.plan_code].quota_tokens
 
 
 def resolve_model(requested: str | None, state: TeamState) -> str:
@@ -311,7 +338,7 @@ def spent_of(state: TeamState) -> tuple[int, int, datetime | None]:
     """
     if state.plan is not None:
         quota = state.plan.quota_tokens
-        return max(quota - state.plan_tokens, 0), quota, state.period_end
+        return max(quota - state.plan_tokens, 0), quota, state.quota_end
     return max(TEAM_FREE_TOKENS - state.free_tokens, 0), TEAM_FREE_TOKENS, state.free_cycle_end
 
 
@@ -328,6 +355,7 @@ def entitlements_of(state: TeamState) -> billing_service.Entitlements:
             features=state.features,
             ai_tokens_per_period=state.plan.quota_tokens,
             price_month_kopecks=state.plan.price_kopecks,
+            price_year_kopecks=state.plan.price_year_kopecks,
         )
         start, end = state.period_start or state.free_cycle_start, state.period_end
     else:
@@ -337,15 +365,15 @@ def entitlements_of(state: TeamState) -> billing_service.Entitlements:
     return billing_service.Entitlements(
         plan=plan,
         status=STATUS_ACTIVE,
-        billing_interval=INTERVAL_MONTH if state.plan is not None else INTERVAL_NONE,
+        billing_interval=state.term,
         period_start=start,
         period_end=end or state.free_cycle_end,
         trial_ends_at=None,
         trial_used=False,
         cancel_at_period_end=False,
         billing_enabled=True,
-        ai_window_start=start,
-        ai_window_end=end,
+        ai_window_start=state.quota_start or start,
+        ai_window_end=state.quota_end or end,
         seats=state.seats,
     )
 
@@ -384,7 +412,7 @@ async def check_ai_access(
         BILLING_LIMIT_HIT.labels(limit, plan_code, "true" if enforced else "false").inc()
         if enforced:
             suspended = mode == AI_SUSPENDED
-            resets_at = state.period_end if suspended else state.free_cycle_end
+            resets_at = state.quota_end if suspended else state.free_cycle_end
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail={
@@ -460,6 +488,23 @@ async def apply_payment(session: AsyncSession, payment: Payment, now: datetime) 
         if row.plan_code is not None and row.plan_code != plan.code:
             raise ValueError("Another subscription is running")
         running = row.plan_code == plan.code
+        annual = payment.term == INTERVAL_YEAR
+        if annual or row.quota_schedule:
+            # An extension starts at the paid-through date. Never replace a partly spent prepaid month.
+            start = row.period_end if running else now
+            schedule = row.quota_schedule or []
+            if running and not schedule:
+                schedule = [{"start": row.period_start.isoformat(), "term": INTERVAL_MONTH}]
+            row.quota_schedule = schedule + [
+                {"start": add_months(start, i).isoformat(), "term": payment.term}
+                for i in range(12 if annual else 1)
+            ]
+            if not running:
+                row.period_start = now
+                row.plan_tokens = plan.quota_tokens
+            row.period_end = add_months(start, 12) if annual else start + _PERIOD
+            row.plan_code = plan.code
+            return
         # A renewal in the middle of the month adds a month and refills the quota at once; what was
         # left of the old quota is not added to it
         row.period_start = row.period_start if running else now
@@ -485,6 +530,8 @@ def offers(state: TeamState | None = None) -> list[TeamOfferInfo]:
             kind=plan.code,
             title=plan.title,
             price_kopecks=plan.price_kopecks,
+            price_year_kopecks=plan.price_year_kopecks,
+            year_discount_percent=TEAM_YEAR_DISCOUNT_PERCENT,
             tokens=plan.quota_tokens,
             seats=plan.seats,
             days=TEAM_PERIOD_DAYS,
@@ -516,7 +563,7 @@ def build_summary(org_id: uuid.UUID, state: TeamState, *, can_buy: bool) -> Team
         period_end=state.period_end,
         seats=state.seats,
         subscription=(
-            TeamBalanceInfo(remaining=state.plan_tokens, quota=plan.quota_tokens, resets_at=state.period_end)
+            TeamBalanceInfo(remaining=state.plan_tokens, quota=plan.quota_tokens, resets_at=state.quota_end)
             if plan
             else None
         ),
@@ -561,6 +608,7 @@ async def revoke(session: AsyncSession, org_id: uuid.UUID, kind: str, now: datet
         if row.plan_code != kind:
             raise ValueError("This plan is not running")
         row.period_end = now
+        row.quota_schedule = None
         row.plan_code = None
         row.plan_tokens = 0
     elif kind == KIND_PACK:
@@ -576,3 +624,4 @@ class _Grant:
 
     organization_id: uuid.UUID
     plan_code: str
+    term: str = INTERVAL_MONTH

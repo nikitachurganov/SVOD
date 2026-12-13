@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Radio } from 'antd';
+import { Radio } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { useNotifications } from '../../shared/context/notifications.context';
 import { billingActionError, createCheckout, getPlans } from '../../shared/api/billing.api';
@@ -145,7 +146,7 @@ export const CheckoutModal = ({
           {researcher ? ` — ${priceOf('year')}${seatsLabel}${researcherTokens}` : ''}
         </Radio>
         <Radio value="one_off" disabled={subscribed}>
-          Разовый доступ «Исследование»
+          Разовый доступ «Тест»
           {plans
             ? ` — ${formatPrice(plans.pack_price_kopecks)} на ${plans.pack_days} дней, ${formatCreditsWithWord(plans.pack.limits.ai_tokens_per_period)} ИИ`
             : ''}

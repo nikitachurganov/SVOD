@@ -1,0 +1,74 @@
+/* Shared by native scroll containers and the Radix scroll areas. */
+:root {
+  --app-scrollbar-thumb: color-mix(in srgb, var(--app-text) 28%, transparent);
+  --app-scrollbar-hover: var(--app-text-secondary);
+  --app-scrollbar-width: 16px;
+  --app-scrollbar-inset: 6px;
+  --app-scrollbar-end: 16px;
+}
+
+/* Non-auto scrollbar-width/color override the pseudo-elements in Chromium. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  }
+}
+
+/* Ant Design sets an inherited scrollbar color on tables and both properties on time columns. */
+@supports selector(::-webkit-scrollbar) {
+  :root .ant-table-wrapper .ant-table,
+  :root .ant-picker-dropdown .ant-picker-time-panel-column {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+}
+
+/* Preserve the 4px thumb in compact controls. */
+textarea,
+.ant-picker-time-panel-column {
+  --app-scrollbar-width: 8px;
+  --app-scrollbar-inset: 2px;
+  --app-scrollbar-end: 2px;
+}
+
+::-webkit-scrollbar {
+  width: var(--app-scrollbar-width);
+  height: 6px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-track:vertical {
+  margin-block: calc(var(--app-scrollbar-end) - var(--app-scrollbar-inset));
+}
+
+::-webkit-scrollbar-thumb,
+:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb {
+  background-color: var(--app-scrollbar-thumb);
+  background-clip: padding-box;
+  border: var(--app-scrollbar-inset) solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:vertical {
+  min-height: 32px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+  border-width: 1px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active,
+:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb:hover,
+:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb:active {
+  background-color: var(--app-scrollbar-hover);
+}

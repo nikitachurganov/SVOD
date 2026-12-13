@@ -1,8 +1,9 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Skeleton } from 'antd';
+import { Skeleton } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Segmented } from '@/components/ui/segmented';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { adminErrorText, getAdminStats } from '../../shared/api/admin.api';
 import type { AdminStats } from '../../types/admin';
@@ -78,10 +79,11 @@ export const AdminStatsTab = ({ refreshKey }: Props) => {
       <section className="admin-stats__group">
         <div className="admin-stats__head">
           <h3 className="admin-section">Пользователи</h3>
-          <Segmented
+          <Tabs
+            variant="compact"
             aria-label="Период графиков"
             value={String(days)}
-            onChange={(next) => setDays(Number(next))}
+            onValueChange={(next) => setDays(Number(next))}
             options={stats.dynamics.map((item) => ({
               value: String(item.days),
               label: item.days === 1 ? '1 день' : `${item.days} дней`,

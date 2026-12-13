@@ -1,0 +1,10 @@
+[data-account-trigger='default']:is(:hover, :active, [aria-expanded='true']) {
+  --account-trigger-fill: var(--fill-hover);
+  background-image:
+    linear-gradient(var(--account-trigger-fill), var(--account-trigger-fill)),
+    linear-gradient(var(--background), var(--background));
+}
+
+[data-account-trigger='default']:active {
+  --account-trigger-fill: var(--fill-pressed);
+}

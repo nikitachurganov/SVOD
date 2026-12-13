@@ -1,0 +1,34 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { PageTabs } from '@/shared/ui/PageTabs';
+import { figmaDesignsFor } from '../figma';
+
+const items = [
+  { key: 'overview', label: 'Обзор', children: 'Общая информация о тесте' },
+  { key: 'form', label: 'Анкета', children: 'Вопросы и настройки формы' },
+  { key: 'responses', label: 'Ответы', disabled: true },
+];
+
+type PageTabArgs = { selected?: string; presentation?: 'plate' | 'line' };
+
+function PageTabExample({ selected = 'overview', presentation }: PageTabArgs) {
+  const [active, setActive] = useState(selected);
+  return <PageTabs tabs={items} underlined={presentation === 'line'} value={active} onChange={setActive} aria-label="Разделы теста" />;
+}
+
+const meta = {
+  title: 'Navigation/PageTabs',
+  id: 'navigation-pagetabs',
+  tags: ['autodocs'],
+  parameters: {
+    design: figmaDesignsFor('navigation-pagetabs--default'),
+    docs: { description: { component: 'Переключает раздел страницы. Активным значением управляет вызывающий компонент.' } },
+    sourceFiles: ['src/shared/ui/PageTabs.tsx'],
+  },
+  render: (args) => <PageTabExample {...args} />,
+} satisfies Meta<PageTabArgs>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = { name: 'PageTabs' };

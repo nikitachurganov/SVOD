@@ -1,5 +1,8 @@
+import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Card, Form, Input, Progress, Select, Switch, Tag, Tooltip, message } from 'antd';
+import { Card, Form, Input, Progress, Select, Switch, Tag, Tooltip } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link } from 'react-router-dom';
@@ -54,10 +57,10 @@ interface OrganizationFormValues {
 
 export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
   const { user } = useAuth();
-  const { activeOrganization, refreshOrganizations } = useOrganization();
+  const { activeOrganization, refreshOrganizations, isLoading } = useOrganization();
 
-  const [members, setMembers] = useState<MemberResponse[]>([]);
-  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [members, setMembers] = useState<MemberResponse[] | null>(null);
+  const [loadingMembers, setLoadingMembers] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedNewOwner, setSelectedNewOwner] = useState<{
@@ -102,7 +105,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
   }, [activeOrganizationId, loadMembers]);
 
   const transferCandidates = useMemo(() => {
-    if (!user) return [];
+    if (!user || !members) return [];
     return members
       .filter((m) => m.user.id !== user.id)
       .map((m) => ({
@@ -153,7 +156,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
       await updateOrganization(activeOrganization.id, { name: values.name.trim(), description: values.description?.trim() || null });
       await refreshOrganizations();
       setEditingProfile(false);
-      void message.success('Изменения сохранены');
+      void toast.success('Изменения сохранены');
     } catch (e) {
       setSaveError(apiErrorMessage(e));
     } finally {
@@ -161,6 +164,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
     }
   };
 
+  if (!activeOrganization && isLoading) return <AccountSkeleton section="team" />;
   if (!activeOrganization) {
     return (
       <Alert
@@ -184,11 +188,8 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
           <button className={`org-settings__tab ${settingsTab === 'ai' ? 'org-settings__tab--active' : ''}`} role="tab" aria-selected={settingsTab === 'ai'} onClick={() => setSettingsTab('ai')}>ИИ и лимиты</button>
         </div>
 
-        <section className="org-settings__group org-settings__general-tab" aria-labelledby="org-profile-title">
-          <div className="org-settings__group-heading">
-            <h3 id="org-profile-title">Профиль команды</h3>
-          </div>
-          <Card className="org-settings__tile" styles={{ body: { padding: 20 } }}>
+        <section className="org-settings__group org-settings__general-tab" aria-label="Профиль команды">
+          <Card className="org-settings__tile" styles={{ body: { padding: 16 } }}>
             {editingProfile && isOwner ? (
               <Form
                 className="org-settings__form"
@@ -202,7 +203,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                   <Input maxLength={255} autoFocus />
                 </Form.Item>
                 <Form.Item name="description" label="Описание" extra="Видно всем участникам команды.">
-                  <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={1000} showCount placeholder="Например, команда исследований продукта." />
+                  <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={1000} showCount placeholder="Например, команда тестирования продукта." />
                 </Form.Item>
                 {saveError && <Alert type="error" message="Не удалось сохранить изменения" description={saveError} showIcon style={{ marginBottom: 16 }} />}
                 <div className="org-settings__form-actions">
@@ -265,14 +266,18 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
         {isOwner && (
           <>
             <Card className="org-settings__tile org-settings__general-tab" styles={{ body: { padding: 16 } }}>
-              <h3 className="org-settings__tile-title">Смена владельца</h3>
-              <p className="org-settings__tile-description">
-                Передайте права владельца другому участнику. Вы останетесь участником с ролью
-                «Администратор». Сначала пригласите пользователей на странице{' '}
-                <Link to="/participants">Участники</Link>.
-              </p>
+              <div className="flex flex-col gap-2">
+                <h3 className="org-settings__tile-title">Смена владельца</h3>
+                <p className="org-settings__tile-description">
+                  Передайте права владельца другому участнику. Вы останетесь участником с ролью
+                  «Администратор». Сначала пригласите пользователей на странице{' '}
+                  <Link to="/participants">Участники</Link>.
+                </p>
+              </div>
 
-              {transferCandidates.length === 0 ? (
+              {loadingMembers ? (
+                <AccountSkeleton section="members" />
+              ) : !members ? null : transferCandidates.length === 0 ? (
                 <Alert
                   type="info"
                   showIcon
@@ -291,13 +296,12 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                         const item = transferCandidates.find((c) => c.id === id);
                         setSelectedNewOwner(item ?? null);
                       }}
-                      disabled={loadingMembers}
                       options={transferCandidates.map((c) => ({ value: c.id, label: c.text }))}
                       style={{ width: '100%', maxWidth: 400 }}
                     />
                   </div>
                   <Button
-                    disabled={!selectedNewOwner || loadingMembers}
+                    disabled={!selectedNewOwner}
                     onClick={() => setTransferConfirmOpen(true)}
                   >
                     Передать владение…
@@ -320,18 +324,21 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
             </Card>
 
             <Card className="org-settings__tile org-settings__tile--danger org-settings__general-tab" styles={{ body: { padding: 16 } }}>
-              <h3 className="org-settings__tile-title">Удаление команды</h3>
-              <p className="org-settings__tile-description">
-                Безвозвратно удалить команду и связанные данные. Доступно только владельцу.
-              </p>
+              <div className="flex flex-col gap-2">
+                <h3 className="org-settings__tile-title">Удаление команды</h3>
+                <p className="org-settings__tile-description">
+                  Безвозвратно удалить команду и связанные данные. Доступно только владельцу.
+                </p>
+              </div>
               <Button
                 danger
+                className="self-start"
                 onClick={() => {
                   setDeleteError(null);
                   setDeleteModalOpen(true);
                 }}
               >
-                Удалить команду…
+                Удалить команду
               </Button>
               {deleteError && (
                 <div className="org-settings__alert-wrap">

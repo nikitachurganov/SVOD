@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Button as UiButton } from '@/components/ui/button';
+import { DotBadge } from '@/components/ui/dot-badge';
+import { useEffect, useState } from 'react';
 import { Newspaper } from 'lucide-react';
 import { CHANGELOG } from '../../shared/config/changelog';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
@@ -7,6 +9,8 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { cn } from '@/lib/utils';
 
 const TITLE = 'Что нового';
+const latestRelease = CHANGELOG[0];
+const latestReleaseKey = latestRelease ? `${latestRelease.date}:${latestRelease.title}` : null;
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 // The time keeps the day from slipping back in time zones west of Greenwich
@@ -23,18 +27,43 @@ const entries = CHANGELOG.map(({ title, date, changes }) => (
 ));
 
 /** The header button with the service's changelog: a dialog on a computer, a bottom sheet on a phone */
-export const WhatsNew = ({ className }: { className?: string }) => {
+export const WhatsNew = ({ className, userId }: { className?: string; userId?: string }) => {
   const isPhone = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
+  const storageKey = userId ? `svod.changelog-read:${userId}` : null;
+  const [readRelease, setReadRelease] = useState<string | null>(() => {
+    try { return storageKey ? window.localStorage.getItem(storageKey) : null; }
+    catch { return null; }
+  });
+  const hasUnread = Boolean(storageKey && latestReleaseKey && readRelease !== latestReleaseKey);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    const syncReadRelease = (event: StorageEvent) => {
+      if (event.key === storageKey) setReadRelease(event.newValue);
+    };
+    window.addEventListener('storage', syncReadRelease);
+    return () => window.removeEventListener('storage', syncReadRelease);
+  }, [storageKey]);
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next || !latestReleaseKey || !storageKey) return;
+    setReadRelease(latestReleaseKey);
+    try { window.localStorage.setItem(storageKey, latestReleaseKey); }
+    catch { /* This session still remembers that the list was opened. */ }
+  };
   const close = () => { setOpen(false); return true; };
 
-  return <Dialog open={open} onOpenChange={setOpen}>
+  return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogTrigger asChild>
       {/* Narrow headers keep the icon only: the name stays for screen readers */}
-      <button type="button" aria-label={TITLE} title={TITLE} className={cn(className, 'w-10 lg:w-auto lg:gap-2 lg:px-3')}>
-        <Newspaper className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <UiButton variant="ghost" size="sm" type="button" aria-label={TITLE} aria-description={hasUnread ? 'Есть непрочитанные обновления' : undefined} title={TITLE} className={cn(className, 'w-9 px-0 lg:w-auto lg:gap-2 lg:px-3')}>
+        <DotBadge showDot={hasUnread} aria-hidden="true">
+          <Newspaper className="h-4 w-4" />
+        </DotBadge>
         <span className="hidden lg:block">{TITLE}</span>
-      </button>
+      </UiButton>
     </DialogTrigger>
     {isPhone
       ? <BottomSheetContent close={close}>

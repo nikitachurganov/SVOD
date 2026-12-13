@@ -31,6 +31,8 @@ jobs:
         run: npm run test:logic
       - name: Research navigation tests
         run: npm run test:research
+      - name: Build and verify Storybook
+        run: npm run check:storybook
 
   backend:
     name: Backend (unittest)

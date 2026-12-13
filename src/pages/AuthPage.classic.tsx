@@ -1,7 +1,10 @@
+import { Tabs } from '@/components/ui/tabs';
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Divider, Form, Input, Segmented, Typography } from 'antd';
+import { Checkbox, Divider, Form, Input, Typography } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { MoonOutlined, SunOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { useHref, useLocation, useNavigate } from 'react-router-dom';
@@ -458,12 +461,12 @@ export const AuthPageClassic = () => {
 
   return (
     <div className="auth-page">
-      <Segmented
+      <Tabs
+        variant="plate"
         className="auth-page__theme-control"
-        size="middle"
         value={themeMode}
         aria-label="Переключение темы"
-        onChange={(value) => {
+        onValueChange={(value) => {
           if (value !== themeMode) toggleTheme();
         }}
         options={[

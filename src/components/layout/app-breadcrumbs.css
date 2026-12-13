@@ -1,0 +1,68 @@
+.app-route-breadcrumbs.app-content-header__breadcrumb {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-route-breadcrumbs ol {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.app-route-breadcrumbs li {
+  min-width: 0;
+}
+
+.app-route-breadcrumbs li:first-child,
+.app-route-breadcrumbs .ant-breadcrumb-separator {
+  flex-shrink: 0;
+}
+
+/* Leave room for the current page when a long test or project name comes first. */
+.app-route-breadcrumbs li:first-child:nth-last-child(3) {
+  max-width: 60%;
+}
+
+.app-route-breadcrumbs .ant-breadcrumb-link,
+.app-route-breadcrumbs .ant-breadcrumb-link > a,
+.app-route-breadcrumbs [aria-current='page'] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-route-breadcrumbs [aria-current='page'] {
+  color: var(--app-text);
+  font-weight: 500;
+}
+
+.app-content-header--breadcrumb-row {
+  flex-direction: column;
+}
+
+.app-content-header--breadcrumb-row:not(.research-header) {
+  height: calc(var(--app-header-height) + 28px);
+}
+
+.app-content-header--breadcrumb-row > .app-route-breadcrumbs {
+  flex: 0 0 28px;
+  overflow: auto hidden;
+  padding-inline: 16px;
+  font-size: 12px;
+  line-height: 20px;
+  scrollbar-width: none;
+}
+
+.app-content-header--breadcrumb-row .ant-breadcrumb-separator {
+  margin-inline: 3px;
+}
+
+.app-content-header--breadcrumb-row .app-route-breadcrumbs .ant-breadcrumb-item {
+  flex-shrink: 0;
+  max-width: 40vw;
+}
+
+.app-content-header--breadcrumb-row .app-route-breadcrumbs .ant-breadcrumb-item:not(:first-child):not(:last-child) {
+  max-width: min(16vw, 9rem);
+}

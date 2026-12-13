@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useState, type FormEvent } from 'react';
 import { Check, Save, Trash2 } from 'lucide-react';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -7,14 +8,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { ColumnsOutlined } from '../../shared/ui/materialIcons';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
-import { menuCardClass, menuRowClass, sheetRowClass, sheetSeparatorClass } from '../layout/menuStyles';
+import { menuCardClass, menuRowClass } from '@/components/ui/menu-styles';
+import { sheetRowClass, sheetSeparatorClass } from '../layout/menuStyles';
 import type { ColumnPreset } from './useColumnPresets';
 
 const PRESET_NAME_MAX = 40;
 
-const hoverClass = 'hover:bg-black/5 dark:hover:bg-white/10';
 /** A row of the popup: the account menu's item, drawn as a plain button */
-const popupRowClass = cn(menuRowClass, hoverClass, 'w-full shrink-0 border-0 bg-transparent text-left text-foreground transition-colors');
+const popupRowClass = cn(menuRowClass, 'w-full shrink-0 border-0 bg-transparent text-left text-foreground transition-colors');
 
 interface Props {
   columns: { key: string; title: string }[];
@@ -71,10 +72,10 @@ export const AdminColumnsPicker = ({
           Отметьте нужные столбцы и сохраните набор, чтобы быстро к нему возвращаться.
         </div>
       ) : (
-        <ul className={cn('flex shrink-0 flex-col', !isPhone && 'max-h-32 overflow-y-auto [scrollbar-width:thin]')}>
+        <ul className={cn('flex shrink-0 flex-col', !isPhone && 'max-h-32 overflow-y-auto')}>
           {presets.map((preset) => (
             <li key={preset.name} className="flex shrink-0 items-center gap-1">
-              <button
+              <UiButton variant="ghost" size="sm"
                 type="button"
                 className={cn(rowClass, 'min-w-0 flex-1', preset.name === activePreset && 'bg-black/5 dark:bg-white/10')}
                 aria-pressed={preset.name === activePreset}
@@ -83,15 +84,15 @@ export const AdminColumnsPicker = ({
               >
                 <span className="truncate">{preset.name}</span>
                 {preset.name === activePreset && <Check className={iconClass} aria-hidden="true" />}
-              </button>
-              <button
+              </UiButton>
+              <UiButton variant="ghost" size="icon-sm"
                 type="button"
-                className={cn('flex shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0', hoverClass, isPhone ? 'size-12' : 'size-8')}
+
                 aria-label={`Удалить пресет «${preset.name}»`}
                 onClick={() => onDeletePreset(preset.name)}
               >
                 <Trash2 className={iconClass} aria-hidden="true" />
-              </button>
+              </UiButton>
             </li>
           ))}
         </ul>
@@ -106,15 +107,15 @@ export const AdminColumnsPicker = ({
           maxLength={PRESET_NAME_MAX}
           onChange={(event) => setName(event.target.value)}
         />
-        <button
+        <UiButton variant="secondary" size="icon-sm"
           type="submit"
-          className={cn('flex shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-foreground enabled:bg-white disabled:cursor-default disabled:opacity-40 dark:enabled:bg-white/[.18]', isPhone ? 'size-10' : 'size-7')}
+
           disabled={!trimmed}
           aria-label="Сохранить набор"
           title="Сохранить набор"
         >
           <Save className={isPhone ? 'size-5' : 'size-3.5'} aria-hidden="true" />
-        </button>
+        </UiButton>
       </form>
     </>
   );
@@ -124,17 +125,17 @@ export const AdminColumnsPicker = ({
       <div className={headClass}>
         Столбцы
         {visible.length < columns.length && (
-          <button
+          <UiButton variant="ghost" size="sm"
             type="button"
-            className="cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-[#c2610a] dark:text-[#ffa040]"
+
             onClick={() => onChange(columns.map((column) => column.key))}
           >
             Показать все
-          </button>
+          </UiButton>
         )}
       </div>
       {/* On a computer only the list scrolls; the sheet of a phone scrolls as a whole */}
-      <div role="group" aria-label="Столбцы" className={cn('flex flex-col', isPhone ? 'shrink-0' : 'min-h-0 overflow-y-auto [scrollbar-width:thin]')}>
+      <div role="group" aria-label="Столбцы" className={cn('flex flex-col', isPhone ? 'shrink-0' : 'min-h-0 overflow-y-auto')}>
         {columns.map((column) => {
           const shown = visible.includes(column.key);
           return (

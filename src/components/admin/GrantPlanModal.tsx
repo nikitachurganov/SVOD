@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Collapse, Form, Input, InputNumber, message } from 'antd';
+import { Collapse, Form, Input, InputNumber } from 'antd';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { adminErrorText, grantAdminPlan } from '../../shared/api/admin.api';
 import type { AdminLimits, AdminUserDetail, LimitOverrides } from '../../types/admin';
@@ -46,10 +47,10 @@ export const GrantPlanModal = ({ open, userId, overrides, onClose, onGranted }: 
         note: values.note?.trim() || undefined,
         limit_overrides: limits,
       });
-      message.success('Тариф «Исследователь» выдан');
+      toast.success('Тариф «Исследователь» выдан');
       onGranted(detail);
     } catch (err) {
-      message.error(adminErrorText(err, 'Не удалось выдать тариф'));
+      toast.error(adminErrorText(err, 'Не удалось выдать тариф'));
     } finally {
       setSaving(false);
     }

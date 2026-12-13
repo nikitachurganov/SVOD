@@ -35,7 +35,7 @@ export const describePayment = (payment: PaymentInfo): Described => {
     };
   }
   if (payment.plan_code === 'pack') {
-    return { title: 'Разовый доступ «Исследование»', detail: `На ${payment.days} ${daysWord(payment.days)}.` };
+    return { title: 'Разовый доступ «Тест»', detail: `На ${payment.days} ${daysWord(payment.days)}.` };
   }
   const term = TERM_TEXT[payment.term];
   const seats = payment.seats > 1 ? `${payment.seats} ${seatsWord(payment.seats)}` : '1 место';
@@ -65,7 +65,7 @@ const detailText = (item: SubscriptionHistoryItem, key: string): string | null =
 };
 
 const planName = (code: string | null): string => {
-  if (code === 'pack') return 'Разовый доступ «Исследование»';
+  if (code === 'pack') return 'Разовый доступ «Тест»';
   if (code === 'researcher') return 'Тариф «Исследователь»';
   return 'Платный тариф';
 };

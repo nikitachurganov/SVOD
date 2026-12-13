@@ -2,6 +2,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -18,58 +19,9 @@
   color: var(--app-text);
 }
 
-/* Section menu on the left, one panel on the right (settings-page layout) */
 .profile-page__layout {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
   width: min(100%, 960px);
   margin: 0 auto;
-}
-
-.profile-page__nav {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.profile-page__nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  color: var(--app-text-secondary);
-  font-size: 14px;
-  line-height: 22px;
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.profile-page__nav-item:hover {
-  background: var(--app-surface-hover);
-  color: var(--app-text);
-}
-
-.profile-page__nav-item:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-.profile-page__nav-item--active,
-.profile-page__nav-item--active:hover {
-  background: var(--app-surface-selected);
-  color: var(--app-text);
-  font-weight: 600;
-}
-
-.profile-page__nav-icon {
-  display: grid;
-  place-items: center;
-  font-size: 16px;
 }
 
 .profile-page__content {
@@ -294,7 +246,10 @@
   color: var(--app-text-secondary);
 }
 
-/* Danger zone: a quiet row at the bottom, not a card of its own */
+.profile-page__section--danger .profile-page__row-label {
+  margin-bottom: 16px;
+}
+
 .profile-page__section--danger .profile-page__row-label h3 {
   color: var(--ant-color-error, #ff4d4f);
 }
@@ -346,13 +301,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.profile-page__soon-tag.ant-tag {
-  margin-inline-end: 0;
-  color: var(--app-text-secondary);
-  border-color: var(--app-border);
-  background: transparent;
 }
 
 /* Subscription summary: the plan big, the facts as «label over value» */
@@ -414,26 +362,6 @@
   .profile-page__title {
     font-size: 24px;
     line-height: 32px;
-  }
-
-  .profile-page__layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  /* The menu becomes a scrolling row above the panel */
-  .profile-page__nav {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 4px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-
-  .profile-page__nav-item {
-    flex-shrink: 0;
-    white-space: nowrap;
   }
 
   .profile-page__section {

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Dropdown } from 'antd';
+import { Button as UiButton } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
+import { CircleArrowUp, Plus, Settings, Users } from 'lucide-react';
+import { Menu, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Icon } from '@iconify/react';
-import type { MenuProps } from 'antd';
-import { PlusOutlined, TeamOutlined } from '../../shared/ui/materialIcons';
 import { useNavigate } from 'react-router-dom';
 import { getPlans } from '../../shared/api/billing.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';
@@ -22,7 +22,7 @@ interface Props {
 const PLAN_TAGS: Record<string, { label: string; paid: boolean }> = {
   start: { label: 'Старт', paid: false },
   unlimited: { label: 'Без лимитов', paid: true },
-  pack: { label: 'Исследование', paid: true },
+  pack: { label: 'Тест', paid: true },
   researcher: { label: 'Исследователь', paid: true },
 };
 
@@ -60,8 +60,6 @@ export const WorkspaceSwitcher = ({ onCreateTeam, placement = 'bottomRight', blo
   // Whether the payment can be made online right now; without it the tag of a free plan is only a label
   const [canPay, setCanPay] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const switcherRef = useRef<HTMLDivElement>(null);
-  const [menuWidth, setMenuWidth] = useState<number>();
   const { user } = useAuth();
 
   useEffect(() => {
@@ -88,108 +86,88 @@ export const WorkspaceSwitcher = ({ onCreateTeam, placement = 'bottomRight', blo
   const tagAction: 'buy' | 'manage' | null = !tag || !isOwner ? null : tag.paid ? 'manage' : canPay ? 'buy' : null;
   const canUpgrade = tagAction === 'buy';
 
-  const items: MenuProps['items'] = [
-    {
-      type: 'group',
-      label: 'Рабочие пространства',
-      children: organizations.map((org) => {
-        // The active workspace is the freshest (it is re-read after a payment); the others come with the list
-        const code = org.id === activeId && shown ? shown.usage.plan_code : org.plan_code;
-        const planTag = code ? PLAN_TAGS[code] : undefined;
-        return {
-          key: `org:${org.id}`,
-          icon: <TeamOutlined />,
-          label: (
-            <span className="workspace-menu-item">
-              <span className="workspace-menu-item__name" title={org.name}>{org.name}</span>
-              {planTag ? (
-                <span className={`workspace-switcher__plan${planTag.paid ? ' workspace-switcher__plan--paid' : ''}`}>
-                  {planTag.label}
-                </span>
-              ) : null}
-            </span>
-          ),
-        };
-      }),
-    },
-    { type: 'divider' },
-    { key: 'people', icon: <TeamOutlined />, label: 'Участники команды' },
-    { key: 'settings', label: 'Настройки пространства' },
-    ...(isOwner ? [{ key: 'plan', label: 'Тариф и квота' }] : []),
-    { key: 'create', icon: <PlusOutlined />, label: 'Создать команду' },
-  ];
-
-  const onClick: MenuProps['onClick'] = ({ key }) => {
-    if (key === 'create') onCreateTeam();
-    else if (key === 'people') navigate('/participants');
-    else if (key === 'settings') navigate('/settings');
-    else if (key === 'plan') navigate('/settings?tab=plans');
-    else if (key.startsWith('org:')) {
-      if (key === `org:${activeOrganization.id}`) return;
-      if (!window.dispatchEvent(new Event(BEFORE_WORKSPACE_CHANGE, { cancelable: true }))) return;
-      setActiveOrganizationId(key.slice('org:'.length));
-      // A page of the previous workspace (a survey, a project) does not exist in the next one
-      navigate('/surveys');
-    }
+  const selectTeam = (id: string) => {
+    if (id === activeId) return;
+    if (!window.dispatchEvent(new Event(BEFORE_WORKSPACE_CHANGE, { cancelable: true }))) return;
+    setActiveOrganizationId(id);
+    navigate('/surveys');
   };
 
   return (
     <>
-      <Dropdown
-        classNames={{ root: 'app-menu-dropdown workspace-dropdown' }}
-        styles={{ root: { width: menuWidth } }}
-        onOpenChange={(open) => {
-          if (open) setMenuWidth(Math.max(240, switcherRef.current?.getBoundingClientRect().width ?? 0));
-        }}
-        menu={{ items, onClick, selectedKeys: [`org:${activeOrganization.id}`] }}
-        trigger={['click']}
-        placement={placement}
-      >
-        <div ref={switcherRef} className={`workspace-switcher${block ? ' workspace-switcher--block' : ''}`}>
-          <button
-            type="button"
-            className="workspace-switcher__main"
-            aria-label="Рабочее пространство"
-            aria-haspopup="menu"
-          >
-            <span
-              className="workspace-switcher__avatar"
-              style={{ background: avatarColor(name) }}
-              aria-hidden
+      <div className={`workspace-switcher relative${block ? ' workspace-switcher--block' : ''}`}>
+        <Menu
+          side={placement === 'topLeft' ? 'top' : 'bottom'}
+          align={placement === 'bottomRight' ? 'end' : 'start'}
+          trigger={
+            <UiButton variant="ghost" size="sm"
+              type="button"
+              className="workspace-switcher__main static after:absolute after:inset-0"
+              aria-label="Рабочее пространство"
             >
-              {name.trim().charAt(0).toUpperCase()}
-            </span>
-            <span className="workspace-switcher__name">{name}</span>
-          </button>
-          {tag ? (
-            tagAction ? (
-              <button
-                type="button"
-                className={`workspace-switcher__plan workspace-switcher__plan--action${tag.paid ? ' workspace-switcher__plan--paid' : ''}`}
-                title={tagAction === 'buy' ? 'Выбрать тариф' : 'Тариф и квота'}
-                aria-label={
-                  tagAction === 'buy' ? `Тариф «${tag.label}»: выбрать тариф` : `Тариф «${tag.label}»: тариф и квота`
-                }
-                onClick={(event) => {
-                  // The tag leads to the plans; the list of workspaces is opened by the rest of the switcher
-                  event.stopPropagation();
-                  if (tagAction === 'buy') setUpgradeOpen(true);
-                  else navigate('/settings?tab=plans');
-                }}
-              >
-                {tag.label}
-              </button>
-            ) : (
               <span
-                className={`workspace-switcher__plan${tag.paid ? ' workspace-switcher__plan--paid' : ''}`}
+                className="workspace-switcher__avatar"
+                style={{ background: avatarColor(name) }}
+                aria-hidden
               >
-                {tag.label}
+                {name.trim().charAt(0).toUpperCase()}
               </span>
-            )
-          ) : null}
-          <ChevronsUpDown />
-        </div>
-      </Dropdown>
+              <span className="workspace-switcher__name">{name}</span>
+            </UiButton>
+          }
+        >
+          <DropdownMenuLabel>Рабочие пространства</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={activeOrganization.id} onValueChange={selectTeam}>
+            {organizations.map((org) => {
+              const code = org.id === activeId && shown ? shown.usage.plan_code : org.plan_code;
+              const planTag = code ? PLAN_TAGS[code] : undefined;
+              return (
+                <DropdownMenuRadioItem key={org.id} value={org.id}>
+                  <span className="workspace-menu-item">
+                    <span className="workspace-menu-item__name" title={org.name}>{org.name}</span>
+                    {planTag && (
+                      <span className={`workspace-switcher__plan${planTag.paid ? ' workspace-switcher__plan--paid' : ''}`}>
+                        {planTag.label}
+                      </span>
+                    )}
+                  </span>
+                </DropdownMenuRadioItem>
+              );
+            })}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={Users} onSelect={() => navigate('/participants')}>Участники команды</DropdownMenuItem>
+          <DropdownMenuItem icon={Settings} onSelect={() => navigate('/settings')}>Настройки пространства</DropdownMenuItem>
+          {isOwner && <DropdownMenuItem icon={CircleArrowUp} onSelect={() => navigate('/settings?tab=plans')}>Тариф и квота</DropdownMenuItem>}
+          <DropdownMenuItem icon={Plus} onSelect={onCreateTeam}>Создать команду</DropdownMenuItem>
+        </Menu>
+        {tag ? (
+          tagAction ? (
+            <UiButton variant="ghost" size="sm"
+              type="button"
+              className={`workspace-switcher__plan workspace-switcher__plan--action relative${tag.paid ? ' workspace-switcher__plan--paid' : ''}`}
+              title={tagAction === 'buy' ? 'Выбрать тариф' : 'Тариф и квота'}
+              aria-label={
+                tagAction === 'buy' ? `Тариф «${tag.label}»: выбрать тариф` : `Тариф «${tag.label}»: тариф и квота`
+              }
+              onClick={() => {
+                // The tag leads to the plans; the list of workspaces is opened by the rest of the switcher
+                if (tagAction === 'buy') setUpgradeOpen(true);
+                else navigate('/settings?tab=plans');
+              }}
+            >
+              {tag.label}
+            </UiButton>
+          ) : (
+            <span
+              className={`workspace-switcher__plan${tag.paid ? ' workspace-switcher__plan--paid' : ''}`}
+            >
+              {tag.label}
+            </span>
+          )
+        ) : null}
+        <ChevronsUpDown />
+      </div>
       {canUpgrade ? <UpgradeModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} /> : null}
     </>
   );

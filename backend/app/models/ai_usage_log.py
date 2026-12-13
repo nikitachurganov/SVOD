@@ -34,8 +34,10 @@ class AIUsageLog(Base):
     organization_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
-    # Токены+ taken from the counter (after the weight of the model); None: not charged
+    # The amount taken from the counter, in charge_unit. None means nothing was charged.
     charged_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Older charges keep their recorded amount but did not record the unit.
+    charge_unit: Mapped[str | None] = mapped_column(String(16), nullable=True)
     action: Mapped[str] = mapped_column(String(32), nullable=False)
     # LLM requests made by the action (a survey build or a chat answer makes two)
     calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

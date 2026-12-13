@@ -6,7 +6,7 @@ import {
   useMemo,
   type ReactNode,
 } from 'react';
-import { notification } from 'antd';
+import { toast } from 'sonner';
 
 type NotificationKind = 'success' | 'error' | 'info' | 'warning';
 
@@ -29,20 +29,15 @@ interface NotificationsContextValue {
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
-const DEFAULT_TIMEOUT = 6;
-
-const kindToType = (kind: NotificationKind): 'success' | 'error' | 'info' | 'warning' => kind;
+const DEFAULT_TIMEOUT_MS = 6_000;
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const notify = useCallback(
-    ({ kind = 'info', title, subtitle, caption, timeout = DEFAULT_TIMEOUT }: NotificationOptions) => {
+    ({ kind = 'info', title, subtitle, caption, timeout = DEFAULT_TIMEOUT_MS }: NotificationOptions) => {
       const description = [subtitle, caption].filter(Boolean).join(' — ') || undefined;
-      notification.open({
-        type: kindToType(kind),
-        message: title,
+      toast[kind](title, {
         description,
-        duration: timeout > 0 ? timeout / 1000 : 0,
-        placement: 'topRight',
+        duration: timeout > 0 ? timeout : Infinity,
       });
     },
     [],

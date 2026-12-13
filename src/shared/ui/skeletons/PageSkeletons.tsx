@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 import { IS_CLASSIC } from '../../config/design';
 import { researchRoute, type ResearchView } from '../../utils/researchNavigation';
+import { AccountSkeleton } from './AccountSkeleton';
 import './skeletons.css';
 
 type BoneProps = {
@@ -46,28 +47,6 @@ export const ProjectGridSkeleton = ({ count = 6 }: { count?: number }) => (
   </div>
 );
 
-/** Grid of survey cards (a project page) */
-export const SurveyCardsSkeleton = ({ count = 6 }: { count?: number }) => (
-  <ul className="survey-grid" aria-hidden="true">
-    {range(count).map((index) => (
-      <li key={index} className="survey-card sk-card">
-        <Bone w={84} h={22} r={11} />
-        <Bone w="72%" h={18} />
-        <div className="sk-row" style={{ gap: 32 }}>
-          <div className="sk-stack" style={{ gap: 6 }}>
-            <Bone w={80} h={16} />
-            <Bone w={120} h={12} />
-          </div>
-          <div className="sk-stack" style={{ gap: 6 }}>
-            <Bone w={32} h={16} />
-            <Bone w={64} h={12} />
-          </div>
-        </div>
-      </li>
-    ))}
-  </ul>
-);
-
 export const SurveysHomeSkeleton = () => (
   <Busy className="registry-page">
     <div className="registry-page__content">
@@ -80,6 +59,7 @@ export const SurveysHomeSkeleton = () => (
 export const ProjectSurveysSkeleton = () => (
   <Busy className="registry-page">
     <div className="registry-page__header">
+      <Bone w={148} h={32} r={8} style={{ marginBottom: 12 }} />
       <div className="registry-page__title-row">
         <Bone w={260} h={28} />
         <Bone w={148} h={32} r={8} />
@@ -91,7 +71,9 @@ export const ProjectSurveysSkeleton = () => (
         <Bone w={170} h={32} r={8} />
         <Bone w={170} h={32} r={8} className="sk-hide-mobile" />
       </div>
-      <SurveyCardsSkeleton />
+      <div className="sk-stack" aria-hidden="true">
+        {range(3).map((index) => <Bone key={index} h={48} r={16} />)}
+      </div>
     </div>
   </Busy>
 );
@@ -218,7 +200,7 @@ const SurveyViewSkeletonClassic = () => (
 
 /**
  * The survey page before anything about the survey is known (a page opened by its address).
- * The new design draws the real header with its classes, so the arrow, the title, the actions and the
+ * The new design draws the real header with its classes, so the back button, the title, the actions and the
  * tabs stand where the page will put them; the body is the skeleton of the tab in the address.
  */
 export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView }) =>
@@ -228,23 +210,27 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
     <Busy className="survey-page survey-page--agent-layout research-workspace">
       <div className="survey-page__main">
         <header className="survey-page__header">
-          <div className="research-workspace__heading survey-page__container">
-            <Bone w={32} h={32} r={8} className="survey-page__back-link" />
+          <div className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
+            <Bone w={128} h={36} r={8} />
             <div className="research-workspace__title">
-              <Bone w={420} h={32} r={8} style={{ maxWidth: '100%' }} />
+              <Bone w={420} h={28} r={8} style={{ maxWidth: '100%' }} />
               <Bone w={58} h={22} r={6} style={{ flex: 'none', marginTop: 5 }} />
             </div>
             <div className="survey-page__actions">
-              <Bone w={32} h={32} r={8} />
-              <Bone w={32} h={32} r={8} />
+              <Bone w={36} h={36} r={8} />
+              <Bone w={36} h={36} r={8} />
               {/* «Спросить ИИ» and «Редактировать» */}
-              <Bone w={116} h={32} r={8} />
-              <Bone w={128} h={32} r={8} />
+              <Bone w={138} h={36} r={8} className="max-md:size-9" />
+              <Bone w={150} h={36} r={8} className="max-md:size-9" />
             </div>
           </div>
           <div className="survey-page__container">
             <div className="survey-page__tabs-row">
-              <Bone w={462} h={38} r={10} style={{ maxWidth: '100%' }} />
+              <div className="flex h-[41px] w-full items-center gap-6 overflow-hidden border-b border-border">
+                {[46, 74, 60, 74, 76].map((width, index) => (
+                  <Bone key={index} w={width} className="shrink-0" />
+                ))}
+              </div>
             </div>
           </div>
         </header>
@@ -348,27 +334,36 @@ export const FormBodySkeleton = () => (
 );
 
 // Own classes: ProfilePage.css comes with the page chunk, which is exactly what is still loading
-export const ProfileSkeleton = () => (
-  <Busy className="sk-profile">
+export const ProfileSkeleton = ({ tab }: { tab?: string | null }) => (
+  <div className="sk-profile">
     <div className="sk-profile__layout">
-      <Bone w={160} h={32} style={{ gridColumn: '1 / -1' }} />
-      <div className="sk-stack sk-hide-mobile" aria-hidden="true">
-        {range(4).map((index) => (
-          <Bone key={index} h={36} r={8} />
+      <Bone w={160} h={36} />
+      <div className="sk-profile__tabs" aria-hidden="true">
+        {[56, 90, 22, 82, 68].map((width) => (
+          <Bone key={width} w={width} h={12} />
         ))}
       </div>
-      <div className="sk-panel sk-stack" style={{ gap: 16, padding: 24 }}>
-        <Bone w={180} h={18} />
-        {range(3).map((index) => (
-          <div key={index} className="sk-stack" style={{ gap: 6 }}>
-            <Bone w={100} h={12} />
-            <Bone h={36} r={8} />
-          </div>
-        ))}
-        <Bone w={120} h={32} r={8} />
+      {tab === 'subscription' ? <AccountSkeleton section="subscription" /> : (
+        <div className="sk-panel">
+          <AccountSkeleton section={tab === 'security' || tab === 'ai' || tab === 'integrations' ? tab : 'profile'} />
+        </div>
+      )}
+    </div>
+  </div>
+);
+
+const SettingsSkeleton = ({ tab }: { tab: string | null }) => (
+  <div className="registry-page">
+    <div className="registry-page__header">
+      <div className="registry-page__title-row"><Bone w={112} h={22} /></div>
+      <div className="sk-profile__tabs">
+        <Bone w={60} /><Bone w={54} /><Bone w={84} />
       </div>
     </div>
-  </Busy>
+    <div className="registry-page__content settings-page__content">
+      <AccountSkeleton section={tab === 'integrations' || tab === 'plans' ? tab : 'team'} />
+    </div>
+  </div>
 );
 
 /** Respondent's questionnaire: a title and a few questions */
@@ -392,7 +387,7 @@ export const PublicFormSkeleton = ({ embedded = false }: { embedded?: boolean })
 
 /** Placeholder that matches the page about to open, by its address */
 export const RouteSkeleton = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const path = pathname.replace(/\/+$/, '') || '/';
 
   if (path === '/surveys') return <SurveysHomeSkeleton />;
@@ -400,7 +395,8 @@ export const RouteSkeleton = () => {
   if (/^\/(surveys|forms)\/(create|[^/]+\/edit)$/.test(path)) return <FormEditorSkeleton />;
   if (path.startsWith('/surveys/')) return <SurveyViewSkeleton view={researchRoute(path).view} />;
   if (/^\/(requests|forms)\/[^/]+$/.test(path)) return <DetailPageSkeleton />;
-  if (path === '/profile') return <ProfileSkeleton />;
+  if (path === '/profile') return <ProfileSkeleton tab={new URLSearchParams(search).get('tab')} />;
+  if (path === '/settings') return <SettingsSkeleton tab={new URLSearchParams(search).get('tab')} />;
   if (path === '/admin') return <RegistryPageSkeleton tabs />;
   return <RegistryPageSkeleton />;
 };

@@ -35,14 +35,16 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
   const [activeOrgId, setActiveOrgId] = useState<string | null>(
     () => localStorage.getItem(ACTIVE_ORG_KEY),
   );
-  const [isLoading, setIsLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const isLoading = refreshing || (!!user && loadedUserId !== user.id);
 
   const loadOrganizations = useCallback(async () => {
     if (!user) {
       setOrganizations([]);
       return;
     }
-    setIsLoading(true);
+    setRefreshing(true);
     try {
       const orgs = await fetchOrganizations();
       setOrganizations(orgs);
@@ -62,7 +64,7 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       setOrganizations([]);
     } finally {
-      setIsLoading(false);
+      setRefreshing(false);
     }
   }, [user]);
 
@@ -71,7 +73,10 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
 
     if (!user) {
       queueMicrotask(() => {
-        if (!cancelled) setOrganizations([]);
+        if (!cancelled) {
+          setOrganizations([]);
+          setLoadedUserId(null);
+        }
       });
       return () => {
         cancelled = true;
@@ -100,7 +105,7 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
         setOrganizations([]);
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoadedUserId(user.id);
       });
 
     return () => {

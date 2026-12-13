@@ -1,0 +1,23 @@
+name: svod-monitoring
+
+services:
+  monitoring:
+    image: svod-surveys-api
+    pull_policy: never
+    command: ['python', '/srv/serve-status.py']
+    restart: unless-stopped
+    user: '65534:65534'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      - ./serve-status.py:/srv/serve-status.py:ro
+      - ./status:/srv/status:ro
+    networks:
+      svod_internal:
+        aliases: [svod-monitoring]
+
+networks:
+  svod_internal:
+    external: true
+    name: svod-surveys_svod_internal

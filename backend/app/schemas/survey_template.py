@@ -1,6 +1,7 @@
-from typing import Any
+from typing import Annotated, Any
+from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 
 class SurveyTemplateItem(BaseModel):
@@ -16,6 +17,15 @@ class SurveyTemplateDetail(SurveyTemplateItem):
     methodology_meta: dict[str, Any]
 
 
+class TemplateRecommendationRequest(BaseModel):
+    organization_id: UUID
+    brief: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class TemplateRecommendation(SurveyTemplateItem):
+    reason: str
+
+
 class CreateSurveyFromTemplateRequest(BaseModel):
     template_id: str
     organization_id: str
@@ -27,5 +37,5 @@ class CreateSurveyFromTemplateRequest(BaseModel):
     def name_not_blank(cls, value: str) -> str:
         value = value.strip()
         if not value:
-            raise ValueError("Укажите название исследования")
+            raise ValueError("Укажите название опроса")
         return value

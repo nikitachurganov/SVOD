@@ -44,6 +44,8 @@
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | нет | `1440` | Срок жизни access-токена |
 | `CORS_ORIGINS` | да (production) | локальные адреса Vite и `https://servicedev.space` | JSON-список разрешённых origin. Для `localhost`/`127.0.0.1` на любом порту есть отдельное разрешение в `main.py` |
 | `APP_PUBLIC_URL` | да (production) | `http://localhost:5173` | Публичный адрес приложения: в него ведут ссылки в письмах |
+| `MCP_PUBLIC_URL` | для MCP | пусто | Публичный HTTPS-адрес MCP, например `https://surveys.svodservice.ru/api/mcp`. Пустое значение отключает подключение клиентов. [Настройка MCP](./MCP.md) |
+| `MCP_REDIRECT_URIS` | нет | `[]` | JSON-массив дополнительных точных HTTPS-адресов возврата для OAuth-клиентов MCP |
 
 ## Backend: хранилище файлов (S3)
 

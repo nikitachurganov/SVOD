@@ -15,7 +15,7 @@ export const ResourceCards = () => <div className="grid grid-cols-1 gap-5 md:gri
   <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border/80">
     <div>
       <h3 className="text-sm font-bold text-foreground">Примеры отчётов</h3>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Результаты исследований автоматически анализируются и визуализируются</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Результаты тестов автоматически анализируются и визуализируются</p>
     </div>
     <div className="pt-4"><Button variant="secondary" asChild className={HOME_BUTTON_CLASS}><Link to="/surveys/examples">Смотреть отчёты</Link></Button></div>
   </article>

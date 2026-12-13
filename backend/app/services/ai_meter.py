@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 ACTION_SURVEY_BUILD = "survey_build"
 ACTION_SURVEY_EDIT = "survey_edit"
+ACTION_TEMPLATE_RECOMMEND = "template_recommend"
 ACTION_AI_SUMMARY = "ai_summary"
 ACTION_AI_CHAT = "ai_chat"
 
@@ -236,6 +237,7 @@ async def _settle(
         if charge and reservation is not None
         else None
     )
+    charge_unit = "credit_tokens" if charged is not None else None
     # (in the team model the amount is set again below, from the balance the team really spends)
     try:
         async with async_session_factory() as session:
@@ -245,6 +247,7 @@ async def _settle(
                     session, reservation.team_org_id, tokens, collector.model
                 )
                 charged = taken.amount
+                charge_unit = "tokens" if taken.mode == team_billing_service.AI_FREE else "tokens_plus"
                 payer = reservation.payer
                 if payer.cap is not None:
                     await billing_repository.add_usage(
@@ -283,6 +286,7 @@ async def _settle(
                     survey_id=survey_id,
                     organization_id=organization_id,
                     charged_tokens=charged,
+                    charge_unit=charge_unit,
                     action=name,
                     calls=collector.calls,
                     model=collector.model,
@@ -320,7 +324,12 @@ async def action(
                 "message": "ИИ отключён для вашего аккаунта. Напишите в поддержку.",
             },
         )
-    reservation = await _reserve(user, organization_id, model)
+    if name == ACTION_TEMPLATE_RECOMMEND:
+        # Service-funded selection still respects the daily budget and logs provider cost.
+        await check_service_budget()
+        reservation = None
+    else:
+        reservation = await _reserve(user, organization_id, model)
     collector = ai_usage.UsageCollector(
         model_override=reservation.model if reservation is not None else None
     )

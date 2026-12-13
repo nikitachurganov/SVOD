@@ -7,7 +7,7 @@ from prometheus_client import start_http_server
 from app.core.config import settings
 from app.core.database import async_session_factory
 from app.services import account_deletion_service
-from app.services import ops_alert_service, payment_service, subscription_lifecycle_service
+from app.services import mcp_oauth_service, ops_alert_service, payment_service, subscription_lifecycle_service
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("svod.worker")
@@ -38,6 +38,12 @@ async def run() -> None:
     while True:
         if settings.BILLING_ENABLED:
             await run_billing_tick()
+        if settings.MCP_PUBLIC_URL:
+            try:
+                async with async_session_factory() as session:
+                    await mcp_oauth_service.prune_expired(session)
+            except Exception:
+                logger.exception("Could not remove expired MCP grants")
         await asyncio.sleep(max(settings.BILLING_TICK_SECONDS, 1))
 
 

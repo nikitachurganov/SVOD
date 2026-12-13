@@ -6,31 +6,8 @@ import { AppButton as Button } from '@/shared/ui/AppButton';
 import { IS_CLASSIC } from '../../shared/config/design';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { CompareDemo, PathDemo, RevertDemo } from './DesignUpdateDemos';
+import { hasSeenDesignUpdate, rememberDesignUpdate } from './designUpdateSeen';
 import './design-update.css';
-
-/**
- * Bump the version when a next redesign should be announced again: everybody sees the new notice once.
- * The mark is kept per person, so a shared browser still shows it to each of them.
- */
-const NOTICE_VERSION = 'v1';
-const storageKey = (userId: string) => `svod.design-update-seen:${NOTICE_VERSION}:${userId}`;
-
-const wasSeen = (userId: string): boolean => {
-  try {
-    return window.localStorage.getItem(storageKey(userId)) === '1';
-  } catch {
-    // Without storage the notice cannot be remembered: do not nag on every page load
-    return true;
-  }
-};
-
-const markSeen = (userId: string): void => {
-  try {
-    window.localStorage.setItem(storageKey(userId), '1');
-  } catch {
-    // The notice is simply shown again next time
-  }
-};
 
 interface Slide {
   title: string;
@@ -40,8 +17,8 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    title: 'Опросы теперь исследования',
-    text: 'Откройте исследование с главной: форма, аналитика, вопросы, ответы и настройки опроса собраны на одной странице.',
+    title: 'Опросы в разделе «Тесты»',
+    text: 'Откройте тест с главной. Форма, аналитика, вопросы, ответы и настройки опроса собраны на одной странице.',
     Demo: PathDemo,
   },
   {
@@ -70,11 +47,11 @@ export const DesignUpdateModal = () => {
   const isPhone = useMediaQuery('(max-width: 767px)');
 
   const onboardingBusy = profile?.onboarding?.needsSurvey ?? false;
-  const open = !IS_CLASSIC && !!userId && !onboardingBusy && !dismissed && !wasSeen(userId);
+  const open = !IS_CLASSIC && !!userId && !onboardingBusy && !dismissed && !hasSeenDesignUpdate(userId);
   const last = index === SLIDES.length - 1;
 
   const close = () => {
-    if (userId) markSeen(userId);
+    if (userId) rememberDesignUpdate(userId);
     setDismissed(true);
   };
 

@@ -1,3 +1,4 @@
+import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useEffect, useState } from 'react';
 import { getSubscriptionHistory } from '../../shared/api/billing.api';
 import type { SubscriptionHistoryItem } from '../../types/billing';
@@ -7,7 +8,7 @@ import './billing.css';
 
 /** What happened to the plan, newest first: paid, seats added, ended, refunded. Nothing is drawn while empty. */
 export const SubscriptionHistory = ({ reloadKey }: { reloadKey: number }) => {
-  const [items, setItems] = useState<SubscriptionHistoryItem[]>([]);
+  const [items, setItems] = useState<SubscriptionHistoryItem[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -15,12 +16,15 @@ export const SubscriptionHistory = ({ reloadKey }: { reloadKey: number }) => {
       .then((next) => {
         if (!cancelled) setItems(next);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setItems((current) => current ?? []);
+      });
     return () => {
       cancelled = true;
     };
   }, [reloadKey]);
 
+  if (!items) return <AccountSkeleton section="purchases" />;
   if (items.length === 0) return null;
 
   return (

@@ -1,34 +1,38 @@
 /**
  * Brand palette + semantic design tokens.
  *
- * Visual language: Google / Gemini (Material 3) surfaces and shapes with the СВОД orange as the
- * one accent — see docs/DESIGN_GEMINI_STYLE.md (variant B). Values resolve on <html>: Ant Design
- * CSS variables are scoped to ConfigProvider and cannot safely be referenced from root properties.
+ * The sign-in form and survey home share these СВОД foundations. Semantic tokens
+ * are available to both the page and any overlays attached to the document.
  */
 
 :root {
-  /* Orange tonal palette (M3 tones: 50 ≈ 95, 100 ≈ 90, 200 ≈ 80, 500 = brand) */
   --brand-50: #ffede6;
   --brand-100: #ffdbcc;
   --brand-200: #ffb595;
   --brand-300: #ff9c6e;
   --brand-400: #ff7a45;
-  --brand-500: #c2410c;
+  --brand-500: var(--core-orange-default);
   --brand-600: #9a3412;
   --brand-700: #b83d09;
   --brand-800: #993107;
   --brand-900: #7a2605;
 
-  /* Type: Google Sans for headings, buttons and navigation; Google Sans Text for body copy */
-  --app-font-display: 'Google Sans', 'Google Sans Text', Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --app-font-text: 'Google Sans Text', 'Google Sans', Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-font-display: var(--app-font-text);
 
-  /* Shape (M3): pills for anything pressable, 28 for dialogs and sheets */
+  /* Controls, cards and containers */
   --app-radius-xs: 8px;
   --app-radius-sm: 12px;
   --app-radius-md: 16px;
   --app-radius-lg: 24px;
-  --app-radius-xl: 28px;
+  --app-radius-xl: 24px;
+  --app-control-xs: 24px;
+  --app-control-sm: 36px;
+  --app-control-md: 44px;
+  --app-control-lg: 64px;
+  --app-field-radius: var(--app-radius-sm);
+  --app-field-height: var(--app-control-md);
+  --app-field-padding: var(--app-space-4);
   --app-radius-pill: 999px;
 
   /* Elevation: only floating things get a shadow */
@@ -50,100 +54,70 @@
 /* ── Light ─────────────────────────────────────────────────────────────── */
 :root,
 html[data-theme='light'] {
+  --app-neutral-ink: var(--core-black-default);
   /* Canvas (page, header, side panel) and the white content panel on it */
-  --app-bg: #f8f9fa;
-  --app-bg-hover: #e8eaed;
-  --app-surface: #ffffff;
-  --app-surface-elevated: #ffffff;
-  /* surface-container-low / -container: tiles, the input pill, hover */
-  --app-surface-accent: #f1f3f4;
-  --app-surface-hover: #f1f3f4;
-  --app-surface-selected: var(--brand-100);
-  --app-surface-selected-hover: #ffcfb8;
-  --app-highlight: var(--brand-50);
-  --app-input-bg: #ffffff;
-  --app-pill-bg: #f1f3f4;
-  --app-pill-bg-focus: #ffffff;
-  /* surface-dim: a work area under white cards (the form builder canvas, Google Forms) */
+  --app-bg: var(--primitive-background-canvas);
+  --app-bg-hover: var(--primitive-background-hover);
+  --app-surface: var(--primitive-background-surface);
+  --app-surface-elevated: var(--primitive-background-elevated);
+  /* Tiles, filled controls and their hover states */
+  --app-surface-accent: var(--primitive-background-subtle);
+  --app-surface-hover: var(--primitive-background-hover);
+  --app-surface-selected: var(--primitive-background-selected);
+  --app-surface-selected-hover: var(--primitive-background-selected-hover);
+  --app-highlight: var(--primitive-background-highlight);
+  --app-input-bg: var(--app-surface);
+  --app-field-disabled-bg: var(--primitive-background-subtle);
+  --app-field-hover-bg: color-mix(in srgb, var(--app-neutral-ink) 4%, var(--app-input-bg));
+  --app-field-focus-border: var(--app-neutral-ink);
+  --app-action-hover: var(--primitive-background-brand-hover);
+  --app-action-pressed: var(--primitive-background-brand-pressed);
+  --app-contrast-action: var(--primitive-background-contrast);
+  --app-contrast-action-hover: var(--primitive-background-contrast-hover);
+  --app-contrast-action-pressed: var(--primitive-background-contrast-pressed);
+  --app-contrast-action-text: var(--primitive-text-inverse);
+  --app-pill-bg: var(--primitive-background-subtle);
+  --app-pill-bg-focus: var(--app-surface);
+  /* Workspace surface behind cards */
   --app-surface-dim: #f1f3f4;
 
-  --app-border: #dadce0;
-  --app-border-secondary: #e8eaed;
-  --app-border-strong: #80868b;
+  --app-border: var(--primitive-border-default);
+  --app-border-secondary: var(--primitive-border-subtle);
+  --app-border-strong: var(--primitive-border-strong);
 
-  --app-text: #1f1f1f;
-  --app-text-secondary: #444746;
-  --app-text-placeholder: #747775;
-  --app-text-helper: #5f6368;
-  --app-text-error: #c83532;
-  --app-text-on-brand: #ffffff;
+  --app-text: var(--primitive-text-primary);
+  --app-text-secondary: var(--primitive-text-secondary);
+  --app-text-placeholder: var(--primitive-text-placeholder);
+  --app-text-helper: var(--app-text-secondary);
+  --app-text-error: var(--primitive-text-error);
+  --app-text-on-brand: var(--primitive-text-on-brand);
 
-  --app-primary: var(--brand-500);
-  --app-link: #fd6a12;
-  --app-link-hover: #e85a08;
-  --app-focus: var(--brand-500);
-  /* primary-container / on-primary-container: the selected nav pill, chips, tonal buttons */
-  --app-menu-active-bg: var(--brand-100);
-  --app-menu-active-text: var(--brand-900);
+  --app-primary: var(--primitive-background-brand);
+  --app-link: var(--primitive-text-brand);
+  --app-link-hover: var(--app-link);
+  --app-focus: var(--primitive-border-focus);
+  /* Selected navigation and controls */
+  --app-menu-active-bg: var(--app-surface-selected);
+  --app-menu-active-text: var(--app-link);
 
-  --app-success: #146c2e;
-  --app-warning: #b45309;
-  --app-info: #0b57d0;
+  --app-success: var(--primitive-text-success);
+  --app-warning: var(--primitive-text-warning);
+  --app-info: var(--primitive-text-info);
   --app-sidebar-org-link: var(--app-link);
   --app-sidebar-org-link-hover: var(--app-link-hover);
-  /* red/600 in the Figma kit (UI кит → Primitives); the same hex as --app-text-error above */
-  --app-error: #c83532;
-  --app-overlay: rgba(0, 0, 0, 0.32);
-  --app-shadow: rgba(0, 0, 0, 0.15);
+  --app-error: var(--primitive-text-error);
+  --app-overlay: var(--primitive-overlay-scrim);
+  --app-shadow: var(--primitive-effect-shadow);
 
   --app-menu-radius: var(--app-radius-md);
   --app-menu-shadow: var(--app-elevation-2);
 }
 
-/* ── Dark (Gemini dark surfaces) ───────────────────────────────────────── */
+/* ── Dark ──────────────────────────────────────────────────────────────── */
 html[data-theme='dark'] {
-  --app-bg: #131314;
-  --app-bg-hover: #282a2c;
-  --app-surface: #1e1f20;
-  --app-surface-elevated: #282a2c;
-  --app-surface-accent: #282a2c;
-  --app-surface-hover: #333537;
-  --app-surface-selected: #4a2412;
-  --app-surface-selected-hover: #5c2e18;
-  --app-highlight: #4a2412;
-  --app-input-bg: #1e1f20;
-  --app-pill-bg: #282a2c;
-  --app-pill-bg-focus: #333537;
+  --app-neutral-ink: var(--core-white-default);
   --app-surface-dim: #131314;
-
-  --app-border: #444746;
-  --app-border-secondary: #393b3d;
-  --app-border-strong: #8e918f;
-
-  --app-text: #e3e3e3;
-  --app-text-secondary: #c4c7c5;
-  --app-text-placeholder: #8e918f;
-  --app-text-helper: #a8abaa;
-  --app-text-error: #f2b8b5;
-  /* on-primary: dark text on the pastel orange */
-  --app-text-on-brand: #561f00;
-
-  --app-primary: var(--brand-200);
-  --app-link: #ff8a3d;
-  --app-link-hover: #ffa66b;
-  --app-focus: var(--brand-200);
-  --app-menu-active-bg: #4a2412;
-  --app-menu-active-text: var(--brand-100);
-
-  --app-success: #6dd58c;
-  --app-warning: #ffb951;
-  --app-info: #a8c7fa;
-  --app-sidebar-org-link: var(--app-link);
-  --app-sidebar-org-link-hover: var(--app-link-hover);
-  --app-error: #f2b8b5;
-  --app-overlay: rgba(0, 0, 0, 0.6);
   --app-shadow: rgba(0, 0, 0, 0.45);
 
-  --app-menu-radius: var(--app-radius-md);
   --app-menu-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 6px 2px rgba(0, 0, 0, 0.35);
 }

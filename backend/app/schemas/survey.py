@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from typing import Any, Literal
 
@@ -393,6 +394,28 @@ class QuestionAnswersPage(BaseModel):
     label: str
     total: int
     items: list[QuestionAnswerItem]
+
+
+class ExternalAnalysisInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=16000, description="Plain-text analysis with findings and limitations.")
+
+
+class ExternalAnalysisItem(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    title: str
+    body: str
+    client_name: str
+    created_at: datetime
+
+
+class ExternalAnalysisPage(BaseModel):
+    items: list[ExternalAnalysisItem]
+    next_offset: int | None = None
 
 
 class SurveyAiSummary(BaseModel):

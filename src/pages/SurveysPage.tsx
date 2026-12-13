@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Dropdown, Empty, Grid, Input } from 'antd';
+import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
+import { Empty, Grid, Input } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import type { MenuProps } from 'antd';
-import { FileTextOutlined, FolderOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SendOutlined } from '../shared/ui/materialIcons';
+import { FileTextOutlined, FolderOutlined, PlusOutlined, SearchOutlined, SendOutlined } from '../shared/ui/materialIcons';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -144,17 +145,6 @@ export const SurveysPage = () => {
     }
   };
 
-  const menuFor = (project: SurveyProject): MenuProps => ({
-    items: [
-      { key: 'rename', label: 'Изменить' },
-      { key: 'delete', label: 'Удалить', danger: true },
-    ],
-    onClick: ({ key }) => {
-      if (key === 'rename') openForm(project);
-      if (key === 'delete') setDeleting(project);
-    },
-  });
-
   const deleteBlocked = !!deleting && deleting.surveys_count > 0;
   const startWithAi = () => {
     const prompt = researchPrompt.trim();
@@ -285,14 +275,7 @@ export const SurveysPage = () => {
                       {project.name}
                     </Link>
                     {canEdit && (
-                      <Dropdown menu={menuFor(project)} trigger={['click']} placement="bottomRight">
-                        <Button
-                          type="text"
-                          className="project-env__menu"
-                          icon={<MoreOutlined />}
-                          aria-label={`Действия с проектом «${project.name}»`}
-                        />
-                      </Dropdown>
+                      <ProjectMenu name={project.name} onEdit={() => openForm(project)} onDelete={() => setDeleting(project)} />
                     )}
                   </div>
                   <div className="project-env__count">{pluralizeSurveys(project.surveys_count)}</div>
@@ -301,14 +284,14 @@ export const SurveysPage = () => {
             ))}
           </ul>
         )}
-        <section className="home-section" aria-label="Недавние исследования">
-          <h2 className="home-section__title">Недавние исследования</h2>
+        <section className="home-section" aria-label="Недавние тесты">
+          <h2 className="home-section__title">Недавние тесты</h2>
           {surveysLoading ? (
             <div role="status" aria-busy="true" aria-label="Загрузка опросов">
               <Bone w="100%" h={66} style={{ marginBottom: 10 }} />
               <Bone w="100%" h={66} />
             </div>
-          ) : surveysFailed ? <Alert type="error" showIcon message="Не удалось загрузить недавние исследования" action={<Button onClick={load}>Повторить</Button>} /> : recentSurveys.length === 0 ? (
+          ) : surveysFailed ? <Alert type="error" showIcon message="Не удалось загрузить недавние тесты" action={<Button onClick={load}>Повторить</Button>} /> : recentSurveys.length === 0 ? (
             <div className="recent-empty">
               <FileTextOutlined className="recent-empty__icon" aria-hidden />
               <div className="recent-empty__body">

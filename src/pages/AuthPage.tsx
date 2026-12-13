@@ -1,5 +1,7 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { Alert, Checkbox, Divider, Form, Input, Segmented, Typography } from 'antd';
+import { Checkbox, Divider, Form, Input, Typography } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Moon, Sun } from 'lucide-react';
 import axios from 'axios';
@@ -54,8 +56,8 @@ const glueShortWords = (text: string) =>
 
 /** One line under the heading of the form card */
 const SUBTITLES: Record<AuthMode, string> = {
-  signIn: 'Войдите, чтобы вести исследования и смотреть результаты.',
-  signUp: 'Пара минут — и можно запускать первое исследование.',
+  signIn: 'Войдите, чтобы проводить тесты и смотреть результаты.',
+  signUp: 'Пара минут — и можно запускать первый тест.',
   forgot: 'Укажите почту, с которой вы регистрировались, — мы отправим ссылку для смены пароля.',
 };
 
@@ -358,7 +360,7 @@ export const AuthPage = () => {
       <div className="auth-page__social-row">
         <Button
           block
-          className="auth-page__social-btn"
+          variant="filled"
           disabled={loading || !oauthProviders.includes('yandex')}
           onClick={() => startOAuth('yandex')}
         >
@@ -415,7 +417,7 @@ export const AuthPage = () => {
         </Button>
       </div>
 
-      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit">
+      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit button-contrast">
         {loading ? 'Вход…' : 'Войти'}
       </Button>
     </form>
@@ -430,7 +432,7 @@ export const AuthPage = () => {
         description={`Если аккаунт с адресом ${forgotEmail.trim()} существует, мы отправили письмо со ссылкой для смены пароля. Ссылка действует ограниченное время и работает один раз. Если письма нет, загляните в «Спам».`}
         className="auth-page__alert"
       />
-      <Button type="primary" block className="auth-page__submit" onClick={() => switchMode('signIn')}>
+      <Button type="primary" block className="auth-page__submit button-contrast" onClick={() => switchMode('signIn')}>
         Вернуться ко входу
       </Button>
     </div>
@@ -454,7 +456,7 @@ export const AuthPage = () => {
         </Form.Item>
       </Form>
 
-      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit auth-page__submit--reset">
+      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit auth-page__submit--reset button-contrast">
         {loading ? 'Отправка…' : 'Отправить ссылку'}
       </Button>
     </form>
@@ -539,7 +541,7 @@ export const AuthPage = () => {
         )}
       </Form>
 
-      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit">
+      <Button type="primary" htmlType="submit" loading={loading} block className="auth-page__submit button-contrast">
         {signUpStep === 'email' ? 'Продолжить' : loading ? 'Создание аккаунта…' : 'Создать аккаунт'}
       </Button>
       {signUpStep === 'details' && returnToEmail}
@@ -577,12 +579,12 @@ export const AuthPage = () => {
       <section ref={panelRef} className="auth-page__panel" aria-labelledby="auth-heading">
         <div className="auth-page__panel-actions">
           <p className="auth-page__switch">{switchPrompt}</p>
-          <Segmented
+          <Tabs
+            variant="plate"
             className="auth-page__theme-control"
-            size="middle"
             value={themeMode}
             aria-label="Переключение темы"
-            onChange={(value) => {
+            onValueChange={(value) => {
               if (value !== themeMode) toggleTheme();
             }}
             options={[

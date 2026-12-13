@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties, type TextareaHTMLAttributes } from 'react';
+import type { FieldBackground } from '../fieldBackground';
 
 interface AutoGrowInputProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'rows'> {
@@ -7,6 +8,9 @@ interface AutoGrowInputProps
   style?: CSSProperties;
   /** Allows line breaks (paragraphs of a text block); by default it behaves like an input */
   multiline?: boolean;
+  /** Show a fixed number of rows and scroll longer text inside the field. */
+  fixedRows?: number;
+  background?: FieldBackground;
 }
 
 /**
@@ -19,22 +23,27 @@ export const AutoGrowInput = ({
   style,
   onKeyDown,
   multiline = false,
+  fixedRows,
+  background,
+  className,
   ...rest
 }: AutoGrowInputProps) => {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element || fixedRows !== undefined) return;
     element.style.height = 'auto';
     element.style.height = `${element.scrollHeight}px`;
-  }, [value]);
+  }, [value, fixedRows]);
 
   return (
     <textarea
       {...rest}
+      className={background ? ['sv-field', className].filter(Boolean).join(' ') : className}
+      data-field-background={background}
       ref={ref}
-      rows={1}
+      rows={fixedRows ?? 1}
       value={value}
       onChange={(event) =>
         onChange(multiline ? event.target.value : event.target.value.replace(/\r?\n/g, ' '))
@@ -46,7 +55,9 @@ export const AutoGrowInput = ({
       style={{
         display: 'block',
         resize: 'none',
-        overflow: 'hidden',
+        height: fixedRows !== undefined ? 'auto' : undefined,
+        overflowX: 'hidden',
+        overflowY: fixedRows !== undefined ? 'auto' : 'hidden',
         fontFamily: 'inherit',
         lineHeight: 'inherit',
         ...style,

@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bell } from 'lucide-react';
@@ -49,12 +50,12 @@ export const NotificationsBell = ({ open, onOpenChange, className }: Props) => {
     <Tooltip open={hintOpen && !open} onOpenChange={setHintOpen}>
       <TooltipTrigger asChild>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={label} className={className}>
+          <UiButton variant="ghost" size="icon-sm" type="button" aria-label={label} className={className}>
             <span className="relative flex items-center justify-center">
               <Bell className="h-4 w-4" />
               {pendingCount > 0 && <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fc8507] px-1 text-[10px] font-bold text-white">{count}</span>}
             </span>
-          </button>
+          </UiButton>
         </PopoverTrigger>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6}>{label}</TooltipContent>

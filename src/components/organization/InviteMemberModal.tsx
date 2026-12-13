@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Select, Typography } from 'antd';
+import { Form, Input, Select, Typography } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckCircleFilled, CopyOutlined, MailOutlined } from '../../shared/ui/materialIcons';

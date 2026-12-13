@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Drawer, Tabs, notification } from 'antd';
+import { Drawer, Tabs } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { AiGlow } from '@/shared/ui/AiGlow';
+import { AiButton } from '@/shared/ui/AiButton';
 import {
   ArrowLeftOutlined,
-  AutoAwesomeOutlined,
   DeleteOutlined,
   EyeOutlined,
   PlusOutlined,
@@ -60,10 +61,6 @@ import { useResearchUnsavedChanges } from '../../hooks/useResearchUnsavedChanges
 import { IS_CLASSIC } from '../../config/design';
 import { CANVAS_BACKGROUND } from './canvasStyle';
 
-/** Same look as «Спросить ИИ» on the survey page; the glow itself is in research-platform.css */
-const AI_TOGGLE_CLASS =
-  'survey-ai-toggle bg-fill hover:bg-fill-hover dark:bg-fill dark:hover:bg-fill-hover aria-pressed:border-primary dark:aria-pressed:border-primary';
-
 // ─── Public props ─────────────────────────────────────────────────────────────
 
 export interface FormEditorProps {
@@ -93,6 +90,8 @@ export interface FormEditorProps {
   initialAiOpen?: boolean;
   /** Sent to the AI chat as soon as the editor opens */
   initialAiPrompt?: string;
+  /** Editable text that is never sent automatically. */
+  initialAiDraft?: string;
 }
 
 // ─── HeaderTitleInput ─────────────────────────────────────────────────────────
@@ -279,6 +278,7 @@ const ToolPanelDropZone = ({
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
+          marginInlineEnd: !IS_CLASSIC && !deleteMode ? 20 : 0,
           // New design: no line between the panel and the canvas, they are one surface
           borderRight: deleteMode
             ? '2px dashed var(--app-error)'
@@ -287,7 +287,6 @@ const ToolPanelDropZone = ({
             ? 'color-mix(in srgb, var(--app-error) 10%, var(--app-surface))'
             : 'var(--app-surface)',
           transition: 'background 150ms ease, border-color 150ms ease, border-width 150ms ease',
-          // The panel scrolls its list of fields itself, under the pinned title and search (ToolPanel)
           overflow: 'hidden',
         }}
       >
@@ -570,6 +569,7 @@ export const FormEditor = ({
   aiHistoryStorageKey,
   initialAiOpen = false,
   initialAiPrompt,
+  initialAiDraft = '',
 }: FormEditorProps) => {
   const isSurvey = mode === 'survey';
   const entityName = isSurvey ? 'опроса' : 'формы';
@@ -578,7 +578,7 @@ export const FormEditor = ({
   );
   // AI chat history is kept here: the panel unmounts in preview mode and when it is closed
   const [aiEntries, setAiEntries] = useState<ChatEntry[]>(initialAiEntries);
-  const [aiDraft, setAiDraft] = useState('');
+  const [aiDraft, setAiDraft] = useState(initialAiDraft);
   const [pendingAiPrompt, setPendingAiPrompt] = useState(initialAiPrompt?.trim() || undefined);
   const [initialAiCount] = useState(initialAiEntries.length);
   const [formTitle, setFormTitle] = useState<string>(initialTitle);
@@ -736,13 +736,15 @@ export const FormEditor = ({
         window.clearTimeout(prev.timeoutId);
       }
 
-      const expiresAt = Date.now() + 5000;
+      const now = Date.now();
+      const expiresAt = now + 5000;
       const timeoutId = window.setTimeout(() => {
         if (pendingDeletionRef.current?.expiresAt === expiresAt) {
           updatePendingDeletion(null);
         }
       }, 5000);
 
+      setUndoNow(now);
       updatePendingDeletion({
         field: cloneField(field),
         pageId: activePageId,
@@ -788,7 +790,7 @@ export const FormEditor = ({
 
   useEffect(() => {
     if (!pendingDeletion) {
-      notification.destroy(DELETION_NOTIFICATION_KEY);
+      toast.dismiss(DELETION_NOTIFICATION_KEY);
       return;
     }
 
@@ -797,20 +799,17 @@ export const FormEditor = ({
       Math.ceil((pendingDeletion.expiresAt - undoNow) / 1000),
     );
 
-    notification.warning({
-      key: DELETION_NOTIFICATION_KEY,
-      message: 'Элемент удален',
+    toast.warning('Элемент удалён', {
+      id: DELETION_NOTIFICATION_KEY,
       description: `Можно вернуть в течение ${secondsLeft} сек.`,
-      duration: 0,
-      placement: 'bottomRight',
-      onClose: clearPendingDeletion,
-      btn: (
-        <Button size="small" onClick={handleUndoDelete}>
-          Вернуть
-        </Button>
-      ),
+      duration: Infinity,
+      position: 'bottom-right',
+      onDismiss: clearPendingDeletion,
+      action: { label: 'Вернуть', onClick: handleUndoDelete },
     });
   }, [pendingDeletion, undoNow, clearPendingDeletion, handleUndoDelete]);
+
+  useEffect(() => () => { toast.dismiss(DELETION_NOTIFICATION_KEY); }, []);
 
   const setActivePageFields = useCallback(
     (updater: (fields: FormFieldInstance[]) => FormFieldInstance[]) => {
@@ -1193,9 +1192,8 @@ export const FormEditor = ({
 
   // One AI button for both designs; only its place in the header row differs
   const aiBuilderButton = !isPreviewMode && (
-    <Button
-      className={IS_CLASSIC ? undefined : AI_TOGGLE_CLASS}
-      icon={IS_CLASSIC ? <RobotOutlined /> : <><AutoAwesomeOutlined /><AiGlow /></>}
+    <AiButton
+      icon={IS_CLASSIC ? <RobotOutlined /> : undefined}
       data-tour="ai-builder"
       aria-pressed={isAiPanelOpen}
       aria-label="ИИ-конструктор"
@@ -1204,7 +1202,7 @@ export const FormEditor = ({
       disabled={isSaving}
     >
       {isMobile ? null : 'ИИ-конструктор'}
-    </Button>
+    </AiButton>
   );
 
   return (

@@ -108,11 +108,6 @@
   border-radius: 0 16px 16px 16px;
 }
 
-.survey-card.sk-card:hover {
-  border-color: var(--app-border-secondary);
-  box-shadow: none;
-}
-
 /* Survey page */
 .sk-stats {
   display: grid;
@@ -183,17 +178,30 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 32px 24px;
   background: var(--app-bg);
 }
 
 .sk-profile__layout {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   width: min(100%, 960px);
   margin: 0 auto;
+}
+
+.sk-profile__tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 45px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--app-border-secondary);
+}
+
+.sk-profile__tabs > * {
+  flex: none;
 }
 
 /* Public questionnaire */
@@ -258,13 +266,17 @@
     padding: 12px;
   }
 
-  .sk-detail,
-  .sk-profile__layout {
+  .sk-detail {
     grid-template-columns: 1fr;
   }
 
   .sk-profile {
     padding: 16px;
+  }
+
+  .sk-profile__layout,
+  .sk-profile__tabs {
+    gap: 16px;
   }
 
   .sk-table__row {

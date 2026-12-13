@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Input } from 'antd';
+import { Input } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, DownloadOutlined, InboxOutlined, PauseCircleOutlined, PlayCircleOutlined } from '../materialIcons';
@@ -51,7 +52,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
   };
 
   return (
-    <section className="research-publication" aria-label="Настройки исследования">
+    <section className="research-publication" aria-label="Настройки теста">
       <div className="research-publication__status">
         {/* The action that changes the collection stands beside the status it changes, not below the link */}
         <div className="research-publication__status-head">
@@ -74,7 +75,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
             <div>
               <Input id="research-public-link" value={link} readOnly onFocus={(event) => event.target.select()} />
               {/* The same height and corners as the link field beside it */}
-              <Button className="h-10 rounded-[12px]" icon={<CopyOutlined />} onClick={() => void copy()}>{copied ? 'Скопировано' : 'Скопировать'}</Button>
+              <Button icon={<CopyOutlined />} onClick={() => void copy()}>{copied ? 'Скопировано' : 'Скопировать'}</Button>
             </div>
             {copyError && <p role="alert">Не удалось скопировать. Выделите ссылку и скопируйте вручную.</p>}
           </div>
@@ -99,7 +100,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
       )}
 
       {!archived && (
-        <Alert type="warning" showIcon message="Сохраняйте сопоставимость ответов" description="После появления ответов система ограничивает удаление и изменение структуры вопросов. Для другой гипотезы создайте отдельное исследование. Остановка приёма не снимает эти ограничения." />
+        <Alert type="warning" showIcon message="Сохраняйте сопоставимость ответов" description="После появления ответов система ограничивает удаление и изменение структуры вопросов. Для другой гипотезы создайте отдельный тест. Остановка приёма не снимает эти ограничения." />
       )}
       <div className="research-publication__checklist">
         <h3>Ответы</h3>
@@ -108,7 +109,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
       </div>
       {canEdit && !archived && <div className="research-publication__checklist">
         <h3>Архив</h3>
-        <p>Опрос уйдёт из списка исследований и перестанет принимать ответы. Собранные данные сохранятся.</p>
+        <p>Опрос уйдёт из списка тестов и перестанет принимать ответы. Собранные данные сохранятся.</p>
         <Button danger icon={<InboxOutlined />} aria-busy={busy} loading={busy} onClick={onArchive}>В архив</Button>
       </div>}
       <Modal open={stopOpen} title="Остановить приём ответов?" okText="Остановить приём" cancelText="Продолжить сбор" confirmLoading={busy} onCancel={() => setStopOpen(false)} onOk={() => { setStopOpen(false); onChangeStatus('closed'); }}><p>Новые ответы по ссылке перестанут приниматься. Собранные данные сохранятся. Приём можно открыть снова.</p></Modal>

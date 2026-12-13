@@ -2,7 +2,7 @@ import type { AdminLimits, AdminUserRow } from '../../types/admin';
 
 export const PLAN_TITLES: Record<string, string> = {
   start: 'Старт',
-  pack: 'Исследование',
+  pack: 'Тест',
   researcher: 'Исследователь',
 };
 
@@ -24,7 +24,7 @@ export const INTERVAL_LABELS: Record<string, string> = {
 export const REQUEST_TERM_LABELS: Record<string, string> = {
   month: 'на месяц',
   year: 'на год',
-  one_off: 'разовый доступ «Исследование»',
+  one_off: 'разовый доступ «Тест»',
 };
 
 /** How many days the plan runs when nobody names a term: the same as the server's default */
@@ -85,12 +85,7 @@ export const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: strin
   mismatch: { label: 'Сумма не совпала', color: 'error' },
 };
 
-export const AI_ACTION_LABELS: Record<string, string> = {
-  survey_build: 'Создание опроса',
-  survey_edit: 'Правка опроса',
-  ai_summary: 'ИИ-резюме',
-  ai_chat: 'Чат по результатам',
-};
+export { AI_ACTION_LABELS } from '../billing/billingFormat';
 
 export const personName = (user: Pick<AdminUserRow, 'first_name' | 'last_name' | 'middle_name'>) =>
   [user.last_name, user.first_name, user.middle_name].filter(Boolean).join(' ');

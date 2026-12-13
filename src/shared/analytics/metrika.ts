@@ -85,7 +85,7 @@ const ensureStarted = (): boolean => {
 // ─── Просмотры страниц ───────────────────────────────────────────────────────
 
 // Страницы людей, которые отвечают на опрос: они не клиенты и их данных в Метрике быть не должно
-const EXCLUDED_PATHS = /^\/(survey\/|surveys\/[^/]+\/preview)/;
+const EXCLUDED_PATHS = /^\/(survey\/|surveys\/[^/]+\/preview|mcp\/connect$)/;
 // Адреса, где в пути лежит токен-ссылка из письма или с лендинга
 const TOKEN_PATHS = /^\/(verify-email|reset-password|activate|join|demo|surveys\/from-demo)\/[^/]+/;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;

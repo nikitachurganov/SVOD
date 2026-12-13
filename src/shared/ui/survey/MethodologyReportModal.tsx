@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Spin } from 'antd';
+import { Spin } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, DownloadOutlined } from '../materialIcons';
@@ -161,7 +162,7 @@ export const MethodologyReportModal = ({
       {!loading && report && (
         <div style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 8 }}>
           <p style={{ color: 'var(--app-text-secondary)', fontSize: 13, marginTop: 0 }}>
-            Текст можно вставить в раздел работы, посвящённый методологии исследования.
+            Текст можно вставить в раздел работы, посвящённый методологии опроса.
           </p>
           {blocks.map(renderBlock)}
         </div>

@@ -1,8 +1,11 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Input } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
+import { ScrollArea } from 'radix-ui';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
 import { IS_CLASSIC } from '../config/design';
+import type { FieldBackground } from './fieldBackground';
+import './ToolPanel.css';
 
 // Headings follow the type scale of docs/BRANDING.md, like the other pages: the panel title is Title M,
 // the group names are Caption in sentence case (capitals are kept for short badges only)
@@ -115,6 +118,7 @@ const ALL_FIELDS: FieldTypeItem[] = [
 const CATEGORIES = [...new Set(ALL_FIELDS.map((f) => f.category))];
 
 interface ToolPanelProps {
+  searchBackground?: FieldBackground;
   isCompact?: boolean;
   onFieldAdd?: (fieldKey: string) => void;
   /** Touch layout: tap a field to add it (no drag), tighter padding */
@@ -124,6 +128,7 @@ interface ToolPanelProps {
 }
 
 export const ToolPanel = ({
+  searchBackground = 'white',
   isCompact = false,
   onFieldAdd,
   tapToAdd = false,
@@ -156,7 +161,45 @@ export const ToolPanel = ({
   const pinHeader = !tapToAdd;
   const padding = tapToAdd ? 16 : 20;
   // New design: the editor container gives the left field, so the title and the fields start at the edge of the header
-  const start = pinHeader && !IS_CLASSIC ? 0 : padding;
+  const inlinePadding = IS_CLASSIC ? padding : 0;
+
+  const fieldGroups = hasResults ? (
+    Object.entries(groupedByCategory).map(([category, fields]) => (
+      <div key={category}>
+        <span style={IS_CLASSIC ? CLASSIC_GROUP_LABEL_STYLE : GROUP_LABEL_STYLE}>
+          {category}
+        </span>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: isCompact ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+            rowGap: 4,
+            columnGap: 8,
+          }}
+        >
+          {fields.map((item) => {
+            const meta = FIELD_GROUP_META[item.category];
+            return (
+              <DraggableFieldItem
+                key={item.key}
+                fieldKey={item.key}
+                label={item.label}
+                iconName={item.iconName}
+                iconColor={meta?.iconColor}
+                iconBackground={meta?.iconBg}
+                onDoubleClickAdd={onFieldAdd}
+                tapToAdd={tapToAdd}
+              />
+            );
+          })}
+        </div>
+      </div>
+    ))
+  ) : (
+    <div style={{ padding: '24px 16px', textAlign: 'center' }}>
+      <span style={{ color: 'var(--app-text-secondary)' }}>Поля не найдены</span>
+    </div>
+  );
 
   return (
     <div
@@ -171,17 +214,23 @@ export const ToolPanel = ({
       }}
     >
       <div
+        data-field-background={searchBackground}
         style={{
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
           alignSelf: 'stretch',
-          ...(pinHeader ? { flexShrink: 0, padding: `${padding}px ${padding}px 0 ${start}px` } : null),
+          ...(pinHeader ? {
+            flexShrink: 0,
+            paddingBlockStart: padding,
+            paddingInline: inlinePadding,
+          } : null),
         }}
       >
         <span style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
         {/* One field with the icon inside: the old search box had its input and its button framed differently */}
         <Input
+          className={IS_CLASSIC ? undefined : 'tool-panel__search'}
           prefix={<SearchOutlined aria-hidden />}
           placeholder="Поиск поля"
           allowClear
@@ -191,55 +240,27 @@ export const ToolPanel = ({
         />
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-          alignSelf: 'stretch',
-          ...(pinHeader ? { flex: 1, minHeight: 0, overflowY: 'auto', padding: `0 ${padding}px ${padding}px ${start}px` } : null),
-        }}
-      >
-        {hasResults ? (
-          Object.entries(groupedByCategory).map(([category, fields]) => (
-            <div key={category}>
-              <span style={IS_CLASSIC ? CLASSIC_GROUP_LABEL_STYLE : GROUP_LABEL_STYLE}>
-                {category}
-              </span>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: isCompact
-                    ? '1fr'
-                    : 'repeat(2, minmax(0, 1fr))',
-                  rowGap: 4,
-                  columnGap: 8,
-                }}
-              >
-                {fields.map((item) => {
-                  const meta = FIELD_GROUP_META[item.category];
-                  return (
-                    <DraggableFieldItem
-                      key={item.key}
-                      fieldKey={item.key}
-                      label={item.label}
-                      iconName={item.iconName}
-                      iconColor={meta?.iconColor}
-                      iconBackground={meta?.iconBg}
-                      onDoubleClickAdd={onFieldAdd}
-                      tapToAdd={tapToAdd}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-            <span style={{ color: 'var(--app-text-secondary)' }}>Поля не найдены</span>
-          </div>
-        )}
-      </div>
+      {pinHeader ? (
+        <ScrollArea.Root className="tool-panel__scroll" type="auto" style={{ marginInline: inlinePadding }}>
+          <ScrollArea.Viewport
+            className="tool-panel__viewport"
+            role="region"
+            aria-label="Список полей формы"
+            tabIndex={0}
+            disableImplicitContentElement
+          >
+            <ScrollArea.Content
+              className="tool-panel__groups"
+              style={{ display: 'flex', paddingBlockEnd: padding }}
+            >
+              {fieldGroups}
+            </ScrollArea.Content>
+          </ScrollArea.Viewport>
+          <ScrollArea.Scrollbar className="tool-panel__scrollbar" orientation="vertical">
+            <ScrollArea.Thumb className="tool-panel__scroll-thumb" />
+          </ScrollArea.Scrollbar>
+        </ScrollArea.Root>
+      ) : <div className="tool-panel__groups">{fieldGroups}</div>}
     </div>
   );
 };

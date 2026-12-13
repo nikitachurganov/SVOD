@@ -1,8 +1,10 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useEffect, useState } from 'react';
-import { Alert, Button, Result } from 'antd';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Result } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { createSurvey, getSurveyProject } from '../shared/api/surveys.api';
 import { mapPagesToPayload } from '../shared/api/forms.api';
@@ -18,6 +20,14 @@ type ProjectCheck = 'none' | 'loading' | 'ok' | 'missing';
 
 export const CreateSurveyPageClassic = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [initialDraft] = useState(() => {
+    const value = location.state?.surveyBrief;
+    return typeof value === 'string' ? value.slice(0, 2000) : undefined;
+  });
+  useEffect(() => {
+    if (location.state?.surveyBrief) navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
   const { activeOrganization } = useOrganization();
   const { setEntityParent } = useBreadcrumbEntity();
   // /surveys/create?project=<id> — the survey is created inside that project
@@ -107,6 +117,8 @@ export const CreateSurveyPageClassic = () => {
       mode="survey"
       pageTitle="Новый опрос"
       initialPages={initialPages}
+      initialAiDraft={initialDraft}
+      initialAiOpen={Boolean(initialDraft)}
       saveButtonLabel="Сохранить"
       onSave={handleSave}
       onBack={() => navigate(backPath)}

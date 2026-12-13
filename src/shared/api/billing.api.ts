@@ -1,6 +1,7 @@
 import api from '../lib/api';
 import { trackBeginCheckout } from '../analytics/goals';
 import type {
+  AiUsagePage,
   CheckoutResponse,
   PaymentInfo,
   PlanRequestInfo,
@@ -109,6 +110,16 @@ export const getSubscriptionHistory = async (): Promise<SubscriptionHistoryItem[
   return data;
 };
 
+export const getAiUsage = async (
+  organizationId: string | undefined, cursor: string | null, signal: AbortSignal,
+): Promise<AiUsagePage> => {
+  const { data } = await api.get<AiUsagePage>('/billing/ai-usage', {
+    params: { organization_id: organizationId, cursor },
+    signal,
+  });
+  return data;
+};
+
 export const listPayments = async (): Promise<PaymentInfo[]> => {
   const { data } = await api.get<PaymentInfo[]>('/billing/payments');
   return data;
@@ -131,14 +142,16 @@ export const listTeamPayments = async (organizationId: string): Promise<TeamPaym
   return data;
 };
 
-/** Pays for the pack ('pack') or a month of a plan for this team only */
+/** The server prices the team offer and term. Packs always use one-off checkout. */
 export const createTeamCheckout = async (
   organizationId: string,
   kind: string,
   returnTo?: ReturnPage,
+  term: QuoteTerm = 'month',
 ): Promise<CheckoutResponse> => {
   const { data } = await api.post<CheckoutResponse>(`/billing/teams/${organizationId}/checkout`, {
     kind,
+    ...(kind !== 'pack' ? { term } : {}),
     ...(returnTo ? { return_to: returnTo } : {}),
   });
   trackBeginCheckout(data.payment_id, { plan: kind });

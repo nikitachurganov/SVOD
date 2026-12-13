@@ -4,7 +4,6 @@ import { useMediaQuery } from './shared/hooks/useMediaQuery';
 
 import { Spin } from 'antd';
 
-import { GlobalScrollbarStyles } from './shared/ui/GlobalScrollbarStyles';
 
 import {
 
@@ -45,7 +44,7 @@ import { IS_CLASSIC } from './shared/config/design';
 import { AppContentHeader } from './components/layout/AppContentHeader';
 import { AppContentHeaderClassic } from './components/layout/AppContentHeader.classic';
 
-import { getBreadcrumbsForPath, getTeamBreadcrumbs, withStandaloneRoot } from './components/layout/appBreadcrumbs';
+import { useAppBreadcrumbs } from './components/layout/appBreadcrumbs';
 
 import { BreadcrumbProvider, useBreadcrumbEntity } from './shared/context/breadcrumb.context';
 
@@ -56,6 +55,7 @@ import { PaywallModalHost } from './components/billing/PaywallModalHost';
 import { SubscriptionProvider } from './shared/context/subscription.provider';
 import { OnboardingGate } from './components/onboarding/OnboardingGate';
 import { DesignUpdateModal } from './components/layout/DesignUpdateModal';
+import { McpUpdateModal } from './components/layout/McpUpdateModal';
 import { EmailVerificationBanner } from './components/layout/EmailVerificationBanner';
 import { TourProvider } from './components/tour/TourProvider';
 
@@ -82,6 +82,7 @@ const SurveyHomePage = lazyPage(() => import('./pages/SurveyHomePage'), 'SurveyH
 const SurveyTestingResultsPage = lazyPage(() => import('./pages/SurveyTestingResultsPage'), 'SurveyTestingResultsPage');
 const SurveyStudiesPage = lazyPage(() => import('./pages/SurveyStudiesPage'), 'SurveyStudiesPage');
 const SurveyProjectsPage = lazyPage(() => import('./pages/SurveyProjectsPage'), 'SurveyProjectsPage');
+const NewTestPage = lazyPage(() => import('./pages/NewTestPage'), 'NewTestPage');
 const SurveyTemplatesPage = lazyPage(() => import('./pages/SurveyTemplatesPage'), 'SurveyTemplatesPage');
 const SurveyResourcePage = lazyPage(() => import('./pages/SurveyResourcePage'), 'SurveyResourcePage');
 const SurveyExamplesPage = lazyPage(() => import('./pages/SurveyExamplesPage'), 'SurveyExamplesPage');
@@ -103,6 +104,7 @@ const ProfilePage = lazyPage(() => import('./pages/ProfilePage'), 'ProfilePage')
 const AdminPage = lazyPage(() => import('./pages/AdminPage'), 'AdminPage');
 const PlansPage = lazyPage(() => import('./pages/PlansPage'), 'PlansPage');
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'), 'SettingsPage');
+const McpConsentPage = lazyPage(() => import('./pages/McpConsentPage'), 'McpConsentPage');
 const UpgradeFlowPage = lazyPage(() => import('./pages/UpgradeFlowPage'), 'UpgradeFlowPage');
 const LegalPage = lazyPage(() => import('./pages/LegalPage'), 'LegalPage');
 const AuthPage = IS_CLASSIC
@@ -143,6 +145,7 @@ const AppLayoutContent = () => {
   const sidebarDocked = IS_CLASSIC ? isDesktop : !isPhone;
 
   const { entityTitle, entityParent } = useBreadcrumbEntity();
+  const breadcrumbs = useAppBreadcrumbs(location, entityTitle, entityParent, IS_CLASSIC);
 
 
   const { user, profile } = useAuth();
@@ -174,6 +177,7 @@ const AppLayoutContent = () => {
   const [headerNotificationsOpen, setHeaderNotificationsOpen] = useState(false);
 
   const [createOrgOpen, setCreateOrgOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
 
 
@@ -288,13 +292,7 @@ const AppLayoutContent = () => {
 
   // The production design keeps its own side panel and always shows the top bar (src/shared/config/design.ts)
   const showResearchSidebar = !IS_CLASSIC;
-  const isSurveyHome = !IS_CLASSIC && location.pathname === '/surveys';
-  // The bar carries notifications and the account on every page. Pages with their own title row show no
-  // breadcrumbs in it; only a research's own pages (editor, results) keep the trail. A phone has no room for it.
-  const isResearchPage = /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(location.pathname);
-  // Creating a survey opens the same editor as /edit (with or without the AI chat), so it keeps the trail too
-  const isSurveyCreate = location.pathname === '/surveys/create';
-  const hideBreadcrumbs = !IS_CLASSIC && (isPhone || (!isResearchPage && !isSurveyCreate));
+  const isSurveyHome = !IS_CLASSIC && location.pathname.replace(/\/$/, '') === '/surveys';
   const sidebarCollapsed = isDesktop ? isSidebarCollapsed : !tabletExpanded;
 
   const shellClass = (IS_CLASSIC ? [
@@ -320,12 +318,17 @@ const AppLayoutContent = () => {
 
     <>
 
-      <GlobalScrollbarStyles />
-
-      <OnboardingGate />
+      <OnboardingGate onVisibilityChange={setOnboardingOpen} />
 
 
       <DesignUpdateModal />
+      {user && (
+        <McpUpdateModal
+          key={user.id}
+          userId={user.id}
+          onboardingOpen={onboardingOpen || Boolean(profile?.onboarding?.needsSurvey)}
+        />
+      )}
 
       <PaywallModalHost />
 
@@ -375,10 +378,7 @@ const AppLayoutContent = () => {
 
           <ContentHeader
 
-            breadcrumbs={hideBreadcrumbs ? null : withStandaloneRoot(
-              getBreadcrumbsForPath(location.pathname, entityTitle, entityParent) ??
-                getTeamBreadcrumbs(location.pathname),
-            )}
+            breadcrumbs={breadcrumbs}
 
             notificationsOpen={headerNotificationsOpen}
 
@@ -639,6 +639,8 @@ const surveyRoutes: RouteObject[] = [
     { path: 'surveys/examples/:slug', element: <SurveyExamplePage /> },
   ] : []),
 
+  { path: 'surveys/new', element: <EditorOnly to="/surveys"><NewTestPage /></EditorOnly> },
+  { path: 'surveys/new/survey', element: <EditorOnly to="/surveys"><SurveyTemplatesPage /></EditorOnly> },
   { path: 'surveys/create', element: <EditorOnly to="/surveys"><CreateSurveyPage /></EditorOnly> },
 
   // The survey the AI built on svodservice.ru, taken into the account after signing in
@@ -689,6 +691,8 @@ const routes: RouteObject[] = [
   { path: '/demo/:token', element: <DemoDraftEntryPage /> },
 
   { path: '/auth', element: <PublicOnlyAuthPage /> },
+
+  { path: '/mcp/connect', element: withSkeleton(<McpConsentPage />) },
 
   { path: '/auth/oauth', element: <OAuthCallbackPage /> },
 

@@ -569,6 +569,19 @@ export const getSurveyAiSummary = async (id: string): Promise<SurveyAiSummary | 
   return data;
 };
 
+export interface ExternalAnalysis {
+  id: string;
+  title: string;
+  body: string;
+  client_name: string;
+  created_at: string;
+}
+
+export const getSurveyExternalAnalyses = async (id: string, offset: number, signal?: AbortSignal) =>
+  (await api.get<{ items: ExternalAnalysis[]; next_offset: number | null }>(
+    `/surveys/${id}/external-analyses`, { params: { offset }, signal },
+  )).data;
+
 export const generateSurveyAiSummary = async (
   id: string,
   options: { excludeFlagged?: boolean; force?: boolean } = {},

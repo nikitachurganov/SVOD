@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
 import { Checkbox } from 'antd';
 import { Check, ChevronDown, ListFilter } from 'lucide-react';
@@ -6,13 +7,10 @@ import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { Dialog, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { FiltersScreenContent } from '@/components/ui/filters-screen';
 import { cn } from '@/lib/utils';
-import { IS_CLASSIC } from '../../shared/config/design';
 import { sheetRowClass } from '../layout/menuStyles';
 
 const NO_TIER = 'Все тарифы';
 
-/** The footer buttons are as tall and as round as the field; antd's in the old design are left as they are */
-const buttonShape = IS_CLASSIC ? undefined : 'h-12 rounded-[12px] px-3';
 
 export interface FilterFlag {
   key: string;
@@ -64,7 +62,7 @@ export const AdminPhoneFilters = <Tier extends string>({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          className={cn('relative', !IS_CLASSIC && 'size-10 rounded-[12px]')}
+          className="relative"
           aria-label={active > 0 ? `Фильтры, включено: ${active}` : 'Фильтры'}
           title="Фильтры"
           icon={
@@ -83,10 +81,10 @@ export const AdminPhoneFilters = <Tier extends string>({
       <FiltersScreenContent
         footer={
           <>
-            <Button className={cn('flex-1', buttonShape)} disabled={active === 0} onClick={onReset}>
+            <Button className="flex-1" disabled={active === 0} onClick={onReset}>
               Сбросить
             </Button>
-            <Button className={cn('flex-1', buttonShape)} type="primary" onClick={() => setOpen(false)}>
+            <Button className="flex-1" type="primary" onClick={() => setOpen(false)}>
               Готово
             </Button>
           </>
@@ -94,14 +92,14 @@ export const AdminPhoneFilters = <Tier extends string>({
       >
         <Dialog open={tierOpen} onOpenChange={setTierOpen}>
           <DialogTrigger asChild>
-            <button
+            <UiButton variant="outline" size="sm"
               type="button"
-              className="flex h-12 w-full shrink-0 cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-solid border-black/15 bg-transparent px-3 text-left text-sm text-foreground dark:border-white/20"
+              className="w-full justify-between text-left"
               aria-label={`Тариф: ${tierLabel}`}
             >
               <span className={cn('truncate', !tier && 'text-muted-foreground')}>{tier ? tierLabel : 'Тариф'}</span>
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </UiButton>
           </DialogTrigger>
           <BottomSheetContent close={closeTier}>
             <DialogTitle className="shrink-0 px-2 pb-1 text-base font-semibold">Тариф</DialogTitle>

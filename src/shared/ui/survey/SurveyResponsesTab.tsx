@@ -1,5 +1,6 @@
+import { Tabs } from '@/components/ui/tabs';
 import { Fragment, useEffect, useState } from 'react';
-import { Empty, Grid, Pagination, Segmented, Select, Skeleton, Table, Tag } from 'antd';
+import { Empty, Grid, Pagination, Select, Skeleton, Table, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import { DownloadOutlined, InfoCircleOutlined, RightOutlined } from '../materialIcons';
@@ -13,6 +14,7 @@ import {
 } from '../../api/surveys.api';
 import { ResponseCard } from './ResponseCard';
 import { SurveyResponseDrawer } from './SurveyResponseDrawer';
+import { SurveyTabSkeleton } from '../skeletons/PageSkeletons';
 import {
   QUALITY_STATUS_COLOR,
   QUALITY_STATUS_LABEL,
@@ -103,6 +105,7 @@ export const SurveyResponsesTab = ({
   const current = answer?.key === requestKey ? answer : null;
   const loading = current === null;
   const failed = current !== null && current.data === null;
+  if (!IS_CLASSIC && loading && !shown && !selectedId) return <SurveyTabSkeleton view="responses" />;
   const flaggedCount = shown?.flagged ?? 0;
 
   // Consecutive responses of one day go under one heading
@@ -258,11 +261,12 @@ export const SurveyResponsesTab = ({
       </div>
       ) : (
       <div className="survey-feed__toolbar">
-        <Segmented<FlagFilter>
+        <Tabs<FlagFilter>
+          variant="plate"
           className="survey-filter"
           block={isMobile}
           value={filter}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setFilter(value);
             setPage(1);
           }}

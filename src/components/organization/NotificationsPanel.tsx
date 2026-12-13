@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { Spin } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -184,7 +185,7 @@ export const NotificationsPanelContent = ({
             );
           })}
           {notifications.map((item) => (
-            <button
+            <UiButton variant="ghost" size="sm"
               key={item.id}
               type="button"
               className={`app-notifications-panel__item app-notifications-panel__workflow${
@@ -195,7 +196,7 @@ export const NotificationsPanelContent = ({
               <span className="app-notifications-panel__org">{item.title}</span>
               {item.body ? <span className="app-notifications-panel__inviter">{item.body}</span> : null}
               <span className="app-notifications-panel__date">{formatInvitationDate(item.created_at)}</span>
-            </button>
+            </UiButton>
           ))}
         </div>
       )}

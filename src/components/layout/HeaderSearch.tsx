@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
@@ -10,9 +11,9 @@ export const HeaderSearch = () => {
   const trigger = useRef<HTMLButtonElement>(null);
 
   return <div className="sv-ui flex shrink-0">
-    <button ref={trigger} type="button" aria-label="Поиск в команде" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent p-0 text-foreground/80 transition-colors hover:bg-black/5 dark:hover:bg-white/10">
+    <UiButton variant="ghost" size="icon-sm" ref={trigger} type="button" aria-label="Поиск в команде" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <Search className="h-4 w-4" aria-hidden="true" />
-    </button>
+    </UiButton>
     {open && <SurveySearchDialog key={activeOrganization?.id ?? 'none'} organizationId={activeOrganization?.id ?? null} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </div>;
 };

@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Alert, Collapse, Skeleton, Table } from 'antd';
+import { Table } from 'antd';
+import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ThunderboltOutlined } from '../shared/ui/materialIcons';
-import { History } from 'lucide-react';
-import { AppModal } from '@/shared/ui/AppModal';
-import { IconDefaultButton } from '@/shared/ui/IconDefaultButton';
 import type { CollapseProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Link } from 'react-router-dom';
 import { PlanActions } from '../components/billing/PlanActions';
-import { TeamPaymentHistory, TeamPlansFaq, TeamPlansPanel, TeamPublicCatalog } from '../components/billing/TeamPlansPanel';
+import { PlansFaq, TeamPlansFaq, TeamPlansPanel, TeamPublicCatalog } from '../components/billing/TeamPlansPanel';
 import { SeatStepper, TermSwitch } from '../components/billing/SeatConfigurator';
 import {
   DEFAULT_SEATS,
@@ -141,14 +140,13 @@ const LegalFooter = () => (
  */
 export const PlansPage = () => {
   const { user } = useAuth();
-  const { subscription } = useSubscription();
+  const { subscription, isLoading } = useSubscription();
   const team = useTeamBilling();
   const [plans, setPlans] = useState<PlansResponse | null>(null);
   const [failed, setFailed] = useState(false);
   // The configurator of the Researcher card; it exists only while the plan is sold by seats
   const [seats, setSeats] = useState(DEFAULT_SEATS);
   const [term, setTerm] = useState<QuoteTerm>('month');
-  const [historyOpen, setHistoryOpen] = useState(false);
   const seatMode = plans?.seat_pricing_enabled ?? false;
   const { quote, failed: quoteFailed } = useQuote(term, seats, seatMode);
 
@@ -166,44 +164,29 @@ export const PlansPage = () => {
     };
   }, []);
 
+  if (!team.summary && (isLoading || (!plans && !failed))) {
+    return <div className="plans-page"><AccountSkeleton section="plans" /></div>;
+  }
   if (team.summary || plans?.team_billing_enabled) {
     // The team model: the plan and the balances of the active team, or the public catalogue of the offers
     const offers = team.summary?.offers ?? plans?.team_offers ?? [];
     const freeTokens = team.summary?.free.quota ?? plans?.team_free_tokens ?? 0;
     return (
       <div className="plans-page">
-        <div className="plans-page__title-row">
-          <h1 className="plans-page__title">Тарифы</h1>
-          {team.summary?.can_buy ? (
-            <IconDefaultButton size="middle" icon={<History className="size-4" aria-hidden="true" />} aria-label="История покупок" title="История покупок" onClick={() => setHistoryOpen(true)} />
-          ) : null}
-        </div>
         {team.summary ? (
           <TeamPlansPanel summary={team.summary} onChanged={team.reload} />
         ) : (
           <TeamPublicCatalog offers={offers} freeTokens={freeTokens} signedIn={!!user} />
         )}
-        {team.summary?.can_buy ? (
-          <AppModal open={historyOpen} title="Покупки команды" footer={null} width={640} onCancel={() => setHistoryOpen(false)} destroyOnHidden>
-            <TeamPaymentHistory organizationId={team.summary.organization_id} bare />
-          </AppModal>
-        ) : null}
         <TeamPlansFaq offers={offers} freeTokens={freeTokens} />
         <LegalFooter />
       </div>
     );
   }
-  if (failed) {
+  if (failed || !plans) {
     return (
       <div className="plans-page">
         <Alert type="error" showIcon title="Не удалось загрузить тарифы" description="Обновите страницу." />
-      </div>
-    );
-  }
-  if (!plans) {
-    return (
-      <div className="plans-page">
-        <Skeleton active paragraph={{ rows: 10 }} />
       </div>
     );
   }
@@ -220,10 +203,7 @@ export const PlansPage = () => {
   }
 
   const current = subscription?.billing_enabled ? subscription.plan.code : null;
-  const cardClass = (code: string, featured = false): string =>
-    ['plan-card', featured ? 'plan-card--featured' : '', current === code ? 'plan-card--current' : '']
-      .filter(Boolean)
-      .join(' ');
+  const cardClass = (code: string) => current === code ? 'plan-card plan-card--current' : 'plan-card';
   const columns: ColumnsType<Row> = [
     { title: '', dataIndex: 'label', key: 'label' },
     { title: start.title, dataIndex: 'start', key: 'start', width: 180 },
@@ -280,7 +260,7 @@ export const PlansPage = () => {
       children: (
         <p className="plans-faq__answer">
           Нет, автопродления и скрытых списаний нет. Вы оплачиваете только выбранный период (1 месяц, 1 год
-          или разовый доступ «Исследование»). Перед окончанием оплаченного срока мы заранее пришлём напоминание на email,
+          или разовый доступ «Тест»). Перед окончанием оплаченного срока мы заранее пришлём напоминание на email,
           и при желании вы сможете продлить тариф самостоятельно.
         </p>
       ),
@@ -361,7 +341,7 @@ export const PlansPage = () => {
               <h2 className="plan-card__name">{pack.title}</h2>
               {current === 'pack' ? <span className="plan-card__badge">Ваш тариф</span> : null}
             </div>
-            <p className="plan-card__tagline">Одно исследование под ключ, без подписки</p>
+            <p className="plan-card__tagline">Один тест под ключ, без подписки</p>
           </div>
           <div className="plan-card__price">
             <span className="plan-card__amount">{formatPrice(plans.pack_price_kopecks)}</span>
@@ -372,8 +352,8 @@ export const PlansPage = () => {
             when={`на ${plans.pack_days} дней`}
             hint={
               seatMode
-                ? 'Для одного исследования, без подписки'
-                : 'Хватит примерно на 25 полных исследований с глубоким чатом'
+                ? 'Для одного теста, без подписки'
+                : 'Хватит примерно на 25 полных тестов с глубоким чатом'
             }
           />
           <div className="plan-card__cta">
@@ -396,7 +376,7 @@ export const PlansPage = () => {
           </div>
         </article>
 
-        <article className={cardClass('researcher', true)}>
+        <article className={cardClass('researcher')}>
           {current === 'researcher' ? null : <span className="plan-card__ribbon">Выгоднее всего</span>}
           <div className="plan-card__head">
             <div className="plan-card__title-row">
@@ -443,7 +423,7 @@ export const PlansPage = () => {
             <TokensRow
               amount={researcher.limits.ai_tokens_per_period}
               when="каждый месяц"
-              hint="Около 80 полных исследований в месяц"
+              hint="Около 80 полных тестов в месяц"
             />
           )}
           <div className="plan-card__cta">
@@ -478,14 +458,7 @@ export const PlansPage = () => {
         </p>
       ) : null}
 
-      <section className="plans-page__faq">
-        <h2 className="plans-page__section-title">Частые вопросы и сравнение тарифов</h2>
-        <Collapse
-          bordered={false}
-          items={faqItems}
-          className="plans-faq__collapse"
-        />
-      </section>
+      <PlansFaq title="Частые вопросы и сравнение тарифов" items={faqItems} />
 
       <LegalFooter />
     </div>

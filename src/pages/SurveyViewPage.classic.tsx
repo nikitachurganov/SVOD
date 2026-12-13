@@ -1,8 +1,11 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Button, Dropdown, Empty, Grid, Modal, Spin, Switch, Tabs, Tag } from 'antd';
-import type { MenuProps } from 'antd';
+import { Empty, Grid, Modal, Spin, Switch, Tabs, Tag } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { Archive, Download, Pause, Play } from 'lucide-react';
+import { Menu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import {
   ArrowLeftOutlined,
   InboxOutlined,
@@ -39,10 +42,12 @@ import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportMod
 import { ShareSurveyModal } from '../shared/ui/survey/ShareSurveyModal';
 import { SurveyAiChatPanel } from '../shared/ui/survey/SurveyAiChatPanel';
 import { SurveyAnalyticsTab } from '../shared/ui/survey/SurveyAnalyticsTab';
+import { SurveyExternalAnalyses } from '../shared/ui/survey/SurveyExternalAnalyses';
 import { SurveyFormTab } from '../shared/ui/survey/SurveyFormTab';
 import { SurveyOverviewTab, type SurveyTabKey } from '../shared/ui/survey/SurveyOverviewTab';
 import { SurveyResponsesTab } from '../shared/ui/survey/SurveyResponsesTab';
 import { PublicFormSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
+import { researchReturnDestination, type ResearchLocationState } from '../shared/utils/researchNavigation';
 import { SURVEY_STATUS_COLOR, SURVEY_STATUS_LABEL } from './surveyStatus';
 import './SurveyViewPage.glass.css';
 
@@ -84,7 +89,7 @@ const AI_SUGGESTIONS: Record<SurveyTabKey, string[]> = {
   form: [
     'Помоги улучшить формулировки вопросов этой анкеты',
     'Нет ли в анкете наводящих или двойных вопросов?',
-    'Каких вопросов не хватает, чтобы ответить на цель исследования?',
+    'Каких вопросов не хватает, чтобы ответить на цель теста?',
   ],
   responses: [
     'Какие вопросы чаще всего пропускали?',
@@ -113,7 +118,9 @@ const aiErrorMessage = (err: unknown): string => {
 export const SurveyViewPageClassic = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state: locationState } = useLocation();
+  const state = locationState as ResearchLocationState | null;
+  const navigateInResearch = (to: string) => navigate(to, { state });
   const glass = useSurveyGlass(search);
   const { setEntityTitle, setEntityParent } = useBreadcrumbEntity();
   const { notifySuccess, notifyError } = useNotifications();
@@ -122,7 +129,8 @@ export const SurveyViewPageClassic = () => {
   const [demoBusy, setDemoBusy] = useState(false);
 
   // /surveys/:id[/form|/responses[/:responseId]|/analytics] — the tab lives in the address
-  const [, , , tabSegment, responseSegment] = pathname.split('/');
+  const [, , , segment, responseSegment] = pathname.split('/');
+  const tabSegment = segment === 'results' && responseSegment === 'overview' ? 'analytics' : segment;
   const tabIsKnown = !tabSegment || (TAB_SEGMENTS as string[]).includes(tabSegment);
   const activeTab: SurveyTabKey = tabIsKnown && tabSegment ? (tabSegment as SurveyTabKey) : 'overview';
   const selectedResponseId = activeTab === 'responses' && responseSegment ? responseSegment : null;
@@ -307,7 +315,7 @@ export const SurveyViewPageClassic = () => {
     }
   };
 
-  if (!tabIsKnown) return <Navigate to={`/surveys/${id}`} replace />;
+  if (!tabIsKnown) return <Navigate to={`/surveys/${id}`} state={state} replace />;
 
   if (loading) return <SurveyViewSkeleton />;
 
@@ -324,6 +332,7 @@ export const SurveyViewPageClassic = () => {
   // A reader looks at the survey and its results: no changes, no AI
   const canChange = canEdit;
   const tabPath = (tab: SurveyTabKey) => (tab === 'overview' ? base : `${base}/${tab}`);
+  const back = researchReturnDestination(state?.researchList, survey.project_id);
   const totalResponses = results?.total ?? survey.responses_count;
 
   const statusAction: { key: string; label: string; status: 'draft' | 'open' | 'closed' } | null =
@@ -334,20 +343,6 @@ export const SurveyViewPageClassic = () => {
         : survey.status === 'draft'
           ? { key: 'publish', label: 'Опубликовать', status: 'open' }
           : null;
-
-  const menuItems: MenuProps['items'] = [
-    ...(statusAction && canChange ? [{ key: statusAction.key, label: statusAction.label }] : []),
-    { key: 'csv', label: 'Скачать ответы (CSV)', disabled: totalResponses === 0 },
-    ...(isArchived || !canChange
-      ? []
-      : [{ type: 'divider' as const }, { key: 'archive', label: 'В архив', danger: true }]),
-  ];
-
-  const onMenuClick: MenuProps['onClick'] = ({ key }) => {
-    if (key === 'archive') setArchiveOpen(true);
-    else if (key === 'csv') void downloadCsv();
-    else if (statusAction && key === statusAction.key) void changeStatus(statusAction.status);
-  };
 
   const qualityFilter = (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
@@ -374,13 +369,13 @@ export const SurveyViewPageClassic = () => {
         survey={survey}
         results={results}
         onShare={() => setShareOpen(true)}
-        onOpenTab={(tab) => navigate(tabPath(tab))}
+        onOpenTab={(tab) => navigateInResearch(tabPath(tab))}
       />
     ) : null,
     form: (
       <SurveyFormTab
         survey={survey}
-        onEdit={() => navigate(`${base}/edit`)}
+        onEdit={() => navigateInResearch(`${base}/edit`)}
         readOnly={!canChange}
         onPreview={() => setPreviewOpen(true)}
         onOpenReport={() => setReportOpen(true)}
@@ -391,27 +386,32 @@ export const SurveyViewPageClassic = () => {
         surveyId={survey.id}
         totalCount={totalResponses}
         selectedId={selectedResponseId}
-        onOpen={(responseId) => navigate(`${base}/responses/${responseId}`)}
-        onCloseDetail={() => navigate(`${base}/responses`)}
+        onOpen={(responseId) => navigateInResearch(`${base}/responses/${responseId}`)}
+        onCloseDetail={() => navigateInResearch(`${base}/responses`)}
         onDownloadCsv={() => void downloadCsv()}
       />
     ),
-    analytics: !results ? null : results.total === 0 ? (
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Аналитика появится после первых ответов" />
-    ) : (
-      <Spin spinning={resultsLoading}>
-        <SurveyAnalyticsTab
-          qualityControl={qualityFilter}
-          surveyId={survey.id}
-          results={results}
-          excludeFlagged={excludeFlagged}
-          aiSummary={aiSummary}
-          aiLoading={aiLoading}
-          aiError={aiError}
-          onGenerateAiSummary={(force) => withAiConsent(() => void generateAiSummary(force))}
-          onOpenResponse={(responseId) => navigate(`${base}/responses/${responseId}`)}
-        />
-      </Spin>
+    analytics: (
+      <>
+        {!results ? null : results.total === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Аналитика появится после первых ответов" />
+        ) : (
+          <Spin spinning={resultsLoading}>
+            <SurveyAnalyticsTab
+              qualityControl={qualityFilter}
+              surveyId={survey.id}
+              results={results}
+              excludeFlagged={excludeFlagged}
+              aiSummary={aiSummary}
+              aiLoading={aiLoading}
+              aiError={aiError}
+              onGenerateAiSummary={(force) => withAiConsent(() => void generateAiSummary(force))}
+              onOpenResponse={(responseId) => navigateInResearch(`${base}/responses/${responseId}`)}
+            />
+          </Spin>
+        )}
+        <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
+      </>
     ),
   };
 
@@ -432,8 +432,8 @@ export const SurveyViewPageClassic = () => {
           <Button
             type="text"
             icon={<ArrowLeftOutlined />}
-            aria-label="Вернуться к проекту"
-            onClick={() => navigate(`/surveys/projects/${survey.project_id}`)}
+            aria-label={back.label}
+            onClick={() => navigate(back.to)}
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '0 1 auto' }}>
             <h1 style={{ margin: 0, fontSize: 22, lineHeight: 1.3, wordBreak: 'break-word', color: 'var(--app-text)' }}>{survey.name}</h1>
@@ -485,9 +485,18 @@ export const SurveyViewPageClassic = () => {
                 {glass ? 'Агент' : 'Спросить ИИ'}
               </Button>
             )}
-            <Dropdown menu={{ items: menuItems, onClick: onMenuClick }} trigger={['click']} placement="bottomRight">
-              <Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} />
-            </Dropdown>
+            <Menu trigger={<Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} disabled={busy} />}>
+              {statusAction && canChange && (
+                <DropdownMenuItem icon={statusAction.status === 'closed' ? Pause : Play} onSelect={() => void changeStatus(statusAction.status)}>
+                  {statusAction.label}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem icon={Download} disabled={totalResponses === 0} onSelect={() => void downloadCsv()}>Скачать ответы (CSV)</DropdownMenuItem>
+              {!isArchived && canChange && <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem icon={Archive} variant="destructive" onSelect={() => setArchiveOpen(true)}>В архив</DropdownMenuItem>
+              </>}
+            </Menu>
           </div>
         </div>
         {survey.description?.trim() && (
@@ -509,7 +518,7 @@ export const SurveyViewPageClassic = () => {
           <Tabs
             className="survey-page__tabs"
             activeKey={activeTab}
-            onChange={(key) => navigate(tabPath(key as SurveyTabKey))}
+            onChange={(key) => navigateInResearch(tabPath(key as SurveyTabKey))}
             items={tabItems}
           />
         </div>

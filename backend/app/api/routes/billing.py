@@ -11,6 +11,7 @@ from app.constants import team_roles
 from app.constants.billing_plans import TEAM_FREE_TOKENS
 from app.repositories import organization_repository, payment_repository
 from app.schemas.billing import (
+    AiUsagePage,
     CheckoutRequest,
     CheckoutResponse,
     PaymentInfo,
@@ -100,6 +101,24 @@ async def get_quote(
 @router.get("/subscription", response_model=SubscriptionResponse)
 async def get_subscription(session: DbSession, user: CurrentUser) -> SubscriptionResponse:
     return await billing_service.get_subscription_summary(session, user)
+
+
+@router.get("/ai-usage", response_model=AiUsagePage)
+async def get_ai_usage(
+    session: DbSession,
+    user: CurrentUser,
+    organization_id: uuid.UUID | None = None,
+    cursor: uuid.UUID | None = None,
+    limit: int = Query(default=20, ge=1, le=50),
+) -> AiUsagePage:
+    """The signed-in person's AI actions. In team billing, scope them to the selected team."""
+    team_billing = _team_model_on()
+    scope = organization_id if team_billing else None
+    if scope is not None:
+        await _team_member(session, user, scope)
+    return await billing_service.get_ai_usage(
+        session, user.id, scope, limit=limit, cursor=cursor, team_billing=team_billing
+    )
 
 
 @router.get("/history", response_model=list[SubscriptionHistoryItem])
@@ -280,10 +299,10 @@ async def create_team_checkout(
     session: DbSession,
     user: CurrentUser,
 ) -> CheckoutResponse:
-    """Pay for the pack or a month of a plan, for this team only: the answer is the payment page."""
+    """Pay for a pack or a monthly or annual subscription for this team."""
     _require_team_billing()
     payment = await payment_service.create_team_checkout(
-        session, user, organization_id, payload.kind, return_to=payload.return_to
+        session, user, organization_id, payload.kind, term=payload.term, return_to=payload.return_to
     )
     if not payment.confirmation_url:
         raise HTTPException(

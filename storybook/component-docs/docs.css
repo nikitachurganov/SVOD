@@ -1,0 +1,320 @@
+.component-docs {
+  font-family: var(--app-font-text);
+}
+
+.component-docs__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--app-border-secondary);
+  border-radius: 12px;
+  background: var(--app-bg);
+}
+
+.component-docs__index a {
+  color: var(--app-primary);
+  text-underline-offset: 3px;
+}
+
+.component-docs__matrices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.component-docs__matrix {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.component-docs__matrix-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.component-docs__matrix h3 {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 15px;
+}
+
+.component-docs__scroll-actions {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.component-docs__scroll-actions button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  cursor: pointer;
+}
+
+.component-docs__scroll-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.component-docs__scroll-actions button:hover:not(:disabled) {
+  background: var(--app-surface-hover);
+}
+
+.component-docs__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--app-border-secondary);
+  border-radius: 12px;
+  overscroll-behavior-x: contain;
+}
+
+.component-docs__matrix .component-docs__scroll:focus-visible,
+.component-docs__scroll-actions button:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.component-docs__matrix table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+
+.component-docs__matrix :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--app-border-secondary);
+  border-right: 1px solid var(--app-border-secondary);
+}
+
+.component-docs__matrix :is(th, td):last-child {
+  border-right: 0;
+}
+
+.component-docs__matrix tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.component-docs__matrix thead th {
+  border-bottom: 1px solid var(--app-border-secondary) !important;
+}
+
+.component-docs__matrix th {
+  padding: 12px;
+  background: var(--app-bg);
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.component-docs__matrix th[scope="row"] {
+  width: 10rem;
+  font-weight: 400;
+}
+
+.component-docs__matrix td {
+  padding: 0;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.component-docs__sample {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-width: max-content;
+  min-height: 56px;
+  padding: 12px 20px;
+}
+
+@container (max-width: 62rem) {
+  .component-docs__matrix th {
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  .component-docs__matrix th:first-child {
+    width: 7rem;
+  }
+
+  .component-docs__sample {
+    padding-inline: 8px;
+  }
+}
+
+.component-docs__sample [data-slot="input"] {
+  min-width: min(240px, 55vw);
+}
+
+.component-docs__specs {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr);
+  margin: 0;
+  font-size: 14px;
+}
+
+.component-docs__specs :is(dt, dd) {
+  margin: 0;
+  padding: 12px;
+  border-bottom: 1px solid var(--app-border-secondary);
+}
+
+.component-docs__specs dt {
+  background: var(--app-bg);
+  color: var(--app-text-secondary);
+}
+
+.component-docs__specs dd {
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.component-docs__specs :is(dt, dd):nth-last-child(-n+2) {
+  border-bottom: 0;
+}
+
+.component-docs__themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.component-docs__themes figure {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--app-border-secondary);
+  border-radius: 12px;
+  background: white;
+  color: #1f1f1f;
+}
+
+.component-docs__themes figure[data-color-mode="dark"] {
+  border-color: #444;
+  background: #202020;
+  color: #e3e3e3;
+}
+
+.component-docs__themes figcaption {
+  padding: 12px 16px;
+  border-bottom: 1px solid currentColor;
+  border-bottom-color: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.component-docs__iframe {
+  display: block;
+  width: 100%;
+  min-width: min(250px, 52vw);
+  border: 0;
+}
+
+.component-docs__iframe[data-mobile] {
+  max-width: 390px;
+  margin-inline: auto;
+}
+
+.component-docs__sample[data-docs-state="hover"] .ant-switch {
+  filter: brightness(.92);
+}
+
+body:has(.component-docs__frame-preview) {
+  margin: 0;
+  padding: 0 !important;
+}
+
+.component-docs__frame-preview {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100vh;
+  padding: 16px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.component-docs__frame-preview > :where(div) {
+  max-width: 100%;
+}
+
+/* Show keyboard and pointer states side by side, with the same tokens as the interactive preview. */
+@layer utilities {
+  .component-docs__sample[data-docs-state="hover"] [data-slot="button"][data-variant="default"] {
+    background: var(--button-primary-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-slot="button"][data-variant="default"] {
+    background: var(--button-primary-pressed) !important;
+  }
+  .component-docs__sample[data-docs-state="hover"] [data-variant="floating"] {
+    background: var(--button-floating-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-variant="floating"] {
+    background: var(--button-floating-pressed) !important;
+  }
+  .component-docs__sample[data-docs-state="hover"] [data-slot="button"][data-variant="destructive"] {
+    background: var(--destructive-solid-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-slot="button"][data-variant="destructive"] {
+    background: var(--destructive-solid-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="hover"] [data-slot="button"][data-variant="link"] {
+    color: var(--primitive-background-brand-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="hover"] [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]),
+  .component-docs__sample[data-docs-state="hover"] [data-slot="tabs-trigger"]:last-child {
+    background: var(--fill-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]) {
+    background: var(--fill-pressed) !important;
+  }
+}
+
+@layer utilities {
+  .component-docs__sample[data-docs-state="focus"] :is([data-slot="button"], [data-slot="tabs-trigger"]:last-child, [role="switch"], .ant-checkbox-inner, .ant-radio-inner, [aria-current="page"]) {
+    outline: 2px solid var(--app-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  .component-docs__sample[data-docs-state="focus"] [data-slot="button"] {
+    outline-color: var(--button-focus-ring) !important;
+  }
+
+  .component-docs__sample[data-docs-state="focus"] [data-icon-button-type="ghost"] {
+    background-color: var(--fill) !important;
+  }
+
+  .component-docs__sample[data-docs-state="hover"] [data-slot="research-row"] {
+    background-color: var(--fill-hover) !important;
+  }
+
+  .component-docs__sample[data-docs-state="pressed"] [data-slot="research-row"] {
+    background-color: var(--fill-pressed) !important;
+  }
+
+  .component-docs__sample:is([data-docs-state="hover"], [data-docs-state="pressed"]) [data-slot="research-row"] {
+    --research-row-actions-progress: 1;
+  }
+}
+
+.component-docs__sample[data-docs-state="hover"] :is(.sv-field, .app-phone-input) {
+  background-color: var(--field-background-hover, var(--app-field-hover-bg));
+}
+
+.component-docs__sample[data-docs-state="hover"] :is(.ant-checkbox-inner, .ant-radio-inner),
+.component-docs__sample[data-docs-state="hover"] [role="switch"] {
+  border-color: var(--app-border-strong);
+}
+
+.component-docs__sample[data-docs-state="focus"] :is(.sv-field, .app-phone-input) {
+  border-color: var(--app-field-focus-border);
+  box-shadow: none;
+}

@@ -43,6 +43,7 @@ def row(**overrides):
         plan_code=None,
         period_start=None,
         period_end=None,
+        quota_schedule=None,
         plan_tokens=0,
         purchased_tokens=0,
         permanent_tools_at=None,
@@ -286,10 +287,41 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
 
 
 class GrantTests(unittest.IsolatedAsyncioTestCase):
-    async def grant(self, r, plan_code):
-        payment = SimpleNamespace(organization_id=r.organization_id, plan_code=plan_code)
+    async def grant(self, r, plan_code, term="month", now=NOW):
+        payment = SimpleNamespace(organization_id=r.organization_id, plan_code=plan_code, term=term)
         with patch.object(tb, "locked_row", AsyncMock(return_value=(r, CREATED))):
-            await tb.apply_payment(MagicMock(), payment, NOW)
+            await tb.apply_payment(MagicMock(), payment, now)
+
+    async def test_prepaid_year_resets_monthly_without_carryover(self):
+        start = datetime(2027, 1, 31, 12, tzinfo=UTC)
+        r = row(purchased_tokens=800)
+        await self.grant(r, PLAN_TEAM_PLUS, "year", start)
+        self.assertEqual(r.period_end, start.replace(year=2028))
+        r.plan_tokens = 20
+        feb = start.replace(month=2, day=28)
+        self.assertEqual(state(r, feb - DAY).plan_tokens, 20)
+        self.assertEqual(state(r, feb).plan_tokens, 2_000_000)
+        self.assertEqual(state(r, feb).quota_end, start.replace(month=3))
+        tb.refresh(r, CREATED, feb)
+        self.assertEqual(r.plan_tokens, 2_000_000)
+        r.plan_tokens = 10
+        tb.refresh(r, CREATED, feb + DAY)
+        self.assertEqual(r.plan_tokens, 10)
+        tb.refresh(r, CREATED, start.replace(month=11, day=30))
+        self.assertEqual((r.plan_tokens, r.purchased_tokens), (2_000_000, 800))
+        tb.refresh(r, CREATED, r.period_end)
+        self.assertEqual((r.plan_code, r.quota_schedule, r.plan_tokens), (None, None, 0))
+
+    async def test_annual_and_monthly_extensions_keep_the_current_quota(self):
+        r = subscribed(plan_tokens=123)
+        start = r.period_end
+        await self.grant(r, PLAN_TEAM_PLUS, "year")
+        self.assertEqual(state(r).plan_tokens, 123)
+        self.assertEqual(state(r, start).term, "year")
+        end = r.period_end
+        await self.grant(r, PLAN_TEAM_PLUS)
+        self.assertEqual(state(r, end).term, "month")
+        self.assertEqual(r.period_end, end + 30 * DAY)
 
     async def test_a_pack_adds_500_thousand_and_opens_the_tools_for_good(self):
         r = row()
@@ -418,15 +450,27 @@ class CheckoutTests(unittest.IsolatedAsyncioTestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    async def buy(self, kind, current=None):
+    async def buy(self, kind, current=None, term="month"):
         with patch.object(
             payment_service.team_billing_service,
             "get_state",
             AsyncMock(return_value=current or tb.view(row(), CREATED, NOW)),
         ):
             return await payment_service.create_team_checkout(
-                MagicMock(), self.user, self.org.id, kind, NOW
+                MagicMock(), self.user, self.org.id, kind, NOW, term=term
             )
+
+    async def test_annual_checkout_matches_catalogue_and_excludes_packs(self):
+        for offer in tb.offers():
+            if offer.kind == "pack":
+                self.assertIsNone(offer.price_year_kopecks)
+                with self.assertRaises(HTTPException):
+                    await self.buy("pack", term="year")
+                continue
+            await self.buy(offer.kind, term="year")
+            args = self.open_payment.await_args.args
+            self.assertEqual((args[3], args[6]), ("year", offer.price_year_kopecks))
+            self.assertEqual(args[6], offer.price_kopecks * 12 * 88 // 100)
 
     async def test_the_pack_is_charged_to_the_team_for_99_roubles(self):
         await self.buy("pack")

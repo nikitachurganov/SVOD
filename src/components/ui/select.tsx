@@ -34,22 +34,28 @@ function SelectValue({
 // Heights of the Figma kit: SM 32, MD 36 (the classic design keeps its 28 / 32)
 const TRIGGER_SIZES = IS_CLASSIC
   ? "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]"
-  : "data-[size=default]:h-9 data-[size=sm]:h-8"
+  : "data-[size=default]:h-[var(--app-field-height)] data-[size=sm]:h-[var(--app-control-sm)]"
 
 function SelectTrigger({
   className,
   size = "default",
+  background = "white",
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
+  background?: import("@/shared/ui/fieldBackground").FieldBackground
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
+      data-field-background={background}
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 py-2 text-sm whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        IS_CLASSIC
+          ? "rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+          : "sv-field px-[var(--app-field-padding)] data-[size=default]:text-base",
         TRIGGER_SIZES,
         className
       )}

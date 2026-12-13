@@ -1,7 +1,7 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useEffect, useMemo, useState } from 'react';
-import { Alert } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 

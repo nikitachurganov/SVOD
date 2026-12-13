@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { resendEmailVerification } from '../../shared/api/auth.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';

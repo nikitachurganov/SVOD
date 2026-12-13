@@ -1,4 +1,6 @@
-from pydantic import field_validator
+from urllib.parse import urlsplit
+
+from pydantic import ValidationInfo, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -40,6 +42,10 @@ class Settings(BaseSettings):
     # Public URL of the standalone surveys service: password reset links for its users point here.
     # Empty — the links use APP_PUBLIC_URL.
     SURVEYS_APP_PUBLIC_URL: str = ""
+    # Public Streamable HTTP endpoint. Empty disables new external MCP access.
+    MCP_PUBLIC_URL: str = ""
+    # Exact additional OAuth callback URLs for MCP clients.
+    MCP_REDIRECT_URIS: list[str] = []
     # Sign-in through Yandex ID. Offered only when both the client id and the secret are set.
     # Redirect URI to register at the provider:
     #   <OAUTH_REDIRECT_BASE_URL>/auth/oauth/yandex/callback
@@ -125,6 +131,25 @@ class Settings(BaseSettings):
         # Allows a seamless migration while legacy GIGACHAT_* variables remain in .env.
         "extra": "ignore",
     }
+
+    @field_validator("MCP_PUBLIC_URL")
+    @classmethod
+    def validate_mcp_public_url(cls, value: str, info: ValidationInfo) -> str:
+        value = value.strip().rstrip("/")
+        if not value:
+            return value
+        url = urlsplit(value)
+        local = url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")
+        if (
+            (url.scheme != "https" and not local) or url.hostname is None
+            or url.username is not None or url.password is not None
+            or url.path not in ("/mcp", "/api/mcp") or url.query or url.fragment or len(value) > 500
+            or not value.isascii() or any(char.isspace() for char in value)
+        ):
+            raise ValueError("MCP_PUBLIC_URL must be an HTTPS MCP endpoint or use local loopback for development")
+        if not local and len(info.data.get("SECRET_KEY", "")) < 32:
+            raise ValueError("External MCP requires a SECRET_KEY of at least 32 characters")
+        return value
 
     @field_validator("OPENROUTER_API_KEY", "OPENROUTER_MODEL")
     @classmethod

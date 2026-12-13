@@ -10,7 +10,7 @@ interface DemoProps {
   active: boolean;
 }
 
-const NAV = ['Главная', 'Исследования', 'Проекты', 'Участники'] as const;
+const NAV = ['Главная', 'Тесты', 'Проекты', 'Участники'] as const;
 
 const SURVEYS = [
   { name: 'Опыт доставки', answers: 12 },
@@ -49,8 +49,8 @@ const MiniApp = ({
       {children ?? (
         <>
           <div className="du-app__top">
-            <h4>Недавние исследования</h4>
-            <span className="du-app__btn">Новое исследование</span>
+            <h4>Недавние тесты</h4>
+            <span className="du-app__btn">Новый тест</span>
           </div>
           {SURVEYS.map((survey) => (
             <div key={survey.name} className="du-app__row">
@@ -69,14 +69,14 @@ const demoClass = (name: string, active: boolean) => `du-demo du-${name}${active
 
 /** 1. From the home page to the page of a study: the cursor opens the first study, the page opens with its tabs */
 export const PathDemo = ({ active }: DemoProps) => (
-  <div className={demoClass('path', active)} role="img" aria-label="Анимация: с главной страницы открывается исследование, на его странице переключается вкладка «Аналитика»">
+  <div className={demoClass('path', active)} role="img" aria-label="Анимация: с главной страницы открывается тест, на его странице переключается вкладка «Аналитика»">
     <div className="du-screen" aria-hidden="true">
       <div className="du-camera">
         <div className="du-path__scene du-path__home">
           <MiniApp variant="new" activeNav="Главная" />
         </div>
         <div className="du-path__scene du-path__study">
-          <MiniApp variant="new" activeNav="Исследования">
+          <MiniApp variant="new" activeNav="Тесты">
             <div className="du-study__head">
               <span className="du-study__back">←</span>
               <h4>Опыт доставки</h4>

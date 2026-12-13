@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Popover } from 'antd';
@@ -86,7 +87,7 @@ export const HeaderNotifications = ({
       }
     >
       <span className="app-header-notifications-wrap">
-        <button
+        <UiButton variant="ghost" size="sm"
           type="button"
           className={`app-header__action-btn${open ? ' app-header__action-btn--active' : ''}`}
           aria-label={label}
@@ -96,7 +97,7 @@ export const HeaderNotifications = ({
           }}
         >
           {icon ?? <BellOutlined style={{ fontSize: 16 }} />}
-        </button>
+        </UiButton>
         {pendingCount > 0 ? (
           <span className="app-header-notifications-badge" aria-hidden>
             {pendingCount > 99 ? '99+' : pendingCount}

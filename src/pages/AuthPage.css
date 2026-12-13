@@ -11,7 +11,7 @@
   --auth-input-text: var(--app-text);
   --auth-input-placeholder: var(--app-text-placeholder);
   --auth-input-icon: var(--app-text-secondary);
-  --auth-input-radius: 10px;
+  --auth-input-radius: var(--app-field-radius);
   --auth-card-bg: #ffffff;
   /* The main action: the same orange as the wave of the gradient */
   --auth-action-bg: #fd6a12;
@@ -241,14 +241,14 @@ html[data-theme='dark'] .auth-page {
 .auth-page__form-fields {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--app-space-5);
 }
 
 /* In the narrow card the fields stack one under another, like the reference */
 .auth-page__field-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--app-space-5);
 }
 
 /* Surname and first name share a line */
@@ -262,7 +262,7 @@ html[data-theme='dark'] .auth-page {
 }
 
 .auth-page__form-fields.ant-form-vertical .ant-form-item-label {
-  padding-bottom: 6px;
+  padding-bottom: var(--app-space-2);
 }
 
 .auth-page__form-fields .ant-form-item-label > label {
@@ -283,32 +283,32 @@ html[data-theme='dark'] .auth-page {
 }
 
 .auth-page__form .ant-form-item-label > label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--app-text);
 }
 
-/* Quiet fields: a light outline, 10px corners, a darker outline on focus */
+/* Use the field height independently of Ant Design's large control size. */
 .auth-page__input.ant-input,
 .auth-page__input.ant-input-affix-wrapper,
 .auth-page__input.ant-input-lg,
 .auth-page__input.ant-input-affix-wrapper-lg {
-  padding-inline: 14px;
+  padding: 8px var(--app-field-padding);
   border: 1px solid var(--app-border);
   border-radius: var(--auth-input-radius);
   background: var(--auth-input-bg);
   color: var(--auth-input-text);
   box-shadow: none;
-  font-size: 15px;
-  line-height: 22px;
-  min-height: 46px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  font-size: 16px;
+  line-height: 24px;
+  min-height: var(--app-field-height);
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
-.auth-page__input.ant-input:hover,
-.auth-page__input.ant-input-affix-wrapper:hover {
-  border-color: var(--app-border-strong);
+.auth-page__input.ant-input:hover:not(:disabled, :focus),
+.auth-page__input.ant-input-affix-wrapper:hover:not(.ant-input-affix-wrapper-disabled, :focus-within) {
+  background-color: var(--app-field-hover-bg);
 }
 
 .auth-page__input.ant-input-affix-wrapper .ant-input {
@@ -316,6 +316,15 @@ html[data-theme='dark'] .auth-page {
   background: transparent;
   color: var(--auth-input-text);
   box-shadow: none;
+}
+
+/* Clip the browser's autofill background so the form surface shows through. */
+input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
+.auth-page__input.ant-input-affix-wrapper input.ant-input:is(:autofill, :-webkit-autofill) {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: var(--auth-input-text);
+  caret-color: var(--auth-input-text);
 }
 
 .auth-page__input.ant-input::placeholder,
@@ -332,8 +341,8 @@ html[data-theme='dark'] .auth-page {
 .auth-page__input.ant-input:focus,
 .auth-page__input.ant-input-affix-wrapper:focus,
 .auth-page__input.ant-input-affix-wrapper-focused {
-  border-color: var(--app-text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-text) 8%, transparent);
+  border-color: var(--app-field-focus-border);
+  box-shadow: none;
 }
 
 /* The main action: a solid orange pill with white text, in both themes */
@@ -609,11 +618,6 @@ html[data-theme='dark'] .auth-page {
   z-index: 10;
 }
 
-.auth-page__theme-control .ant-segmented-item-label {
-  min-width: 32px;
-  padding-inline: 8px;
-}
-
 @media (max-width: 980px) {
   .auth-page__theme-control {
     top: 24px;
@@ -691,14 +695,6 @@ html[data-theme='dark'] .auth-page--entry {
 .auth-page--entry .auth-page__theme-control {
   position: static;
   flex: none;
-}
-
-.auth-page--entry .auth-page__theme-control .ant-segmented-item-label {
-  display: grid;
-  place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  padding: 0;
 }
 
 .auth-page--entry .auth-page__theme-control svg {
@@ -780,41 +776,6 @@ html[data-theme='dark'] .auth-page--entry {
   margin: -6px 0 0;
 }
 
-@layer utilities {
-  .auth-page--entry .auth-page__switch-link[data-slot='button'] {
-    color: var(--app-primary) !important;
-  }
-
-  .auth-page--entry .auth-page__submit[data-slot='button'],
-  .auth-page--entry .auth-page__back[data-slot='button'],
-  .auth-page--entry .auth-page__social-btn[data-slot='button'] {
-    height: 44px !important;
-    border-radius: var(--app-radius-xs) !important;
-  }
-
-  .auth-page--entry .auth-page__submit[data-slot='button'] {
-    background: var(--app-text) !important;
-    color: var(--app-surface) !important;
-  }
-
-  .auth-page--entry .auth-page__submit--reset[data-slot='button'] {
-    border-radius: var(--auth-input-radius) !important;
-  }
-
-  .auth-page--entry .auth-page__submit[data-slot='button']:hover:not(:disabled) {
-    background: var(--app-text-secondary) !important;
-  }
-
-  .auth-page--entry .auth-page__social-btn[data-slot='button'] {
-    border-color: transparent !important;
-    background: var(--app-surface-accent) !important;
-    color: var(--app-text) !important;
-  }
-
-  .auth-page--entry .auth-page__social-btn[data-slot='button']:hover:not(:disabled) {
-    background: var(--app-bg-hover) !important;
-  }
-}
 
 @media (max-width: 980px) {
   .auth-page--entry {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Upload, message } from 'antd';
+import { Upload } from 'antd';
+import { toast } from 'sonner';
 import { useField } from '@formily/react';
 import type { Field } from '@formily/core';
 import type { FormFieldType } from '../../types/form-builder.types';
@@ -41,7 +42,7 @@ export const FormilyFileUpload = ({ fieldType, label, required }: FormilyFileUpl
         beforeUpload={(file) => {
           const fileError = validateFieldFile(file, fieldType);
           if (fileError) {
-            message.error(fileError);
+            toast.error(fileError);
             return Upload.LIST_IGNORE;
           }
           field.onInput([...files, file]);

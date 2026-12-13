@@ -64,7 +64,7 @@ export const TOUR_STEPS: TourStepConfig[] = [
   {
     id: 'survey',
     title: 'Создайте опрос',
-    description: 'Проект готов. Теперь добавим в него опрос: нажмите «Создать опрос».',
+    description: 'Нажмите «Новый тест», выберите «Опрос», затем «С помощью ИИ».',
     targets: ['[data-tour="create-survey"]'],
     isHere: (path, data) => path === `/surveys/projects/${data.projectId ?? ''}`,
     resumePath: (data) => `/surveys/projects/${data.projectId ?? ''}`,

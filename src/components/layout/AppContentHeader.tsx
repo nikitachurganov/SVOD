@@ -1,4 +1,4 @@
-import { Breadcrumb, Tooltip } from 'antd';
+import { Tooltip } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReadOutlined } from '../../shared/ui/materialIcons';
 import { Link, useLocation } from 'react-router-dom';
@@ -8,6 +8,7 @@ import logoUrl from '../../assets/logo.svg';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
 import { useTour } from '../tour/useTour';
 import type { AppBreadcrumbItem } from './appBreadcrumbs';
+import { AppBreadcrumbTrail } from './AppBreadcrumbTrail';
 import { HeaderNotifications } from './HeaderNotifications';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
 import { AccountControls } from './AccountControls';
@@ -60,9 +61,9 @@ export const AppContentHeader = ({
     // On a phone the header floats over the page, as tall and as round as the bottom bar; the pages
     // leave room under it (survey-home.css). Once the page is scrolled it docks to the top edge.
     className={cn('app-content-header', standalone && 'research-header', showBrand && cn(
-      'absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-20 box-border h-14 border-0 transition-all duration-200 motion-reduce:transition-none',
+      'app-content-header--breadcrumb-row absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-20 box-border border-0 transition-all duration-200 motion-reduce:transition-none',
       FLOATING_BAR,
-      docked && 'inset-x-0 top-0 h-[calc(56px+env(safe-area-inset-top))] rounded-none pt-[env(safe-area-inset-top)] shadow-[0_1px_10px_rgba(0,0,0,0.05)]',
+      docked && 'inset-x-0 top-0 rounded-none bg-background pt-[env(safe-area-inset-top)] shadow-[0_1px_0_var(--app-border-secondary)]',
     ))}
     data-docked={docked || undefined}
     aria-label="Верхняя панель"
@@ -73,22 +74,10 @@ export const AppContentHeader = ({
           <Link className="research-header__brand" to="/surveys" aria-label="СВОД — на главную"><img src={logoUrl} alt="СВОД" /></Link>
           <HeaderSearch />
         </>}
-        {breadcrumbs && breadcrumbs.length > 0 ? (
-          <Breadcrumb
-            className="app-content-header__breadcrumb"
-            items={breadcrumbs.map((item, index) => ({
-              title: item.path ? (
-                <Link to={item.path}>{item.title}</Link>
-              ) : (
-                item.title
-              ),
-              key: `${item.title}-${index}`,
-            }))}
-          />
-        ) : null}
+        {!showBrand && <AppBreadcrumbTrail items={breadcrumbs} />}
       </div>
       <div className="app-content-header__right">
-        {IS_CLASSIC && standalone && canEdit && activeOrganization && /^\/surveys\/(?!studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(pathname) && <CreateResearchButton />}
+        {IS_CLASSIC && standalone && canEdit && activeOrganization && /^\/surveys\/(?!new(?:\/|$)|studies(?:\/|$)|projects(?:\/|$)|templates(?:\/|$)|resources(?:\/|$)|create(?:\/|$)|from-demo(?:\/|$))[^/]+/.test(pathname) && <CreateResearchButton />}
         {showNotifications && !standalone && (
           <HeaderNotifications
             open={notificationsOpen}
@@ -107,6 +96,7 @@ export const AppContentHeader = ({
         {standalone && <AccountControls withSettings={showBrand} />}
       </div>
     </div>
+    {showBrand && <AppBreadcrumbTrail items={breadcrumbs} />}
     {!standalone && <HeaderProfileMenu
       open={profileOpen}
       onOpenChange={onProfileOpenChange}

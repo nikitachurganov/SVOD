@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Skeleton, Tag } from 'antd';
+import { Tag } from 'antd';
+import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PaymentHistory } from '../billing/PaymentHistory';
@@ -16,7 +18,7 @@ import { useSubscription } from '../../shared/hooks/subscription.hooks';
 import type { PlansResponse, TeamBillingSummary } from '../../types/billing';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
 import { ReturnedPaymentNotice } from '../billing/ReturnedPaymentNotice';
-import { TeamPaymentHistory, TeamPlansPanel } from '../billing/TeamPlansPanel';
+import { TeamPlansPanel } from '../billing/TeamPlansPanel';
 import '../billing/billing.css';
 
 /** The team model: the plan is the active team's, the profile only leads to it */
@@ -32,22 +34,21 @@ const TeamSubscriptionView = ({ team }: { team: TeamBillingSummary }) => {
         title={`Тариф и баланс относятся к команде${activeOrganization ? ` «${activeOrganization.name}»` : ''}`}
         description="Если у вас несколько команд, у каждой свой тариф и свои Токены+. Переключите команду, чтобы увидеть её данные."
       />
-      <TeamPlansPanel summary={team} onChanged={() => void refresh()} />
-      {team.can_buy ? <TeamPaymentHistory organizationId={team.organization_id} /> : null}
-      <Link to="/plans">Сравнение вариантов и частые вопросы</Link>
+      <TeamPlansPanel inProfile summary={team} onChanged={() => void refresh()} />
     </div>
   );
 };
 
 /** The person's plan, or in the team model the plan of the active team */
 export const ProfileSubscriptionTab = () => {
-  const { team } = useSubscription();
+  const { team, isLoading } = useSubscription();
+  if (isLoading) return <AccountSkeleton section="subscription" />;
   return team ? <TeamSubscriptionView team={team} /> : <PersonSubscriptionTab />;
 };
 
 /** The person's plan, what is used of it and what can be done: try, pay, ask for an invoice */
 const PersonSubscriptionTab = () => {
-  const { subscription, isLoading, refresh } = useSubscription();
+  const { subscription, refresh } = useSubscription();
   const [searchParams, setSearchParams] = useSearchParams();
   // The payment page sends the person back with ?payment=<id>
   const returnedPayment = searchParams.get('payment');
@@ -78,14 +79,6 @@ const PersonSubscriptionTab = () => {
     );
   }, [setSearchParams]);
   const onPaymentSettled = useCallback(() => setPaymentsReload((value) => value + 1), []);
-
-  if (isLoading && !subscription) {
-    return (
-      <section className="profile-page__panel" aria-label="Подписка">
-        <Skeleton active paragraph={{ rows: 6 }} />
-      </section>
-    );
-  }
 
   if (!subscription) {
     return (

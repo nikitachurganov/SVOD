@@ -1,6 +1,8 @@
+import { AiButton } from '@/shared/ui/AiButton';
 import { AiModelSelect } from './AiModelSelect';
 import type { ReactNode } from 'react';
-import { Alert, Card, Tag } from 'antd';
+import { Card, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReloadOutlined, RobotOutlined } from '../materialIcons';
 
@@ -40,7 +42,7 @@ const GenerateSummaryButton = ({
 }) => {
   const { subscription, team } = useSubscription();
   return (
-    <Button
+    <AiButton
       size="small"
       data-tour="ai-summary"
       icon={hasSummary ? <ReloadOutlined /> : <RobotOutlined />}
@@ -49,7 +51,7 @@ const GenerateSummaryButton = ({
       onClick={() => onGenerate(true)}
     >
       {hasSummary ? 'Обновить' : 'Сформировать ИИ-резюме'}
-    </Button>
+    </AiButton>
   );
 };
 
@@ -201,7 +203,7 @@ export const SurveyAnalyticsTab = ({
           {!readOnly && <AiModelSelect />}
           <Alert type="info" showIcon message="Выводы требуют проверки" description={`В расчёте ${results.used} ответов. Выборка может быть нерепрезентативной; наблюдения ИИ не доказывают причинно-следственную связь. Открывайте основания каждого вывода.`} />
           {aiSummary && aiSummary.exclude_flagged !== excludeFlagged && <Alert type="warning" showIcon message="Инсайты рассчитаны с другим фильтром качества" description="Обновите ИИ-резюме, чтобы его основания соответствовали текущему набору ответов." />}
-          {readOnly ? (aiSummary ? <AiSummaryCard readOnly aiSummary={aiSummary} aiLoading={false} aiError={null} onGenerate={() => {}} questionLabels={questionLabels} onOpenQuestion={onOpenQuestion} /> : <p>ИИ-инсайты ещё не сформированы. Это может сделать редактор исследования.</p>) : <AiSummaryCard
+          {readOnly ? (aiSummary ? <AiSummaryCard readOnly aiSummary={aiSummary} aiLoading={false} aiError={null} onGenerate={() => {}} questionLabels={questionLabels} onOpenQuestion={onOpenQuestion} /> : <p>ИИ-инсайты ещё не сформированы. Это может сделать редактор теста.</p>) : <AiSummaryCard
             aiSummary={aiSummary}
             aiLoading={aiLoading}
             aiError={aiError}

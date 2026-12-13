@@ -1,7 +1,15 @@
 import type { PlanLimits } from '../../types/billing';
 
+export const AI_ACTION_LABELS: Record<string, string> = {
+  survey_build: 'Создание опроса',
+  survey_edit: 'Правка опроса',
+  template_recommend: 'Подбор шаблона',
+  ai_summary: 'ИИ-резюме',
+  ai_chat: 'Чат по результатам',
+};
+
 export const formatPrice = (kopecks: number): string =>
-  `${(kopecks / 100).toLocaleString('ru-RU', { maximumFractionDigits: 0 })} ₽`;
+  `${(kopecks / 100).toLocaleString('ru-RU', { minimumFractionDigits: kopecks % 100 ? 2 : 0, maximumFractionDigits: 2 })} ₽`;
 
 export const formatNumber = (value: number): string => value.toLocaleString('ru-RU');
 
@@ -96,5 +104,5 @@ export const STATUS_LABELS: Record<string, string> = {
 export const TERM_LABELS: Record<string, string> = {
   month: 'на месяц',
   year: 'на год',
-  one_off: 'разовый доступ «Исследование»',
+  one_off: 'разовый доступ «Тест»',
 };

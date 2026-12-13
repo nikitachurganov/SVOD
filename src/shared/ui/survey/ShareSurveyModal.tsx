@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Input, QRCode } from 'antd';
+import { Input, QRCode } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { InputRef } from 'antd';
@@ -134,7 +135,6 @@ export const ShareSurveyModal = ({
         />
         <Button
           type="primary"
-          className={IS_CLASSIC ? undefined : 'h-10 rounded-[12px]'}
           style={{ flex: '0 0 auto' }}
           icon={copied === 'done' ? <CheckOutlined /> : <CopyOutlined />}
           onClick={() => void copy()}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Link } from 'react-router-dom';
 import { getSeatUsage } from '../../shared/api/organizations.api';
 import { useAuth } from '../../shared/hooks/auth.hooks';

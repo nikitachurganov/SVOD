@@ -1,6 +1,8 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useRef, type ReactElement } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
+import { UserAvatar } from '@/shared/ui/UserAvatar';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { Dialog, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -40,18 +42,18 @@ export const TeamSheet = ({ open, onOpenChange, onCreateOrg, children }: Props) 
       <div className="flex shrink-0 flex-col gap-1" role="group" aria-label="Рабочие пространства">
         {organizations.map((org) => {
           const selected = org.id === activeOrganization?.id;
-          return <button key={org.id} type="button" aria-current={selected ? 'true' : undefined} onClick={() => { close(); switchTeam(org.id); }} className={cn(rowClass, selected && 'bg-orange-50 dark:bg-white/[.08]')}>
-            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold', selected ? 'bg-[#fc8507] text-white' : 'bg-black/[.06] text-foreground/80 dark:bg-white/[.12] dark:text-white/90')} aria-hidden="true">{org.name.trim().charAt(0).toUpperCase()}</span>
+          return <UiButton variant="ghost" size="sm" key={org.id} type="button" aria-current={selected ? 'true' : undefined} onClick={() => { close(); switchTeam(org.id); }} className={cn(rowClass, selected && 'bg-orange-50 dark:bg-white/[.08]')}>
+            <UserAvatar name={org.name} shape="rounded-square" />
             <span className="min-w-0 flex-1 truncate">{org.name}</span>
             {selected && <Check className="h-5 w-5 shrink-0 text-[#fc8507] dark:text-[#ffa040]" aria-label="Текущая команда" />}
-          </button>;
+          </UiButton>;
         })}
       </div>
       <div className="h-px shrink-0 bg-black/10 dark:bg-white/10" aria-hidden="true" />
-      <button type="button" className={rowClass} onClick={() => { creating.current = true; close(); onCreateOrg(); }}>
-        <span className="flex w-8 shrink-0 justify-center" aria-hidden="true"><Plus className="h-5 w-5 text-muted-foreground" /></span>
+      <UiButton variant="ghost" size="sm" type="button" className={rowClass} onClick={() => { creating.current = true; close(); onCreateOrg(); }}>
+        <span className="flex w-6 shrink-0 justify-center" aria-hidden="true"><Plus className="h-5 w-5 text-muted-foreground" /></span>
         Создать команду
-      </button>
+      </UiButton>
     </BottomSheetContent>
   </Dialog>;
 };

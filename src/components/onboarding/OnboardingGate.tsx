@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Form, Input, Radio } from 'antd';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -165,7 +165,7 @@ const SurveyForm = ({ dismissible, saving, onSubmit, onDismiss }: SurveyFormProp
  * person heard of СВОД, then offers the guided tour.
  * A new person has to answer; accounts that predate the questionnaire may close it.
  */
-export const OnboardingGate = () => {
+export const OnboardingGate = ({ onVisibilityChange }: { onVisibilityChange: (open: boolean) => void }) => {
   const { profile, refreshProfile } = useAuth();
   const { notifyError } = useNotifications();
   const { start: startTour } = useTour();
@@ -177,6 +177,8 @@ export const OnboardingGate = () => {
   const dismissible = onboarding?.dismissible ?? false;
   const surveyOpen = phase === 'survey' && !!onboarding?.needsSurvey;
   const offerOpen = phase === 'offer';
+  const visible = surveyOpen || offerOpen;
+  useEffect(() => onVisibilityChange(visible), [onVisibilityChange, visible]);
 
   const handleSubmit = async (values: SurveyFormValues) => {
     setSaving(true);

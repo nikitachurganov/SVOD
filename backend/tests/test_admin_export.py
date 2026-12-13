@@ -97,7 +97,7 @@ class UsersXlsxTests(unittest.TestCase):
 
         self.assertEqual(line["Роль (анкета)"], "Маркетолог, аналитик")
         self.assertEqual(
-            line["Цель первого опроса (анкета)"], "Научное исследование; Мероприятия и регистрации"
+            line["Цель первого опроса (анкета)"], "Научная работа; Мероприятия и регистрации"
         )
 
     def test_no_questionnaire_leaves_the_cells_empty(self):

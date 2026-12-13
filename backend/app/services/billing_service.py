@@ -53,6 +53,9 @@ from app.repositories import (
     token_grant_repository,
 )
 from app.schemas.billing import (
+    AiUsageChargeTotal,
+    AiUsageItem,
+    AiUsagePage,
     PlanInfo,
     PlanLimits,
     PlanRequestInfo,
@@ -461,6 +464,30 @@ async def get_history(session: AsyncSession, user: User) -> list:
     events = await billing_repository.list_events(session, sub.id, limit=HISTORY_LIMIT * 2)
     items = [history_item(e.kind, e.created_at, e.payload) for e in events]
     return [item for item in items if item is not None][:HISTORY_LIMIT]
+
+
+async def get_ai_usage(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    organization_id: uuid.UUID | None,
+    *,
+    limit: int,
+    cursor: uuid.UUID | None,
+    team_billing: bool,
+) -> AiUsagePage:
+    rows = await billing_repository.list_ai_history(
+        session, user_id, organization_id, limit=limit + 1, before=cursor
+    )
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    totals = await billing_repository.summarize_ai_history(session, user_id, organization_id, since)
+    return AiUsagePage(
+        items=[AiUsageItem.model_validate(row) for row in rows[:limit]],
+        next_cursor=rows[limit - 1].id if len(rows) > limit else None,
+        team_billing_enabled=team_billing,
+        prompt_tokens_30d=sum(prompt for _, prompt, _, _ in totals),
+        completion_tokens_30d=sum(completion for _, _, completion, _ in totals),
+        charges_30d=[AiUsageChargeTotal(unit=unit, amount=amount) for unit, _, _, amount in totals if amount],
+    )
 
 
 async def get_subscription_summary(session: AsyncSession, user: User) -> SubscriptionResponse:

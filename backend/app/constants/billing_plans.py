@@ -36,7 +36,7 @@ METRIC_RESPONSES = "responses"
 # A billing period is 30 days from the start of the subscription, not a calendar month
 PERIOD_DAYS = 30
 
-# One-off pack ("Исследование"): a fixed allowance of AI tokens, no auto-renewal
+# One-off pack ("Тест"): a fixed allowance of AI tokens, no auto-renewal
 PACK_PRICE_KOPECKS = 25_000
 PACK_DAYS = 60
 
@@ -113,7 +113,7 @@ START = Plan(
 # Sold once for PACK_PRICE_KOPECKS, so it has no monthly or yearly price
 PACK = Plan(
     code=PLAN_PACK,
-    title="Исследование",
+    title="Тест",
     max_active_surveys=_NO_LIMIT,
     max_projects=_NO_LIMIT,
     max_questions=_NO_LIMIT,
@@ -216,6 +216,7 @@ TEAM_PACK_PRICE_KOPECKS = 9_900
 TEAM_PACK_TOKENS = 500_000
 # A paid month is 30 days; the subscription quota burns at its end
 TEAM_PERIOD_DAYS = 30
+TEAM_YEAR_DISCOUNT_PERCENT = 12
 # Токены+ for one token of a model: 0.2 for the base model, 1 for a strong one
 TEAM_BASE_MODEL_WEIGHT = 0.2
 TEAM_STRONG_MODEL_WEIGHT = 1.0
@@ -229,6 +230,10 @@ class TeamPlan:
     quota_tokens: int
     # Seats with the owner; admins and editors take one each, readers are over the limit
     seats: int
+
+    @property
+    def price_year_kopecks(self) -> int:
+        return self.price_kopecks * 12 * (100 - TEAM_YEAR_DISCOUNT_PERCENT) // 100
 
 
 TEAM_PLANS: Mapping[str, TeamPlan] = MappingProxyType(

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input } from 'antd';
+import { Form, Input } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import axios from 'axios';
 
@@ -120,7 +121,7 @@ export const ProjectFormModal = ({ open, project, onSubmit, onClose }: ProjectFo
         >
           <Input.TextArea
             autoSize={{ minRows: 2, maxRows: 5 }}
-            placeholder="О чём это исследование"
+            placeholder="Какие тесты войдут в проект"
           />
         </Form.Item>
         <Form.Item name="color" label="Цвет папки">

@@ -23,8 +23,10 @@ import {
   parsePhoneValueToNationalDigits,
   removeDigitAt,
 } from '../utils/phoneMask';
+import type { FieldBackground } from './fieldBackground';
 
 export interface PhoneInputProps {
+  background?: FieldBackground;
   id?: string;
   value?: string;
   onChange?: (value: string) => void;
@@ -52,6 +54,7 @@ const renderStyledMask = (display: string) =>
   ));
 
 export const PhoneInput = ({
+  background = 'white',
   id,
   value = '',
   onChange,
@@ -230,6 +233,7 @@ export const PhoneInput = ({
 
   return (
     <div
+      data-field-background={background}
       className={[
         'app-phone-input',
         focused ? 'app-phone-input--focused' : '',

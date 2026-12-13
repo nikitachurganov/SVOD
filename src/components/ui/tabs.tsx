@@ -4,39 +4,89 @@ import * as React from "react"
 import { Tabs as TabsPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
-function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col gap-2", className)} {...props} />
+type TabsVariant = "plate" | "compact" | "line"
+type TabsProps<T extends string> = Omit<React.ComponentProps<typeof TabsPrimitive.Root>, "value" | "onValueChange"> & {
+  value?: T
+  onValueChange?: (value: T) => void
+  options?: readonly { value: T; label: React.ReactNode; icon?: React.ReactNode; title?: string; disabled?: boolean }[]
+  disabled?: boolean
+  block?: boolean
+  variant?: TabsVariant
 }
 
-/**
- * Tabs as buttons on a track, the same look as the segmented switch (segmented.tsx).
- * The active tab is a plate that rolls from one tab to another when the active one changes.
- * `line` is the ordinary underlined kind: no track, and the plate is a stripe under the active tab.
- */
+function Tabs<T extends string = string>({
+  className, options, onValueChange, variant, disabled, block, children, "aria-label": label, ...props
+}: TabsProps<T>) {
+  return (
+    <TabsPrimitive.Root
+      data-slot="tabs"
+      aria-label={options ? undefined : label}
+      className={cn("flex flex-col gap-2", options && "min-w-0 max-w-full", options && !block && "w-fit", block && "w-full", className)}
+      onValueChange={(value) => onValueChange?.(value as T)}
+      {...props}
+    >
+      {options && (
+        <TabsList aria-label={label} variant={variant} className={block ? "w-full" : undefined}>
+          {options.map((option) => (
+            <TabsTrigger
+              key={option.value}
+              value={option.value}
+              disabled={disabled || option.disabled}
+              title={option.title}
+              aria-label={option.title}
+              className={cn(
+                block && "min-w-0 flex-1 whitespace-normal max-md:px-1",
+                option.icon && !option.label && "size-9 p-0"
+              )}
+            >
+              {option.icon}
+              {option.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      )}
+      {children}
+    </TabsPrimitive.Root>
+  )
+}
+
+/** A single indicator moves between the triggers, including when their widths differ. */
 function TabsList({
   className,
   children,
   variant = "plate",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: "plate" | "line" }) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: TabsVariant }) {
   const isLine = variant === "line"
   const listRef = React.useRef<HTMLDivElement>(null)
-  const [plate, setPlate] = React.useState<{ left: number; width: number } | null>(null)
+  const [plate, setPlate] = React.useState<{ offset: number; size: number; vertical: boolean } | null>(null)
 
   React.useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const measure = () => {
-      const active = list.querySelector<HTMLElement>('[data-state="active"]')
-      const next = active ? { left: active.offsetLeft, width: active.offsetWidth } : null
-      setPlate((prev) => (prev && next && prev.left === next.left && prev.width === next.width ? prev : next))
+      const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+      const vertical = list.dataset.orientation === "vertical"
+      const next = active ? {
+        offset: vertical ? active.offsetTop : active.offsetLeft,
+        size: vertical ? active.offsetHeight : active.offsetWidth,
+        vertical,
+      } : null
+      setPlate((prev) => (prev && next && prev.offset === next.offset && prev.size === next.size && prev.vertical === next.vertical ? prev : next))
     }
     measure()
-    const mutations = new MutationObserver(measure)
-    mutations.observe(list, { attributes: true, attributeFilter: ["data-state"], childList: true, subtree: true })
     const sizes = new ResizeObserver(measure)
-    sizes.observe(list)
-    list.querySelectorAll("[role=tab]").forEach((tab) => sizes.observe(tab))
+    const observeTabs = () => {
+      sizes.disconnect()
+      sizes.observe(list)
+      list.querySelectorAll("[role=tab]").forEach((tab) => sizes.observe(tab))
+    }
+    observeTabs()
+    const mutations = new MutationObserver((changes) => {
+      if (changes.some((change) => change.type === "childList")) observeTabs()
+      measure()
+    })
+    mutations.observe(list, { attributes: true, attributeFilter: ["data-state", "data-orientation"], childList: true, subtree: true })
     return () => {
       mutations.disconnect()
       sizes.disconnect()
@@ -49,8 +99,9 @@ function TabsList({
       data-slot="tabs-list"
       data-variant={variant}
       className={cn(
-        "group/tabs-list relative inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-[#f0f2f4] p-1 text-xs font-medium [scrollbar-width:none] dark:bg-white/[.07]",
-        isLine && "w-full gap-6 rounded-none border-b border-border bg-transparent p-0 dark:bg-transparent",
+        "group/tabs-list relative inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-fill-hover p-1 text-xs font-normal [scrollbar-width:none] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch",
+        variant === "compact" && "gap-0",
+        isLine && "w-full gap-6 rounded-none border-b border-border bg-transparent p-0 data-[orientation=vertical]:gap-1 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-e dark:bg-transparent",
         className
       )}
       {...props}
@@ -60,10 +111,15 @@ function TabsList({
           aria-hidden="true"
           data-slot="tabs-plate"
           className={cn(
-            "pointer-events-none absolute top-1 bottom-1 rounded-md bg-white transition-[left,width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]",
-            isLine && "top-auto bottom-0 h-0.5 rounded-none bg-primary dark:bg-primary"
+            "pointer-events-none absolute rounded-sm bg-white duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]",
+            plate.vertical ? "top-0 transition-[transform,height]" : "left-0 transition-[transform,width]",
+            isLine && "rounded-none bg-primary dark:bg-primary",
+            plate.vertical && (isLine ? "end-0 w-0.5" : "inset-x-1"),
+            !plate.vertical && (isLine ? "bottom-0 h-0.5" : "inset-y-1")
           )}
-          style={{ left: plate.left, width: plate.width }}
+          style={plate.vertical
+            ? { transform: `translateY(${plate.offset}px)`, height: plate.size }
+            : { transform: `translateX(${plate.offset}px)`, width: plate.size }}
         />
       )}
       {children}
@@ -76,7 +132,8 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative z-10 inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:font-semibold data-[state=active]:text-foreground dark:data-[state=active]:text-white",
+        "relative z-10 inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground dark:data-[state=active]:text-white",
+        "group-data-[variant=compact]/tabs-list:py-1 group-data-[variant=compact]/tabs-list:text-xs",
         "group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:py-2.5",
         className
       )}

@@ -460,7 +460,7 @@ class CheckoutTests(unittest.IsolatedAsyncioTestCase):
             (payment.plan_code, payment.term, payment.days, payment.amount_kopecks),
             ("pack", "one_off", 60, 250_00),
         )
-        self.assertIn("Исследование", self.create.await_args.kwargs["description"])
+        self.assertIn("Тест", self.create.await_args.kwargs["description"])
 
     async def test_the_pack_is_not_sold_to_a_running_subscription(self):
         running = SimpleNamespace(plan_code="researcher")

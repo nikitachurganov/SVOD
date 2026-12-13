@@ -1,4 +1,5 @@
-import { Alert, Select, Switch, Tag, Tooltip } from 'antd';
+import { Select, Switch, Tag, Tooltip } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 
 import type { FormPageInstance } from '../../types/form-builder.types';
 import { isEnding } from '../../survey-logic/surveyLogic';

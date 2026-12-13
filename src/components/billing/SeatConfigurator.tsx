@@ -1,4 +1,4 @@
-import { Segmented } from 'antd';
+import { Tabs } from '@/components/ui/tabs';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MinusOutlined, PlusOutlined } from '../../shared/ui/materialIcons';
 import type { QuoteTerm } from '../../types/billing';
@@ -44,11 +44,12 @@ interface TermSwitchProps {
 }
 
 export const TermSwitch = ({ value, onChange, disabled = false }: TermSwitchProps) => (
-  <Segmented<QuoteTerm>
-    size="small"
+  <Tabs<QuoteTerm>
+    variant="compact"
+    aria-label="Период оплаты"
     value={value}
     disabled={disabled}
-    onChange={onChange}
+    onValueChange={onChange}
     options={[
       { label: 'Месяц', value: 'month' },
       { label: 'Год', value: 'year' },

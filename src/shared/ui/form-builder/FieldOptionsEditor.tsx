@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { Switch } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AutoGrowInput } from './AutoGrowInput';
@@ -265,39 +266,13 @@ export const FieldOptionsEditor = ({ fieldType, options, onChange }: FieldOption
 
 
 
-          <button
+          <UiButton variant="ghost" size="icon-sm"
 
             onClick={() => handleRemove(opt.id)}
 
             disabled={!opt.isOther && regularOptions.length <= 1}
 
-            style={{
 
-              display: 'flex',
-
-              alignItems: 'center',
-
-              justifyContent: 'center',
-
-              width: 22,
-
-              height: 22,
-
-              padding: 0,
-
-              border: 'none',
-
-              background: 'transparent',
-
-              cursor: !opt.isOther && regularOptions.length <= 1 ? 'not-allowed' : 'pointer',
-
-              color: 'var(--app-text-placeholder)',
-
-              flexShrink: 0,
-
-              opacity: !opt.isOther && regularOptions.length <= 1 ? 0.4 : 1,
-
-            }}
 
             aria-label={`Удалить вариант ${opt.label}`}
 
@@ -305,7 +280,7 @@ export const FieldOptionsEditor = ({ fieldType, options, onChange }: FieldOption
 
             <CloseOutlined style={{ fontSize: 12 }} />
 
-          </button>
+          </UiButton>
 
         </div>
 

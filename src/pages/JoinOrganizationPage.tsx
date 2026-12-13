@@ -1,5 +1,7 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Result, Spin } from 'antd';
+import { Form, Input, Result, Spin } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -251,9 +253,9 @@ export const JoinOrganizationPage = () => {
         {!user ? (
           <p className="auth-page__switch">
             Уже есть аккаунт?{' '}
-            <button type="button" className="auth-page__switch-link" onClick={goToLogin}>
+            <UiButton variant="link" size="sm" type="button" className="auth-page__switch-link" onClick={goToLogin}>
               Войти
-            </button>
+            </UiButton>
           </p>
         ) : null}
       </>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Input, Select, Skeleton } from 'antd';
+import { Input, Select, Skeleton } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
@@ -442,7 +443,7 @@ export const UpgradeFlowPage = () => {
             maxLength={255}
             disabled={creatingTeam}
             status={teamNameError ? 'error' : undefined}
-            placeholder="Например, «Исследования продукта»"
+            placeholder="Например, «Тесты продукта»"
             onChange={(event) => {
               setTeamName(event.target.value);
               setTeamNameError(null);

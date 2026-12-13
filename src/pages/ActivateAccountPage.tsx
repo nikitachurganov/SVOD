@@ -1,5 +1,7 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Spin } from 'antd';
+import { Form, Input, Spin } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
 import { HOME_PATH } from '../shared/config/appMode';
@@ -103,9 +105,9 @@ export const ActivateAccountPage = () => {
               <Alert type="error" showIcon message={loadError} className="auth-page__alert" />
               <p className="auth-page__switch">
                 Уже есть пароль?{' '}
-                <button type="button" className="auth-page__switch-link" onClick={() => navigate('/auth')}>
+                <UiButton variant="link" size="sm" type="button" className="auth-page__switch-link" onClick={() => navigate('/auth')}>
                   Войти
-                </button>
+                </UiButton>
               </p>
             </>
           ) : !info ? (

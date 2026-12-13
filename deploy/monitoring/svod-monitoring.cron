@@ -1,0 +1,8 @@
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+*/5 * * * * root /opt/svod-monitoring/run-probe.sh postgres 2>&1 | logger -t svod-monitoring
+
+# Repeat 00:00, 00:45, 01:30, 02:15 within each three-hour block.
+0,45 */3 * * * root /opt/svod-monitoring/run-probe.sh openrouter 2>&1 | logger -t svod-monitoring
+30 1-22/3 * * * root /opt/svod-monitoring/run-probe.sh openrouter 2>&1 | logger -t svod-monitoring
+15 2-23/3 * * * root /opt/svod-monitoring/run-probe.sh openrouter 2>&1 | logger -t svod-monitoring

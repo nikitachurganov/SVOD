@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Form, Input, Spin } from 'antd';
+import { Form, Input, Spin } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
 import { checkPasswordResetToken, confirmPasswordReset } from '../shared/api/auth.api';

@@ -1,12 +1,15 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
-import { Breadcrumb, Button, Tooltip } from 'antd';
+import { Tooltip } from 'antd';
+import { AppButton as Button } from '@/shared/ui/AppButton';
 import { MenuUnfoldOutlined, ReadOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useTour } from '../tour/useTour';
 import type { AppBreadcrumbItem } from './appBreadcrumbs';
+import { AppBreadcrumbTrail } from './AppBreadcrumbTrail';
 import { HeaderNotifications } from './HeaderNotifications';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
+import { WhatsNew } from './WhatsNew';
 
 interface AppContentHeaderProps {
   breadcrumbs: AppBreadcrumbItem[] | null;
@@ -44,9 +47,10 @@ export const AppContentHeaderClassic = ({
   onMobileMenuClick,
 }: AppContentHeaderProps) => {
   const { start: startTour } = useTour();
+  const { user } = useAuth();
 
   return (
-  <header className="app-content-header" aria-label="Верхняя панель">
+  <header className={showMobileMenu && breadcrumbs?.length ? 'app-content-header app-content-header--breadcrumb-row' : 'app-content-header'} aria-label="Верхняя панель">
     <div className="app-content-header__main">
       <div className="app-content-header__left">
         {showMobileMenu && (
@@ -59,21 +63,10 @@ export const AppContentHeaderClassic = ({
             onClick={onMobileMenuClick}
           />
         )}
-        {breadcrumbs && breadcrumbs.length > 0 ? (
-          <Breadcrumb
-            className="app-content-header__breadcrumb"
-            items={breadcrumbs.map((item, index) => ({
-              title: item.path ? (
-                <Link to={item.path}>{item.title}</Link>
-              ) : (
-                item.title
-              ),
-              key: `${item.title}-${index}`,
-            }))}
-          />
-        ) : null}
+        {!showMobileMenu && <AppBreadcrumbTrail items={breadcrumbs} />}
       </div>
       <div className="app-content-header__right">
+        {standalone && <WhatsNew key={user?.id} userId={user?.id} className="sv-ui inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xs font-medium text-foreground hover:bg-muted" />}
         {showNotifications && (
           <HeaderNotifications
             open={notificationsOpen}
@@ -91,6 +84,7 @@ export const AppContentHeaderClassic = ({
         </Tooltip>
       </div>
     </div>
+    {showMobileMenu && <AppBreadcrumbTrail items={breadcrumbs} />}
     <HeaderProfileMenu
       open={profileOpen}
       onOpenChange={onProfileOpenChange}

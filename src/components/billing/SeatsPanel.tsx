@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { PlusOutlined, ThunderboltOutlined } from '../../shared/ui/materialIcons';
@@ -165,7 +165,7 @@ export const SeatsPanel = ({ subscription, plans }: Props) => {
   const running = subscription.status === 'active' && !subscription.trial_ends_at;
   const isResearcher = subscription.plan.code === 'researcher';
   const canAddSeats = plans.payments_enabled && running && isResearcher && subscription.seats < plans.max_seats;
-  // The extra pack is bought on top of a running subscription or the pack «Исследование»
+  // The extra pack is bought on top of a running subscription or the pack «Тест»
   const canBuyAddon = plans.payments_enabled && running && (isResearcher || subscription.plan.code === 'pack');
   const extra = subscription.usage.ai_extra_tokens;
   const windowLeft = subscription.seat_window_days_left;

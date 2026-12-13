@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Card, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
+import { Card, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
@@ -7,7 +8,6 @@ import { FileExcelOutlined } from '@ant-design/icons';
 import { X } from 'lucide-react';
 import { ReloadOutlined, SearchOutlined } from '../../shared/ui/materialIcons';
 import { useDebouncedCallback } from '../../shared/hooks/useDebouncedCallback';
-import { IS_CLASSIC } from '../../shared/config/design';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { adminErrorText, downloadAdminUsersXlsx, listAdminUsers } from '../../shared/api/admin.api';
 import { useNotifications } from '../../shared/context/notifications.context';
@@ -63,10 +63,6 @@ const TIER_OPTIONS: { value: AdminTier; label: string }[] = [
 
 const muted = { color: 'var(--app-text-secondary)' } as const;
 
-/** Icon buttons as tall and as round as the fields beside them; antd's in the old design are equal already */
-const FILTER_BUTTON_CLASS = IS_CLASSIC ? undefined : 'size-10 rounded-[12px]';
-/** The same height for the buttons with words that a phone has */
-const PHONE_BUTTON_CLASS = IS_CLASSIC ? undefined : 'h-10 rounded-[12px] px-3';
 
 /** The columns that can be hidden; «Пользователь» is always shown */
 const TOGGLABLE_COLUMNS = [
@@ -483,7 +479,6 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
           ) : (
             <>
               <Button
-                className={FILTER_BUTTON_CLASS}
                 icon={<ReloadOutlined />}
                 onClick={() => void load()}
                 aria-label="Обновить"
@@ -502,12 +497,11 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         <div className="admin-filters__end">
           {isPhone && (
             <div className="admin-filters__actions">
-              <Button className={PHONE_BUTTON_CLASS} icon={<ReloadOutlined />} onClick={() => void load()}>
+              <Button icon={<ReloadOutlined />} onClick={() => void load()}>
                 Обновить
               </Button>
               {filtersActive && (
                 <Button
-                  className={PHONE_BUTTON_CLASS}
                   icon={<X className="size-4" />}
                   onClick={resetFilters}
                   aria-label="Сбросить фильтры"
@@ -518,7 +512,6 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
             </div>
           )}
           <AdminColumnsPicker
-            buttonClassName={FILTER_BUTTON_CLASS}
             columns={TOGGLABLE_COLUMNS}
             visible={columnsState.visible}
             presets={columnsState.presets}
@@ -528,7 +521,6 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
             onDeletePreset={columnsState.deletePreset}
           />
           <Button
-            className={FILTER_BUTTON_CLASS}
             icon={<FileExcelOutlined />}
             loading={exporting}
             onClick={() => void handleExport()}

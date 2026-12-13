@@ -2,9 +2,9 @@
 .app-surveys-shell { --app-sidebar-width: 240px; --app-sidebar-collapsed-width: 40px; }
 .app-dashboard-sidebar.sv-sidebar { padding: 0; }
 /* The shadcn sidebar draws its own switcher button: drop the legacy pill frame of .workspace-switcher */
-.sv-sidebar .workspace-switcher { display: block; max-width: none; height: auto; padding: 0; border: 0; border-radius: 0; background: none; }
-.sv-sidebar .workspace-switcher:hover { background: none; }
+.sv-sidebar .workspace-switcher { display: block; max-width: none; height: auto; padding: 0; border: 0; }
 .sv-sidebar .workspace-switcher:has(:focus-visible) { outline: 0; }
+.sv-sidebar .workspace-switcher:hover { background: transparent; }
 .app-surveys-shell .app-shell-content { margin: 0; border-radius: 0; }
 .app-surveys-shell .research-header { border-bottom: 1px solid var(--app-border-secondary); }
 .app-dashboard-sidebar { padding: 12px 8px; background: var(--app-surface); border-right: 1px solid var(--app-border-secondary); }
@@ -40,8 +40,24 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-dashboard-sidebar.research-sidebar--collapsed .app-dashboard-footer-tools { flex-direction: column; }
 .app-dashboard-sidebar.research-sidebar--collapsed .app-dashboard-footer-tools > a { width: 45px; margin-right: 0; }
 .app-dashboard-sidebar.research-sidebar--collapsed .app-dashboard-footer-tools img { width: 45px; }
-.app-survey-home { flex: 1; overflow-y: auto; min-height: 0; background: var(--app-surface); color: var(--app-text); }
-.app-home-banner { height: 136px; background-color: #f83600; color: #fff; position: relative; isolation: isolate; }
+.app-survey-home { flex: 1; min-height: 0; overflow: hidden; background: var(--app-surface); color: var(--app-text); }
+.app-survey-home__viewport { height: 100%; }
+.app-survey-home__viewport:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -2px; }
+.app-survey-home__scrollbar {
+  display: flex;
+  width: var(--app-scrollbar-width);
+  padding: var(--app-scrollbar-end) var(--app-scrollbar-inset);
+  touch-action: none;
+  user-select: none;
+}
+.app-survey-home__thumb {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--app-scrollbar-thumb);
+}
+.app-survey-home__scrollbar:hover .app-survey-home__thumb,
+.app-survey-home__thumb:active { background: var(--app-scrollbar-hover); }
+.app-home-banner { height: 168px; background-color: #f83600; color: #fff; position: relative; isolation: isolate; }
 .app-home-banner > div { max-width: 1184px; margin: 0 auto; padding: 28px 32px; }
 .app-home-banner h3 { font-size: 24px; font-weight: 700; margin: 0; color: inherit; line-height: 1.3; letter-spacing: -.01em; }
 .app-home-surface { position: relative; width: 100%; max-width: 1184px; margin: -56px auto 64px; padding: 0 32px; }
@@ -51,12 +67,11 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-resource-article > a { color: var(--app-primary); }
 .app-dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
 .app-dashboard-page { width: 100%; margin-inline: auto; padding: 32px; overflow-y: auto; color: var(--app-text); }
-/* One content column for every section page, as in «Исследования»: 1024px, centred, same title size */
+/* One content column for every section page, as in «Тесты»: 1024px, centred, same title size */
 .app-dashboard-page:not(.app-resource-article) > * { width: 100%; max-width: 1024px; margin-inline: auto; }
 .app-dashboard-page > .app-dashboard-section-header h1 { font-size: 18px; line-height: 1.4; }
 .app-surveys-shell .registry-page__header,
 .app-surveys-shell .registry-page__content { padding-inline: max(24px, calc((100% - 1024px) / 2)); }
-.app-surveys-shell .registry-page__header { padding-top: 32px; }
 .app-surveys-shell .registry-page__tabs { margin-inline: 0; padding-inline: 0; }
 .app-surveys-shell .registry-page__title { font-size: 18px; font-weight: 700; line-height: 1.4; }
 .app-dashboard-muted { color: var(--app-text-helper); line-height: 1.6; }
@@ -127,10 +142,8 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 @media (min-width: 768px) {
   .app-surveys-shell { box-sizing: border-box; padding: 16px; column-gap: 16px; background: var(--app-bg); }
   .app-surveys-shell .app-dashboard-sidebar.sv-sidebar { --sidebar: transparent; background: transparent; border: 0; border-radius: 0; }
-  .app-surveys-shell .app-shell-content { border-radius: 20px; }
-  /* The top corners follow the panel even next to the scrollbar */
-  .app-surveys-shell .app-home-banner { border-radius: 20px 20px 0 0; }
-  .app-surveys-shell .app-home-banner::before { border-radius: inherit; }
+  .app-surveys-shell .app-shell-content { border-radius: var(--app-radius-md); }
+  .app-surveys-shell .app-home-banner > div { padding-block: 48px 40px; }
   .app-surveys-shell .research-header { background: transparent; border-radius: 0; border-bottom: 0; }
   /* The breadcrumb row is as tall as the first row of the sidebar (the team switcher, 40px) and starts at
      the same top, so the trail and the sidebar toggle share one centre line, collapsed or not */
@@ -176,10 +189,16 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-home-projects .app-dashboard-actions { gap: 8px; }
 .app-project-slider { display: flex; gap: 16px; margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 0; scrollbar-width: none; overscroll-behavior-x: contain; }
 .app-project-slider::-webkit-scrollbar { display: none; }
-/* The side that goes on is blurred and fades into the page instead of ending in a hard cut */
-.app-project-edge { position: absolute; top: 0; bottom: 4px; z-index: 10; width: 72px; pointer-events: none; background: linear-gradient(to var(--edge-side), transparent, var(--app-surface)); backdrop-filter: blur(6px); -webkit-mask-image: linear-gradient(to var(--edge-side), transparent, #000 70%); mask-image: linear-gradient(to var(--edge-side), transparent, #000 70%); }
-.app-project-edge--prev { --edge-side: left; left: 0; }
-.app-project-edge--next { --edge-side: right; right: 0; }
+/* Fade the cards themselves so the arrows stay sharp over either theme. */
+ul.app-project-slider {
+  --fade-left: 0px;
+  --fade-right: 0px;
+  mask-image: linear-gradient(to right,
+    transparent, rgb(0 0 0 / 15%) calc(var(--fade-left) * .25),
+    rgb(0 0 0 / 85%) calc(var(--fade-left) * .75), black var(--fade-left),
+    black calc(100% - var(--fade-right)), rgb(0 0 0 / 85%) calc(100% - var(--fade-right) * .75),
+    rgb(0 0 0 / 15%) calc(100% - var(--fade-right) * .25), transparent);
+}
 .app-project-slider__item { flex: 0 0 calc((100% - 32px) / 3); scroll-snap-align: start; }
 /* Table (home) vs separate rows (studies) */
 .app-research-table-wrap--table .app-research-icon { display: none; }
@@ -189,8 +208,6 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 /* Resources */
 @media (max-width: 1250px) {
   .app-dashboard-section-header { flex-wrap: wrap; }
-  /* The home card's actions wrap instead of running past its edge */
-  .app-home-card .app-dashboard-actions { flex-shrink: 1; min-width: 0; justify-content: flex-start; }
 }
 @media (max-width: 1055px) {
   .app-project-slider__item { flex-basis: calc((100% - 16px) / 2); }
@@ -204,7 +221,13 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   .app-surveys-shell .research-header .app-content-header__left { overflow: visible; }
   /* The header floats over the page like the bottom bar (AppContentHeader): every page starts with room
      for it and then scrolls under it */
-  .app-surveys-shell { --app-mobile-header-space: calc(80px + env(safe-area-inset-top)); }
+  .app-surveys-shell {
+    --app-mobile-breadcrumb-height: 28px;
+    --app-mobile-header-space: calc(80px + var(--app-mobile-breadcrumb-height) + env(safe-area-inset-top));
+  }
+  .app-surveys-shell--home { --app-mobile-breadcrumb-height: 0px; }
+  .app-surveys-shell .research-header.app-content-header--breadcrumb-row { height: calc(56px + var(--app-mobile-breadcrumb-height)); }
+  .app-surveys-shell .research-header.app-content-header--breadcrumb-row[data-docked] { height: calc(56px + var(--app-mobile-breadcrumb-height) + env(safe-area-inset-top)); }
   .app-surveys-shell .app-shell-main { position: relative; }
   .app-surveys-shell .research-header .app-content-header__main { padding: 0 8px 0 14px; transition: padding 200ms; }
   /* Docked to the top edge, the logo stands on the pages' 16px gutter */
@@ -221,9 +244,11 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   /* The docked header ends 12px higher than the floating one */
   .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)):has(> .research-header[data-docked]) .survey-page__header > .survey-page__container:last-child { top: -24px; }
   /* With the «confirm your e-mail» strip on top, the strip makes the room and the page starts under it */
-  .app-surveys-shell .app-shell-main > .app-email-banner.ant-alert { margin-top: var(--app-mobile-header-space); }
+  .app-surveys-shell .app-shell-main > .app-email-banner[data-slot='alert'] { margin-top: var(--app-mobile-header-space); }
   /* The bar floats over the page: every page ends with room for it, so nothing stays hidden behind */
   .app-surveys-shell .app-shell-content > * { box-sizing: border-box; padding-bottom: var(--app-mobile-nav-space) !important; }
+  .app-surveys-shell .app-shell-content > .app-survey-home { padding-bottom: 0 !important; }
+  .app-survey-home__content { padding-bottom: var(--app-mobile-nav-space); }
   /* A registry page scrolls under its title: the room goes there, so the rows pass behind the bar */
   .app-surveys-shell .app-shell-content > .registry-page { padding-bottom: 0 !important; }
   .app-surveys-shell .app-shell-content > .registry-page > .registry-page__content { padding-bottom: var(--app-mobile-nav-space) !important; }

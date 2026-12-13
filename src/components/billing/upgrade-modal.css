@@ -28,7 +28,7 @@
 }
 
 /* Month / year */
-.upgrade-card .ant-segmented {
+.upgrade-card [data-slot='tabs'] {
   margin: 8px 0 4px;
 }
 

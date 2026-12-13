@@ -242,6 +242,15 @@ html[data-theme='dark'] .auth-page {
   box-shadow: none;
 }
 
+/* Clip the browser's autofill background so the form surface shows through. */
+input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
+.auth-page__input.ant-input-affix-wrapper input.ant-input:is(:autofill, :-webkit-autofill) {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: var(--auth-input-text);
+  caret-color: var(--auth-input-text);
+}
+
 .auth-page__input.ant-input::placeholder,
 .auth-page__input.ant-input-affix-wrapper .ant-input::placeholder {
   color: var(--auth-input-placeholder);
@@ -462,11 +471,6 @@ html[data-theme='dark'] .auth-page .auth-page__switch-link.ant-btn:hover {
   right: 32px;
   z-index: 10;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-}
-
-.auth-page__theme-control .ant-segmented-item-label {
-  min-width: 32px;
-  padding-inline: 8px;
 }
 
 html[data-theme='dark'] .auth-page__theme-control {

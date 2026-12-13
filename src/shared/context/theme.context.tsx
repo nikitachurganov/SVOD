@@ -17,52 +17,54 @@ export type ThemePreference = ThemeMode | 'system';
 const STORAGE_KEY = 'app-theme-mode';
 
 /** Mirrors the --app-* tokens in src/brand-tokens.css (antd cannot read CSS variables for its algorithm) */
-const LIGHT_PALETTE = {
-  primary: '#c2410c',
+const BRAND_ACTION = {
+  primary: '#fc8507',
+  primaryHover: '#ed7b03',
+  primaryPressed: '#d97103',
   onPrimary: '#ffffff',
-  primaryContainer: '#ffdbcc',
-  onPrimaryContainer: '#7a2605',
-  link: '#fd6a12',
-  linkHover: '#e85a08',
+  primaryContainer: 'rgba(252, 133, 7, 0.12)',
+};
+
+const LIGHT_PALETTE = {
+  ...BRAND_ACTION,
+  onPrimaryContainer: '#7a3500',
+  link: '#7a3500',
   info: '#0b57d0',
   success: '#146c2e',
   warning: '#b45309',
   error: '#c83532',
-  text: '#1f1f1f',
-  textSecondary: '#444746',
-  textHelper: '#5f6368',
-  canvas: '#f8f9fa',
+  text: 'rgba(18, 18, 18, 0.88)',
+  textSecondary: 'rgba(18, 18, 18, 0.64)',
+  textPlaceholder: 'rgba(18, 18, 18, 0.56)',
+  textDisabled: 'rgba(18, 18, 18, 0.32)',
+  canvas: '#f5f5f5',
   surface: '#ffffff',
   elevated: '#ffffff',
   pill: '#f1f3f4',
-  hover: '#f1f3f4',
-  border: '#dadce0',
-  outline: '#80868b',
-  split: '#e8eaed',
+  hover: 'rgba(18, 18, 18, 0.08)',
+  border: 'rgba(18, 18, 18, 0.16)',
+  split: 'rgba(18, 18, 18, 0.08)',
 };
 
 const DARK_PALETTE: typeof LIGHT_PALETTE = {
-  primary: '#ffb595',
-  onPrimary: '#561f00',
-  primaryContainer: '#4a2412',
-  onPrimaryContainer: '#ffdbcc',
-  link: '#ff8a3d',
-  linkHover: '#ffa66b',
+  ...BRAND_ACTION,
+  onPrimaryContainer: '#ffca8a',
+  link: '#ffca8a',
   info: '#a8c7fa',
   success: '#6dd58c',
   warning: '#ffb951',
   error: '#f2b8b5',
-  text: '#e3e3e3',
-  textSecondary: '#c4c7c5',
-  textHelper: '#a8abaa',
-  canvas: '#131314',
-  surface: '#1e1f20',
-  elevated: '#282a2c',
-  pill: '#282a2c',
-  hover: '#333537',
-  border: '#444746',
-  outline: '#8e918f',
-  split: '#393b3d',
+  text: 'rgba(255, 255, 255, 0.88)',
+  textSecondary: 'rgba(255, 255, 255, 0.64)',
+  textPlaceholder: 'rgba(255, 255, 255, 0.56)',
+  textDisabled: 'rgba(255, 255, 255, 0.32)',
+  canvas: '#1f1f1f',
+  surface: '#303030',
+  elevated: '#424242',
+  pill: '#2b2b2b',
+  hover: 'rgba(255, 255, 255, 0.08)',
+  border: 'rgba(255, 255, 255, 0.16)',
+  split: 'rgba(255, 255, 255, 0.08)',
 };
 
 /** The backgrounds of tags and alerts in the light theme. antd derives them from the status colour,
@@ -74,7 +76,7 @@ const LIGHT_STATUS_SURFACES = {
   colorWarningBorder: '#f5d9a8',
 };
 
-const FONT_TEXT ="'Google Sans Text', 'Google Sans', Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const FONT_TEXT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const ELEVATION_2 = '0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)';
 
 /** The antd theme of the production design (before the redesign): its colours, antd's own shapes */
@@ -127,14 +129,16 @@ export const useThemeMode = (): ThemeContextValue => {
 
 interface ThemeProviderProps {
   children: ReactNode;
+  mode?: ThemeMode;
+  documentTheme?: boolean;
 }
 
-export const ThemeProvider = ({ children }: ThemeProviderProps) => {
+export const ThemeProvider = ({ children, mode, documentTheme = true }: ThemeProviderProps) => {
   const [themePreference, setPreference] = useState<ThemePreference>(getInitialTheme);
   const [systemTheme, setSystemTheme] = useState<ThemeMode>(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   );
-  const themeMode: ThemeMode = themePreference === 'system' ? systemTheme : themePreference;
+  const themeMode: ThemeMode = mode ?? (themePreference === 'system' ? systemTheme : themePreference);
 
   const setThemePreference = useCallback((preference: ThemePreference) => {
     localStorage.setItem(STORAGE_KEY, preference);
@@ -153,8 +157,8 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   }, [setThemePreference, themeMode]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = themeMode;
-  }, [themeMode]);
+    if (documentTheme) document.documentElement.dataset.theme = themeMode;
+  }, [documentTheme, themeMode]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ themeMode, themePreference, setThemePreference, toggleTheme }),
@@ -162,16 +166,26 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   );
 
   const isDark = themeMode === 'dark';
-  // Gemini / Material 3 surfaces with the СВОД orange as the accent (docs/DESIGN_GEMINI_STYLE.md)
+  // Same palette as the shared СВОД styles.
   const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+  const fieldStates = {
+    hoverBg: 'var(--app-field-hover-bg)',
+    hoverBorderColor: palette.border,
+    activeBorderColor: 'var(--app-field-focus-border)',
+    activeShadow: 'none',
+    errorActiveShadow: 'none',
+    warningActiveShadow: 'none',
+  };
 
   const newThemeConfig: ThemeConfig = {
     algorithm: isDark ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
     token: {
       colorPrimary: palette.primary,
+      colorPrimaryHover: palette.primaryHover,
+      colorPrimaryActive: palette.primaryPressed,
       colorLink: palette.link,
-      colorLinkHover: palette.linkHover,
-      colorLinkActive: palette.linkHover,
+      colorLinkHover: palette.link,
+      colorLinkActive: palette.link,
       colorInfo: palette.info,
       colorSuccess: palette.success,
       colorWarning: palette.warning,
@@ -179,8 +193,10 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       ...(isDark ? {} : LIGHT_STATUS_SURFACES),
       colorText: palette.text,
       colorTextSecondary: palette.textSecondary,
-      colorTextTertiary: palette.textHelper,
-      colorTextDescription: palette.textHelper,
+      colorTextTertiary: palette.textSecondary,
+      colorTextDescription: palette.textSecondary,
+      colorTextPlaceholder: palette.textPlaceholder,
+      colorTextDisabled: palette.textDisabled,
       colorBgBase: palette.surface,
       colorBgLayout: palette.canvas,
       colorBgContainer: palette.surface,
@@ -194,8 +210,8 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       borderRadiusLG: 16,
       borderRadiusSM: 8,
       borderRadiusXS: 4,
-      controlHeight: 40,
-      controlHeightSM: 32,
+      controlHeight: 44,
+      controlHeightSM: 36,
       controlHeightLG: 48,
       boxShadow: ELEVATION_2,
       boxShadowSecondary: ELEVATION_2,
@@ -203,34 +219,38 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     },
     components: {
       Button: {
-        borderRadius: 999,
-        borderRadiusSM: 999,
-        borderRadiusLG: 999,
-        paddingInline: 24,
-        paddingInlineSM: 16,
-        paddingInlineLG: 24,
-        fontWeight: 500,
+        controlHeightLG: 64,
+        borderRadius: 12,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        paddingInline: 16,
+        paddingInlineSM: 12,
+        paddingInlineLG: 20,
+        fontWeight: 400,
         primaryShadow: 'none',
         defaultShadow: 'none',
         dangerShadow: 'none',
         primaryColor: palette.onPrimary,
-        defaultBorderColor: palette.outline,
+        defaultBorderColor: palette.border,
         defaultBg: 'transparent',
       },
-      Input: { activeShadow: 'none', paddingInline: 16 },
-      InputNumber: { activeShadow: 'none' },
+      Input: {
+        ...fieldStates,
+        paddingInline: 12,
+      },
+      InputNumber: fieldStates,
       Select: { optionSelectedBg: palette.primaryContainer, optionSelectedColor: palette.onPrimaryContainer },
       Modal: {
-        borderRadiusLG: 28,
+        borderRadiusLG: 16,
         contentBg: palette.elevated,
         headerBg: palette.elevated,
         footerBg: palette.elevated,
         titleFontSize: 22,
         titleLineHeight: 1.28,
       },
-      Dropdown: { borderRadiusLG: 16, paddingBlock: 8, controlItemBgHover: palette.hover },
+      Dropdown: { borderRadiusLG: 12, paddingBlock: 8, controlItemBgHover: palette.hover },
       Menu: {
-        itemBorderRadius: 999,
+        itemBorderRadius: 8,
         itemHeight: 40,
         itemSelectedBg: palette.primaryContainer,
         itemSelectedColor: palette.onPrimaryContainer,
@@ -251,10 +271,9 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       },
       Tabs: { inkBarColor: palette.primary, itemSelectedColor: palette.primary },
       Tag: { borderRadiusSM: 8, defaultBg: palette.pill },
-      // M3 checkbox: a square with 2px corners, not the 8px of the small controls
       Checkbox: { borderRadiusSM: 4 },
       Card: { borderRadiusLG: 16 },
-      Popover: { borderRadiusLG: 16 },
+      Popover: { borderRadiusLG: 12 },
       Tooltip: { borderRadius: 8 },
       Notification: { borderRadiusLG: 16 },
       Alert: { borderRadiusLG: 16 },
@@ -264,15 +283,15 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   };
   const themeConfig = IS_CLASSIC ? classicThemeConfig(isDark) : newThemeConfig;
 
-  // Static notification/message/Modal calls render outside this tree;
-  // holderRender wraps them so toasts follow the current theme too.
+  // Static Ant Design dialogs render outside this tree and need the current theme.
   useEffect(() => {
+    if (!documentTheme) return;
     ConfigProvider.config({
       holderRender: (node) => <ConfigProvider theme={themeConfig}>{node}</ConfigProvider>,
     });
     // themeConfig is derived from themeMode only
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [themeMode]);
+  }, [documentTheme, themeMode]);
 
   return (
     <ThemeContext.Provider value={value}>

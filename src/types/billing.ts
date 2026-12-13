@@ -12,6 +12,8 @@ export interface TeamOfferInfo {
   kind: string;
   title: string;
   price_kopecks: number;
+  price_year_kopecks?: number | null;
+  year_discount_percent?: number | null;
   tokens: number;
   seats: number;
   days: number | null;
@@ -24,6 +26,7 @@ export interface TeamPaymentInfo {
   id: string;
   /** team_pack, plus or pro */
   plan_code: string;
+  term: QuoteTerm | 'one_off';
   amount_kopecks: number;
   status: string;
   created_at: string;
@@ -125,6 +128,29 @@ export interface UsageMetric {
   max: number;
   /** When the counter starts over; null for what is never renewed (the free AI allowance) */
   resets_at?: string | null;
+}
+
+export type AiChargeUnit = 'tokens' | 'tokens_plus' | 'credit_tokens';
+
+export interface AiUsageItem {
+  id: string;
+  action: string;
+  model: string | null;
+  prompt_tokens: number;
+  completion_tokens: number;
+  charged_tokens: number | null;
+  charge_unit: AiChargeUnit | null;
+  status: string;
+  created_at: string;
+}
+
+export interface AiUsagePage {
+  items: AiUsageItem[];
+  next_cursor: string | null;
+  team_billing_enabled: boolean;
+  prompt_tokens_30d: number;
+  completion_tokens_30d: number;
+  charges_30d: { unit: AiChargeUnit | null; amount: number }[];
 }
 
 export interface SubscriptionUsage {

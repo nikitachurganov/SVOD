@@ -350,12 +350,13 @@ async def get_profile(session: AsyncSession, user: User) -> UserProfileResponse:
 async def update_profile(
     session: AsyncSession, user: User, payload: UpdateProfileRequest
 ) -> UserProfileResponse:
-    """Changes the person's own name; phone and email stay as they are."""
+    """Changes the person's own name, including the middle name only when supplied."""
+    middle_name = payload.middle_name if "middle_name" in payload.model_fields_set else user.middle_name
     _apply_profile(
         user,
         first_name=payload.first_name,
         last_name=payload.last_name,
-        middle_name=payload.middle_name,
+        middle_name=middle_name,
         phone_number=user.phone_number,
     )
     await session.commit()

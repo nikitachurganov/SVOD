@@ -1,0 +1,57 @@
+.tool-panel__search.ant-input-affix-wrapper {
+  background-color: var(--field-background);
+}
+
+.tool-panel__search.ant-input-affix-wrapper:hover:not(:focus-within) {
+  background-color: var(--field-background-hover);
+}
+
+.tool-panel__search.ant-input-affix-wrapper:focus-within {
+  background-color: var(--field-background);
+  border-color: var(--app-field-focus-border);
+  box-shadow: none;
+}
+
+.tool-panel__scroll {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+}
+
+.tool-panel__viewport {
+  height: 100%;
+  margin-inline-end: 12px;
+  overscroll-behavior-y: contain;
+}
+
+.tool-panel__viewport:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.tool-panel__groups {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 32px;
+}
+
+.tool-panel__scrollbar {
+  display: flex;
+  width: 12px;
+  box-sizing: border-box;
+  padding-inline-start: 8px;
+  touch-action: none;
+  user-select: none;
+}
+
+.tool-panel__scroll-thumb {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--app-scrollbar-thumb);
+}
+
+.tool-panel__scrollbar:hover .tool-panel__scroll-thumb,
+.tool-panel__scroll-thumb:active {
+  background: var(--app-scrollbar-hover);
+}

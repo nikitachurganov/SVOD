@@ -20,6 +20,7 @@ from app.models.organization import (
 from app.models.notification import Notification
 from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.landing_demo_draft import LandingDemoDraft
+from app.models.mcp import McpGrant, SurveyExternalAnalysis
 
 __all__ = [
     "User",
@@ -43,4 +44,6 @@ __all__ = [
     "LandingDemoDraft",
     "SurveyProject",
     "SurveyResponse",
+    "McpGrant",
+    "SurveyExternalAnalysis",
 ]

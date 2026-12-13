@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { Link } from 'react-router-dom';
@@ -51,7 +52,7 @@ export const SurveysSidebarClassic = ({
         {items.map((item) => {
           const isActive = selectedKey === item.key;
           return (
-            <button
+            <UiButton variant="ghost" size="sm"
               key={item.key}
               type="button"
               data-nav={item.key}
@@ -61,7 +62,7 @@ export const SurveysSidebarClassic = ({
             >
               <item.Icon style={{ fontSize: 14 }} />
               <span>{item.label}</span>
-            </button>
+            </UiButton>
           );
         })}
       </nav>

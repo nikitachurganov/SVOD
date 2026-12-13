@@ -16,6 +16,15 @@ export interface SurveyTemplateDetail extends SurveyTemplate {
   methodology_meta: MethodologyMeta;
 }
 
+export interface TemplateRecommendation extends SurveyTemplate {
+  reason: string;
+}
+
+export const recommendSurveyTemplates = async (organizationId: string, brief: string, signal: AbortSignal) =>
+  (await api.post<TemplateRecommendation[]>('/survey-templates/recommend', {
+    organization_id: organizationId, brief,
+  }, { signal, timeout: 60000 })).data;
+
 export const getSurveyTemplates = async () =>
   (await api.get<SurveyTemplate[]>('/survey-templates')).data;
 

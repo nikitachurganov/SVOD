@@ -14,7 +14,7 @@ export const OCCUPATION_OPTIONS: ChoiceOption[] = [
   { value: 'marketing', label: 'Занимаюсь маркетингом, рекламой или PR' },
   { value: 'business', label: 'Веду свой бизнес' },
   { value: 'product', label: 'Управляю продуктом или проектами' },
-  { value: 'research', label: 'Занимаюсь исследованиями или аналитикой' },
+  { value: 'research', label: 'Провожу тесты или занимаюсь аналитикой' },
   { value: 'hr', label: 'Работаю в HR или внутренних коммуникациях' },
   { value: 'sales', label: 'Работаю с клиентами или в продажах' },
   { value: 'teacher', label: 'Преподаю' },
@@ -28,7 +28,7 @@ export const PURPOSE_OPTIONS: ChoiceOption[] = [
   { value: 'idea', label: 'Проверить идею продукта или услуги' },
   { value: 'feedback', label: 'Собрать отзывы клиентов' },
   { value: 'employees', label: 'Опросить сотрудников' },
-  { value: 'study', label: 'Провести исследование для учёбы или науки' },
+  { value: 'study', label: 'Провести тест для учёбы или науки' },
   { value: 'registration', label: 'Собрать заявки или зарегистрировать участников' },
   { value: 'voting', label: 'Устроить голосование или договориться о чём-то в группе' },
   { value: 'explore', label: 'Пока хочу посмотреть, как работает СВОД' },
@@ -52,8 +52,8 @@ const LEGACY_OCCUPATION: Record<string, string> = {
 };
 
 const LEGACY_PURPOSE: Record<string, string> = {
-  science: 'Научное исследование',
-  marketing: 'Маркетинг и исследование рынка',
+  science: 'Научная работа',
+  marketing: 'Маркетинг и анализ рынка',
   hr: 'Опросы сотрудников (HR)',
   customer_service: 'Обратная связь от клиентов',
   events: 'Мероприятия и регистрации',

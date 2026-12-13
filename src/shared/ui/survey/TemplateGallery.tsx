@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { createSurveyFromTemplate, getSurveyTemplate, getSurveyTemplates, type SurveyTemplate, type SurveyTemplateDetail } from '../../api/surveyTemplates.api';
-import { getSurveyProjects, type SurveyProject } from '../../api/surveys.api';
+import { useNavigate } from 'react-router-dom';
+import { createSurveyFromTemplate, getSurveyTemplate, getSurveyTemplates, type SurveyTemplate, type SurveyTemplateDetail, type TemplateRecommendation } from '../../api/surveyTemplates.api';
+import { ChevronRight } from 'lucide-react';
 import type { CreateFormFieldPayload } from '../../api/forms.api';
 import { useOrganization } from '../../hooks/organization.hooks';
 import { useNotifications } from '../../context/notifications.context';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const DEFAULT_PROJECT = '__default';
 
 type MockTone = 'orange' | 'emerald' | 'amber' | 'purple';
 const TONES: MockTone[] = ['orange', 'emerald', 'amber', 'purple'];
 const TONE_BY_TEMPLATE: Record<string, MockTone> = { usability: 'orange', insights: 'emerald', cta: 'amber', nps: 'purple', csat: 'emerald', ces: 'amber', sus: 'orange', ueq: 'purple', needs: 'orange', purchase: 'emerald', brand: 'purple', event: 'amber', employee: 'orange', course: 'emerald', price: 'amber' };
+const TEMPLATE_TOPICS = [
+  { title: 'Продукт и интерфейс', ids: ['usability', 'insights', 'cta', 'sus', 'ueq'] },
+  { title: 'Клиентский опыт', ids: ['nps', 'csat', 'ces', 'needs', 'purchase'] },
+  { title: 'Бренд и цены', ids: ['brand', 'price'] },
+  { title: 'Команда, обучение и мероприятия', ids: ['employee', 'course', 'event'] },
+];
+const TOPIC_BY_TEMPLATE = new Map(TEMPLATE_TOPICS.flatMap(({ title, ids }) => ids.map((id) => [id, title] as const)));
 
-/** Coloured card illustrations of the home page: orange flow, emerald bars, amber CTA, purple NPS. */
+/** Coloured template illustrations: orange flow, emerald bars, amber CTA, purple NPS. */
 /** At rest the panels are pale. Over the grey hover of the card they would sink into it, so on hover
  *  each one turns solid in its own colour, and the details inside step up with it. */
 const PANEL = {
@@ -59,15 +61,7 @@ const TemplateMock = ({ tone }: { tone: MockTone }) => {
   </div>;
 };
 
-const HOME_CARD = 'group flex flex-col rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:bg-fill-hover';
-
-const AllTemplatesStack = ({ label }: { label: string }) => <div className="relative flex size-full select-none items-center justify-center py-1" aria-hidden="true">
-  <div className="relative flex h-16 w-24 items-center justify-center">
-    <div className="absolute inset-x-3 -bottom-2 h-full rounded-xl border border-border/40 bg-card shadow-xs transition-transform group-hover:translate-y-0.5 dark:bg-muted/30" />
-    <div className="absolute inset-x-1.5 -bottom-1 h-full rounded-xl border border-border/60 bg-card shadow-xs transition-transform group-hover:translate-y-0.5 dark:bg-muted/50" />
-    <div className="relative flex size-full items-center justify-center rounded-xl border border-border/80 bg-card shadow-xs transition-[transform,background-color] group-hover:-translate-y-0.5 dark:bg-muted/70 dark:group-hover:border-white/15 dark:group-hover:bg-[#3a3d3f]"><span className="text-lg font-bold tracking-tight text-foreground/90">{label}</span></div>
-  </div>
-</div>;
+const TEMPLATE_CARD = 'group flex flex-col rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:bg-fill-hover';
 
 const PreviewQuestions = ({ fields }: { fields: CreateFormFieldPayload[] }) => <ol className="app-template-questions">{fields.map((field, index) => <li key={field.id ?? index}>
   <p>{field.label}{field.required && <span aria-label="Обязательный вопрос"> *</span>}</p>
@@ -78,20 +72,14 @@ const PreviewQuestions = ({ fields }: { fields: CreateFormFieldPayload[] }) => <
   </>}
 </li>)}</ol>;
 
-const TemplatePreview = ({ template, organizationId, onClose }: { template: SurveyTemplate; organizationId: string; onClose: () => void }) => {
+const TemplatePreview = ({ template, organizationId, projectId, onClose }: { template: SurveyTemplate; organizationId: string; projectId?: string; onClose: () => void }) => {
   const { canEdit } = useOrganization();
   const { notifySuccess } = useNotifications();
   const navigate = useNavigate();
   const [detail, setDetail] = useState<SurveyTemplateDetail>();
-  const [projects, setProjects] = useState<SurveyProject[]>([]);
-  const [projectsReady, setProjectsReady] = useState(false);
   const [detailFailed, setDetailFailed] = useState(false);
-  const [projectsFailed, setProjectsFailed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState(template.name);
-  const [nameError, setNameError] = useState('');
-  const [projectId, setProjectId] = useState(DEFAULT_PROJECT);
   const saving = useRef(false);
   const current = useRef(true);
   const [revision, setRevision] = useState(0);
@@ -99,63 +87,72 @@ const TemplatePreview = ({ template, organizationId, onClose }: { template: Surv
     current.current = true;
     let active = true;
     getSurveyTemplate(template.id).then((data) => { if (active) { setDetail(data); setDetailFailed(false); } }, () => { if (active) setDetailFailed(true); });
-    getSurveyProjects(organizationId).then((data) => { if (active) { setProjects(data); setProjectsReady(true); setProjectsFailed(false); } }, () => { if (active) setProjectsFailed(true); });
     return () => { active = false; current.current = false; };
-  }, [template.id, organizationId, revision]);
+  }, [template.id, revision]);
   const create = async () => {
-    if (saving.current || !canEdit || !detail || !projectsReady || projectsFailed) return;
-    const trimmed = name.trim();
-    if (!trimmed) { setNameError('Укажите название'); return; }
-    setNameError('');
+    if (saving.current || !canEdit || !detail || detailFailed) return;
     saving.current = true;
     setBusy(true);
     setError('');
     try {
-      const survey = await createSurveyFromTemplate({ name: trimmed, project_id: projectId === DEFAULT_PROJECT ? undefined : projectId, template_id: template.id, organization_id: organizationId });
+      const survey = await createSurveyFromTemplate({
+        name: detail.name,
+        template_id: detail.id,
+        organization_id: organizationId,
+        project_id: projectId,
+      });
       if (current.current) { notifySuccess('Черновик создан'); navigate(`/surveys/${survey.id}/edit`); }
-    } catch { if (current.current) setError('Не удалось создать черновик. Проверьте подключение и доступные лимиты, затем повторите попытку.'); }
+    } catch { if (current.current) setError('Не удалось создать опрос. Попробуйте ещё раз.'); }
     finally { saving.current = false; if (current.current) setBusy(false); }
   };
-  const blocked = busy || !detail || !projectsReady || projectsFailed || detailFailed;
+  const { name, description } = detail ?? template;
   return <Dialog open onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
-    <DialogContent className="sv-ui max-h-[90vh] overflow-y-auto sm:max-w-[720px]" showCloseButton={!busy}>
-      <DialogHeader>
-        <DialogTitle className="text-base font-semibold">{template.name}</DialogTitle>
-        <DialogDescription className="text-xs">{template.description}</DialogDescription>
+    <DialogContent className="sv-ui flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[720px]" showCloseButton={!busy}>
+      <DialogHeader className="shrink-0 px-5 pt-4 pr-12 pb-4">
+        <DialogTitle className="break-words text-base font-semibold">{name}</DialogTitle>
+        <DialogDescription className="break-words text-xs">{description}</DialogDescription>
       </DialogHeader>
-      {canEdit && <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void create(); }}>
-        <div className="space-y-1.5">
-          <Label htmlFor="template-name" className="text-xs font-medium">Название исследования</Label>
-          <Input id="template-name" maxLength={500} value={name} disabled={busy} aria-invalid={!!nameError} className="h-9 text-sm" onChange={(event) => setName(event.target.value)} />
-          {nameError && <p role="alert" className="text-xs text-destructive">{nameError}</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Проект</Label>
-          <Select value={projectId} onValueChange={setProjectId} disabled={busy || !projectsReady || projectsFailed}>
-            <SelectTrigger aria-label="Проект" className="h-9 w-full text-sm"><SelectValue placeholder="Проект по умолчанию" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={DEFAULT_PROJECT}>Проект по умолчанию</SelectItem>
-              {projects.map((project) => <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-      </form>}
-      {(detailFailed || projectsFailed) && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 p-3 text-xs text-destructive"><span>Не удалось загрузить анкету или список проектов</span><Button variant="outline" size="sm" onClick={() => setRevision((v) => v + 1)}>Повторить</Button></div>}
-      {!detail && !detailFailed && <div className="space-y-2" role="status" aria-label="Загрузка анкеты"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div>}
-      {detail?.pages.map((page) => <section key={page.id}><h3 className="mb-1 text-sm font-semibold">{page.title}</h3><PreviewQuestions fields={page.fields} /></section>)}
-      {(template.id === 'sus' || template.id === 'ueq') && <p className="text-xs text-muted-foreground">Перед публикацией результатов проверьте соответствие формулировок валидированной русской версии {template.id.toUpperCase()}.</p>}
-      {error && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-xs text-destructive">{error}</div>}
-      <DialogFooter>
-        {canEdit ? <>
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>Отмена</Button>
-          <Button type="button" size="sm" aria-label="Создать черновик" aria-busy={busy} disabled={blocked} onClick={() => void create()}>Создать черновик</Button>
-        </> : <Button type="button" variant="outline" size="sm" onClick={onClose}>Закрыть</Button>}
-      </DialogFooter>
+      <div className="min-h-0 overflow-y-auto px-5 pb-4">
+        {detailFailed ? (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 p-3 text-xs text-destructive">
+            <span>Не удалось загрузить вопросы</span>
+            <Button variant="outline" size="sm" onClick={() => setRevision((v) => v + 1)}>Повторить</Button>
+          </div>
+        ) : detail ? (
+          <section aria-label="Вопросы" className="space-y-2">
+            <h3 className="text-sm font-semibold">Вопросы</h3>
+            {detail.pages.map((page) => (
+              <div key={page.id}>
+                {detail.pages.length > 1 && page.title && <h4 className="text-sm font-medium">{page.title}</h4>}
+                <PreviewQuestions fields={page.fields} />
+              </div>
+            ))}
+            {(template.id === 'sus' || template.id === 'ueq') && <p className="text-xs text-muted-foreground">Перед публикацией результатов проверьте соответствие формулировок валидированной русской версии {template.id.toUpperCase()}.</p>}
+          </section>
+        ) : (
+          <div className="space-y-2" role="status" aria-label="Загрузка вопросов">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+          </div>
+        )}
+      </div>
+      {error && <div role="alert" className="mx-5 mb-3 rounded-lg border border-destructive/40 p-3 text-xs text-destructive">{error}</div>}
+      {canEdit && (
+        <DialogFooter className="m-0 shrink-0">
+          <Button type="button" size="sm" aria-busy={busy} disabled={busy || !detail || detailFailed} onClick={() => void create()}>
+            Создать опрос
+          </Button>
+        </DialogFooter>
+      )}
     </DialogContent>
   </Dialog>;
 };
 
-export const TemplateGallery = ({ home = false }: { home?: boolean }) => {
+export const TemplateGallery = ({ projectId, recommendations }: {
+  projectId?: string;
+  recommendations?: TemplateRecommendation[];
+}) => {
   const { activeOrganization } = useOrganization();
   const [templates, setTemplates] = useState<SurveyTemplate[]>();
   const [failed, setFailed] = useState(false);
@@ -163,22 +160,65 @@ export const TemplateGallery = ({ home = false }: { home?: boolean }) => {
   const [selected, setSelected] = useState<SurveyTemplate>();
   const trigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
+    if (recommendations) return;
     let active = true;
     getSurveyTemplates().then((data) => { if (active) { setTemplates(data); setFailed(false); } }, () => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [revision]);
+  }, [revision, recommendations]);
+
+  const choose = (template: SurveyTemplate, button: HTMLButtonElement) => {
+    trigger.current = button;
+    setSelected(template);
+  };
+
+  const renderCard = (template: SurveyTemplate, index: number) => (
+    <button type="button" className={TEMPLATE_CARD} key={template.id} onClick={(event) => choose(template, event.currentTarget)}>
+      <span className="relative flex h-24 w-full items-center justify-center p-2"><TemplateMock tone={TONE_BY_TEMPLATE[template.id] ?? TONES[index % TONES.length]} /></span>
+      <span className="px-1 pt-2 text-sm font-medium leading-snug text-foreground">{template.name}</span>
+      <span className="px-1 pt-1 text-xs leading-snug text-muted-foreground">{template.description} · {template.questions_count} вопр.</span>
+    </button>
+  );
+
+  const renderTopics = (items: SurveyTemplate[]) => {
+    const topics = new Map<string, SurveyTemplate[]>([
+      ...TEMPLATE_TOPICS.map(({ title }) => [title, []] as [string, SurveyTemplate[]]),
+      ['Другие шаблоны', []],
+    ]);
+    for (const template of items) topics.get(TOPIC_BY_TEMPLATE.get(template.id) ?? 'Другие шаблоны')?.push(template);
+
+    return <div className="@container space-y-5">
+      {[...topics].filter(([, entries]) => entries.length > 0).map(([title, entries]) => <section key={title} className="space-y-2">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <div className="grid grid-cols-1 gap-3 @[360px]:grid-cols-2 @[620px]:grid-cols-3 @[820px]:grid-cols-4 @[960px]:grid-cols-5">{entries.map(renderCard)}</div>
+      </section>)}
+    </div>;
+  };
+
   return <>
-    {failed ? <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 p-4 text-sm text-destructive"><span>Не удалось загрузить готовые анкеты</span><Button variant="outline" size="sm" onClick={() => setRevision((v) => v + 1)}>Повторить</Button></div> : !templates ? <div className="space-y-3" role="status" aria-label="Загрузка анкет"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-2/3" /></div> : <div className="@container"><div className="grid grid-cols-1 gap-5 @[480px]:grid-cols-2 @[680px]:grid-cols-3 @[1040px]:grid-cols-4">
-      {templates.slice(0, home ? 4 : undefined).map((template, index) => <button type="button" className={HOME_CARD} key={template.id} onClick={(event) => { trigger.current = event.currentTarget; setSelected(template); }}>
-        <span className="relative flex h-28 w-full items-center justify-center p-3"><TemplateMock tone={TONE_BY_TEMPLATE[template.id] ?? TONES[index % TONES.length]} /></span>
-        <span className="line-clamp-2 px-1 pt-2 text-xs font-medium leading-snug text-foreground">{template.name}</span>
-        {!home && <span className="px-1 pt-1 text-[11px] leading-snug text-muted-foreground">{template.description} · {template.questions_count} вопр.</span>}
-      </button>)}
-      {home && <Link to="/surveys/templates" className={HOME_CARD}>
-        <span className="relative flex h-28 w-full items-center justify-center p-3"><AllTemplatesStack label={templates.length > 4 ? `+${templates.length - 4}` : '→'} /></span>
-        <span className="line-clamp-2 px-1 pt-2 text-xs font-medium leading-snug text-foreground">Все шаблоны</span>
-      </Link>}
-    </div></div>}
-    {selected && activeOrganization && <TemplatePreview key={`${activeOrganization.id}:${selected.id}`} template={selected} organizationId={activeOrganization.id} onClose={() => { setSelected(undefined); requestAnimationFrame(() => trigger.current?.focus()); }} />}
+    {recommendations ? (
+      <div className="space-y-2">
+        {recommendations.map((item, index) => (
+          <button type="button" key={item.id} onClick={event => choose(item, event.currentTarget)}
+            className="flex w-full items-center gap-3 rounded-xl bg-fill p-3 text-left transition-colors hover:bg-fill-hover">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              {index === 0 && <span className="text-xs font-medium text-orange-700 dark:text-orange-300">Лучшее совпадение</span>}
+              <span className="text-sm font-semibold text-foreground">{item.name} · {item.questions_count} вопр.</span>
+              <span className="text-sm leading-5 text-muted-foreground">{item.reason}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    ) : failed ? (
+      <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 p-4 text-sm text-destructive">
+        <span>Не удалось загрузить шаблоны опросов</span>
+        <Button variant="outline" size="sm" onClick={() => setRevision((v) => v + 1)}>Повторить</Button>
+      </div>
+    ) : !templates ? (
+      <div className="space-y-3" role="status" aria-label="Загрузка шаблонов">
+        <Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-2/3" />
+      </div>
+    ) : templates.length ? renderTopics(templates) : <p className="text-sm text-muted-foreground">Шаблонов пока нет</p>}
+    {selected && activeOrganization && <TemplatePreview key={`${activeOrganization.id}:${selected.id}`} template={selected} organizationId={activeOrganization.id} projectId={projectId} onClose={() => { setSelected(undefined); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 };

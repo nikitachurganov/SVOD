@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Table, Tag, Alert, Card, Select, Tooltip, Dropdown, Badge, message } from 'antd';
+import { Table, Tag, Card, Select, Tooltip, Badge } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
+import { Gauge, Link2, MailX, Send, UserPlus, UserMinus } from 'lucide-react';
+import { Menu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { ColumnsType } from 'antd/es/table';
 import {
   CopyOutlined,
@@ -237,7 +241,7 @@ export const ParticipantsPage = () => {
       }
       setConfirmAction(null);
     } catch (err) {
-      message.error(apiErrorText(err, 'Не удалось выполнить действие'));
+      toast.error(apiErrorText(err, 'Не удалось выполнить действие'));
     } finally { setBusyId(null); }
   }, [activeOrganizationId, confirmAction, refreshSeats]);
 
@@ -248,7 +252,7 @@ export const ParticipantsPage = () => {
       setInvitations((prev) => prev.map((i) => (i.id === invitationId ? updated : i)));
       setResendResult(updated);
     } catch (err) {
-      message.error(apiErrorText(err, 'Не удалось отправить приглашение повторно'));
+      toast.error(apiErrorText(err, 'Не удалось отправить приглашение повторно'));
     } finally { setBusyId(null); }
   }, []);
 
@@ -258,7 +262,7 @@ export const ParticipantsPage = () => {
     try {
       const updated = await updateMemberRole(activeOrganizationId, userId, role);
       setMembers((prev) => prev.map((m) => (m.user.id === userId ? updated : m)));
-      message.success('Роль изменена');
+      toast.success('Роль изменена');
       void refreshSeats();
     } catch (err: unknown) {
       // Often "no free seat": the 402 body is an object, not a string
@@ -276,7 +280,7 @@ export const ParticipantsPage = () => {
           onOk: isOwner ? buySeats : undefined,
         });
       } else {
-        message.error(apiErrorText(err, 'Не удалось изменить роль'));
+        toast.error(apiErrorText(err, 'Не удалось изменить роль'));
       }
     } finally { setBusyId(null); }
   }, [activeOrganizationId, buySeats, isOwner, refreshSeats]);
@@ -287,9 +291,9 @@ export const ParticipantsPage = () => {
     try {
       const updated = await updateMemberAiLimit(activeOrganizationId, userId, tokens);
       setMembers((prev) => prev.map((m) => (m.user.id === userId ? updated : m)));
-      message.success(tokens === null ? 'Личный лимит снят' : 'Личный лимит сохранён');
+      toast.success(tokens === null ? 'Личный лимит снят' : 'Личный лимит сохранён');
     } catch (err: unknown) {
-      message.error(apiErrorText(err, 'Не удалось сохранить лимит'));
+      toast.error(apiErrorText(err, 'Не удалось сохранить лимит'));
       // Put the value the server still has back into the field
       void getMembers(activeOrganizationId).then(setMembers);
     } finally { setBusyId(null); }
@@ -442,56 +446,34 @@ export const ParticipantsPage = () => {
           if (!canManage) return null;
           if (record.kind === 'invitation') {
             return (
-              <Dropdown
-                trigger={['click']}
-                placement="bottomRight"
-                menu={{
-                  items: [
-                    { key: 'resend', label: 'Отправить ещё раз' },
-                    { key: 'revoke', label: 'Отозвать приглашение', danger: true },
-                  ],
-                  onClick: ({ key }) => {
-                    if (key === 'resend') void handleResend(record.id);
-                    else setConfirmAction({ type: 'revoke', id: record.id, name: record.email });
-                  },
-                }}
-              >
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<MoreOutlined />}
-                  aria-label={`Действия с приглашением ${record.email}`}
-                  disabled={busyId === record.id}
-                />
-              </Dropdown>
+              <Menu trigger={
+                <Button type="text" size="small" icon={<MoreOutlined />}
+                  aria-label={`Действия с приглашением ${record.email}`} disabled={busyId === record.id} />
+              }>
+                <DropdownMenuItem icon={Send} onSelect={() => void handleResend(record.id)}>Отправить ещё раз</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem icon={MailX} variant="destructive" onSelect={() => setConfirmAction({ type: 'revoke', id: record.id, name: record.email })}>
+                  Отозвать приглашение
+                </DropdownMenuItem>
+              </Menu>
             );
           }
           if (record.id === user?.id || record.role === 'owner') return null;
           if (!isOwner && record.role === 'admin') return null;
           const canCap = hasPool && takesSeat(record.role);
           return (
-            <Dropdown
-              trigger={['click']}
-              placement="bottomRight"
-              menu={{
-                items: [
-                  ...(canCap ? [{ key: 'limit', label: 'Личный лимит ИИ…' }] : []),
-                  { key: 'remove', label: 'Исключить из команды', danger: true },
-                ],
-                onClick: ({ key }) => {
-                  if (key === 'limit') setLimitFor(record);
-                  else setConfirmAction({ type: 'remove', id: record.id, name: record.participant });
-                },
-              }}
-            >
-              <Button
-                type="text"
-                size="small"
-                icon={<MoreOutlined />}
-                aria-label={`Действия с участником ${record.participant}`}
-                disabled={busyId === record.id}
-              />
-            </Dropdown>
+            <Menu trigger={
+              <Button type="text" size="small" icon={<MoreOutlined />}
+                aria-label={`Действия с участником ${record.participant}`} disabled={busyId === record.id} />
+            }>
+              {canCap && <>
+                <DropdownMenuItem icon={Gauge} onSelect={() => setLimitFor(record)}>Личный лимит ИИ…</DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>}
+              <DropdownMenuItem icon={UserMinus} variant="destructive" onSelect={() => setConfirmAction({ type: 'remove', id: record.id, name: record.participant })}>
+                Исключить из команды
+              </DropdownMenuItem>
+            </Menu>
           );
         },
       },
@@ -557,8 +539,8 @@ export const ParticipantsPage = () => {
                   aria-label="Скопировать ссылку для активации"
                   onClick={async () => {
                     const ok = await copyToClipboard(localizeAppLink(record.activation_url));
-                    if (ok) message.success('Ссылка скопирована');
-                    else message.error('Не удалось скопировать ссылку');
+                    if (ok) toast.success('Ссылка скопирована');
+                    else toast.error('Не удалось скопировать ссылку');
                   }}
                 />
               </Tooltip>
@@ -611,40 +593,19 @@ export const ParticipantsPage = () => {
   ) : null;
 
   const headerDropdown = canManage ? (
-    <Dropdown
-      classNames={{ root: 'app-menu-dropdown' }}
-      trigger={['click']}
-      menu={{
-        items: [
-          // The join link (create, switch off, renew) belongs to the owner
-          ...(isOwner
-            ? [
-                {
-                  key: 'link',
-                  icon: <LinkOutlined />,
-                  label: 'Пригласить по ссылке',
-                  extra: 'с модерацией',
-                },
-              ]
-            : []),
-          { key: 'manual', icon: <UserAddOutlined />, label: 'Добавить вручную', extra: 'аккаунт + письмо' },
-        ],
-        onClick: ({ key }) => {
-          if (key === 'link') setJoinLinkOpen(true);
-          else if (key === 'manual') {
-            // Without a free paid seat the form opens with the free role, so it can be sent at once
-            setInviteRole(freeSeatsKnown === 0 ? 'reader' : 'editor');
-            setInviteOpen(true);
-          }
-        },
-      }}
-    >
+    <Menu trigger={
       <Button type="primary" className="registry-page__create-btn" icon={<PlusOutlined />}>
         Добавить <DownOutlined style={{ fontSize: 10 }} />
       </Button>
-    </Dropdown>
+    }>
+      {isOwner && <DropdownMenuItem icon={Link2} onSelect={() => setJoinLinkOpen(true)}>
+        <span>Пригласить по ссылке<small className="block text-muted-foreground">с модерацией</small></span>
+      </DropdownMenuItem>}
+      <DropdownMenuItem icon={UserPlus} onSelect={openManualInvite}>
+        <span>Добавить вручную<small className="block text-muted-foreground">аккаунт + письмо</small></span>
+      </DropdownMenuItem>
+    </Menu>
   ) : null;
-
 
   const confirmTitle =
     confirmAction?.type === 'remove'

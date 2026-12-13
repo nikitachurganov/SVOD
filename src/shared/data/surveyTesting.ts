@@ -64,10 +64,10 @@ export const TESTING_RUNS: TestingRun[] = [
       {
         image: "profile-1-home.webp",
         zones: [
-          {"label": "Новое исследование", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 48, "hits": 1},
+          {"label": "Новый тест", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 48, "hits": 1},
           {"label": "Шаблон NPS", "x": 960.39, "y": 365.59, "width": 196.8, "height": 175, "weight": 8, "hits": 0},
           {"label": "Все шаблоны", "x": 1171.19, "y": 365.59, "width": 196.81, "height": 175, "weight": 7, "hits": 0},
-          {"label": "Недавнее исследование", "x": 353, "y": 236.55, "width": 193.88, "height": 16.09, "weight": 23, "hits": 0},
+          {"label": "Недавний тест", "x": 353, "y": 236.55, "width": 193.88, "height": 16.09, "weight": 23, "hits": 0},
           {"label": "Поиск в команде", "x": 16, "y": 66, "width": 240, "height": 40, "weight": 7, "hits": 0},
         ],
         clicks: [{"x": 1293, "y": 140, "n": 1}],
@@ -143,10 +143,10 @@ export const TESTING_RUNS: TestingRun[] = [
       {
         image: "profile-2-home.webp",
         zones: [
-          {"label": "Новое исследование", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 48, "hits": 1},
+          {"label": "Новый тест", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 48, "hits": 1},
           {"label": "Шаблон NPS", "x": 960.39, "y": 365.59, "width": 196.8, "height": 175, "weight": 10, "hits": 0},
           {"label": "Все шаблоны", "x": 1171.19, "y": 365.59, "width": 196.81, "height": 175, "weight": 13, "hits": 0},
-          {"label": "Недавнее исследование", "x": 353, "y": 236.55, "width": 216.23, "height": 16.09, "weight": 15, "hits": 0},
+          {"label": "Недавний тест", "x": 353, "y": 236.55, "width": 216.23, "height": 16.09, "weight": 15, "hits": 0},
           {"label": "Поиск в команде", "x": 16, "y": 66, "width": 240, "height": 40, "weight": 13, "hits": 0},
         ],
         clicks: [{"x": 1293, "y": 140, "n": 1}],
@@ -222,10 +222,10 @@ export const TESTING_RUNS: TestingRun[] = [
       {
         image: "profile-3-home.webp",
         zones: [
-          {"label": "Новое исследование", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 44, "hits": 1},
+          {"label": "Новый тест", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 44, "hits": 1},
           {"label": "Шаблон NPS", "x": 960.39, "y": 365.59, "width": 196.8, "height": 175, "weight": 15, "hits": 0},
           {"label": "Все шаблоны", "x": 1171.19, "y": 365.59, "width": 196.81, "height": 175, "weight": 19, "hits": 0},
-          {"label": "Недавнее исследование", "x": 353, "y": 236.55, "width": 198.3, "height": 16.09, "weight": 12, "hits": 0},
+          {"label": "Недавний тест", "x": 353, "y": 236.55, "width": 198.3, "height": 16.09, "weight": 12, "hits": 0},
           {"label": "Поиск в команде", "x": 16, "y": 66, "width": 240, "height": 40, "weight": 9, "hits": 0},
         ],
         clicks: [{"x": 1293, "y": 140, "n": 1}],
@@ -301,10 +301,10 @@ export const TESTING_RUNS: TestingRun[] = [
       {
         image: "profile-4-home.webp",
         zones: [
-          {"label": "Новое исследование", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 42, "hits": 1},
+          {"label": "Новый тест", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 42, "hits": 1},
           {"label": "Шаблон NPS", "x": 960.39, "y": 365.59, "width": 196.8, "height": 175, "weight": 5, "hits": 0},
           {"label": "Все шаблоны", "x": 1171.19, "y": 365.59, "width": 196.81, "height": 175, "weight": 12, "hits": 0},
-          {"label": "Недавнее исследование", "x": 353, "y": 236.55, "width": 181.25, "height": 16.09, "weight": 24, "hits": 0},
+          {"label": "Недавний тест", "x": 353, "y": 236.55, "width": 181.25, "height": 16.09, "weight": 24, "hits": 0},
           {"label": "Поиск в команде", "x": 16, "y": 66, "width": 240, "height": 40, "weight": 14, "hits": 0},
         ],
         clicks: [{"x": 1293, "y": 140, "n": 1}],
@@ -380,10 +380,10 @@ export const TESTING_RUNS: TestingRun[] = [
       {
         image: "profile-3-home.webp",
         zones: [
-          {"label": "Новое исследование", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 45.5, "hits": 4},
+          {"label": "Новый тест", "x": 1219.19, "y": 124.39, "width": 148.81, "height": 32, "weight": 45.5, "hits": 4},
           {"label": "Шаблон NPS", "x": 960.39, "y": 365.59, "width": 196.8, "height": 175, "weight": 9.5, "hits": 0},
           {"label": "Все шаблоны", "x": 1171.19, "y": 365.59, "width": 196.81, "height": 175, "weight": 12.75, "hits": 0},
-          {"label": "Недавнее исследование", "x": 353, "y": 236.55, "width": 198.3, "height": 16.09, "weight": 18.5, "hits": 0},
+          {"label": "Недавний тест", "x": 353, "y": 236.55, "width": 198.3, "height": 16.09, "weight": 18.5, "hits": 0},
           {"label": "Поиск в команде", "x": 16, "y": 66, "width": 240, "height": 40, "weight": 10.75, "hits": 0},
         ],
         clicks: [{"x": 1294, "y": 140, "n": 4}],

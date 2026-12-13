@@ -1,3 +1,4 @@
+import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
 import { Drawer, Popover } from 'antd';
 
@@ -29,7 +30,7 @@ export const PublicFormInfo = () => {
   );
 
   const button = (
-    <button
+    <UiButton variant="ghost" size="icon-sm"
       type="button"
       className="public-form-info__button"
       aria-label="О платформе"
@@ -37,7 +38,7 @@ export const PublicFormInfo = () => {
       onClick={phone ? () => setOpen((value) => !value) : undefined}
     >
       <InfoCircleOutlined />
-    </button>
+    </UiButton>
   );
 
   if (phone) {

@@ -1,0 +1,44 @@
+.app-research-row {
+  --research-row-action-size: var(--app-control-sm);
+  --research-row-actions-progress: 0;
+}
+
+html[data-design='classic'] .app-research-row {
+  --research-row-action-size: 1.75rem;
+}
+
+.app-research-row:has(.app-research-row__link:focus-visible) {
+  outline: 2px solid var(--button-focus-ring, var(--ring));
+  outline-offset: -2px;
+}
+
+.app-research-row__actions {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  inline-size: calc(var(--research-row-action-size) * var(--research-row-actions-progress));
+  margin-inline-start: calc(8px * var(--research-row-actions-progress));
+  overflow: clip;
+  opacity: var(--research-row-actions-progress);
+  transition: inline-size 180ms ease, margin-inline-start 180ms ease, opacity 180ms ease;
+}
+
+.app-research-row__actions:has(:focus-visible) {
+  overflow-clip-margin: 4px;
+}
+
+.app-research-row:is(:hover, :active, :has(:focus-visible, [data-research-row-actions][data-state='open'])) {
+  --research-row-actions-progress: 1;
+}
+
+@media (pointer: coarse) {
+  .app-research-row {
+    --research-row-actions-progress: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-research-row__actions {
+    transition: none;
+  }
+}

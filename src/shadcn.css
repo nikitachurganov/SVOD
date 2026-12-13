@@ -28,6 +28,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-limits-warning: var(--primitive-limits-warning);
   --color-destructive-solid: var(--destructive-solid);
   --color-destructive-solid-hover: var(--destructive-solid-hover);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -40,12 +41,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: 4px;
+  --radius-md: 8px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-xl: var(--app-radius-sm, 12px);
+  --radius-2xl: var(--app-radius-md, 16px);
+  --radius-3xl: var(--app-radius-lg, 24px);
 }
 
 :root {
@@ -56,32 +57,58 @@
   --card-foreground: var(--app-text);
   --popover: var(--app-surface-elevated);
   --popover-foreground: var(--app-text);
-  --primary: #fc8507;
-  --primary-foreground: #ffffff;
+  --primary: var(--app-primary, #c2410c);
+  --primary-foreground: var(--app-text-on-brand, #ffffff);
+  --button-primary-hover: var(--app-action-hover, #993107);
+  --button-primary-pressed: var(--app-action-pressed, #7a2605);
+  --button-border: var(--app-border);
+  --button-floating-hover: color-mix(in srgb, var(--popover) 94%, var(--app-neutral-ink));
+  --button-floating-pressed: color-mix(in srgb, var(--popover) 88%, var(--app-neutral-ink));
+  --button-link: var(--app-link);
   --secondary: var(--app-surface-accent);
   --secondary-foreground: var(--app-text);
   --muted: var(--app-surface-accent);
   /* The grey of buttons and tiles, at rest and under the pointer. See-through, so it reads the same
      on a page, a card, a dialog and the side panel. */
-  --fill: color-mix(in srgb, var(--app-text) 3.5%, transparent);
-  --fill-hover: color-mix(in srgb, var(--app-text) 6%, transparent);
+  --fill: var(--primitive-background-subtle);
+  --fill-hover: var(--primitive-background-hover);
+  --fill-pressed: var(--primitive-background-pressed);
   --muted-foreground: var(--app-text-helper);
   --accent: var(--app-surface-accent);
   --accent-foreground: var(--app-text);
   --destructive: var(--app-error);
   /* The solid danger button (Figma: status/error-solid, status/error-solid-hover, text/on-brand).
      Same in light and dark, like the orange primary: --destructive turns pale pink in dark and is for text. */
-  --destructive-solid: #c83532;
-  --destructive-solid-hover: #a92c2a;
-  --destructive-foreground: #ffffff;
+  --destructive-solid: var(--primitive-background-danger);
+  --destructive-solid-hover: var(--primitive-background-danger-hover);
+  --destructive-foreground: var(--primitive-text-always-white);
   --border: var(--app-border-secondary);
   --input: var(--app-border);
-  --ring: #fc8507;
+  --ring: var(--app-focus, #c2410c);
   --sidebar: var(--app-surface);
   --sidebar-foreground: var(--app-text);
   --sidebar-accent: var(--app-surface-accent);
   --sidebar-border: var(--app-border-secondary);
 }
+
+html[data-design='classic'] {
+  --primary: #fc8507;
+  --primary-foreground: #fff;
+  --button-primary-hover: #e07504;
+  --button-primary-pressed: #c56705;
+  --ring: #fc8507;
+  --fill: color-mix(in srgb, var(--app-text) 3.5%, transparent);
+  --fill-hover: color-mix(in srgb, var(--app-text) 6%, transparent);
+  --fill-pressed: color-mix(in srgb, var(--app-text) 10%, transparent);
+}
+
+.button-contrast {
+  --primary: var(--app-contrast-action);
+  --primary-foreground: var(--app-contrast-action-text);
+  --button-primary-hover: var(--app-contrast-action-hover);
+  --button-primary-pressed: var(--app-contrast-action-pressed);
+}
+
 
 /* Local reset instead of preflight: only our own markup and the shadcn portals.
    :where() keeps the specificity at zero, so component classes always win. */
@@ -96,7 +123,49 @@
 :where(.sv-ui, [data-slot]) input { font: inherit; color: inherit; background: transparent; }
 :where(.sv-ui) :is(svg, img) { display: block; }
 :where(.sv-ui) :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
-:where(.sv-ui, [data-slot]) :focus-visible { outline: 2px solid #fc8507; outline-offset: 2px; }
+:where(.sv-ui, [data-slot]) :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 :where([data-slot^='dropdown-menu'], [data-slot^='select']) :focus-visible { outline: none; }
 .sv-ui .no-scrollbar::-webkit-scrollbar { display: none; }
 .sv-ui .no-scrollbar { scrollbar-width: none; }
+
+[data-field-background='white'] {
+  --field-background: var(--primitive-background-surface);
+  --field-background-hover: var(--primitive-background-subtle);
+}
+
+[data-field-background='gray'] {
+  --field-background: var(--primitive-background-subtle);
+  --field-background-hover: var(--primitive-background-hover);
+}
+
+html[data-design='new'] :where(.sv-field) {
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-field-radius);
+  background: var(--field-background, var(--app-input-bg));
+  color: var(--app-text);
+}
+
+html[data-design='new'] :where(.sv-field)::placeholder {
+  color: var(--app-text-placeholder);
+  opacity: 1;
+}
+
+html[data-design='new'] :where(.sv-field:hover:not(:disabled, :focus)) {
+  background-color: var(--field-background-hover, var(--app-field-hover-bg));
+}
+
+html[data-design='new'] :where(.sv-field:focus) {
+  outline: none;
+  border-color: var(--app-field-focus-border);
+  box-shadow: none;
+}
+
+html[data-design='new'] :where(.sv-field[aria-invalid='true']) {
+  border-color: var(--app-error);
+}
+
+html[data-design='new'] :where(.sv-field:disabled) {
+  background: var(--field-background-hover, var(--app-field-disabled-bg));
+  color: var(--app-text-helper);
+  cursor: not-allowed;
+}

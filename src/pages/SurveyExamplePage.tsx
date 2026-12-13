@@ -1,10 +1,10 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { formatMean, formatPercent, getExampleMetric, getSurveyExample, sum } from '../shared/data/surveyExamples';
 import type { Answer, ExampleAi, ExampleQuestion, MatrixQuestion, SurveyExample, Tone } from '../shared/data/surveyExamples';
@@ -185,7 +185,7 @@ const Overview = ({ example, onOpenQuestion, onOpenAi }: { example: SurveyExampl
       </Card>)}
     </div>
     <Card>
-      <CardHeader><h2 className="text-sm font-semibold">Задача исследования</h2></CardHeader>
+      <CardHeader><h2 className="text-sm font-semibold">Задача теста</h2></CardHeader>
       <CardContent className="text-sm leading-relaxed text-muted-foreground">{example.goal}</CardContent>
     </Card>
     <Card>
@@ -239,7 +239,7 @@ const SurveyExampleView = ({ slug }: { slug?: string }) => {
         </div>
         <p className="text-sm text-muted-foreground">{example.description}</p>
       </header>
-      <Segmented<Tab> aria-label="Раздел отчёта" value={tab} onChange={setTab} options={[{ label: 'Обзор', value: 'overview' }, { label: 'Вопросы', value: 'questions' }, { label: 'Ответы', value: 'answers' }, { label: 'ИИ-аналитика', value: 'ai' }]} />
+      <Tabs<Tab> variant="compact" aria-label="Раздел отчёта" value={tab} onValueChange={setTab} options={[{ label: 'Обзор', value: 'overview' }, { label: 'Вопросы', value: 'questions' }, { label: 'Ответы', value: 'answers' }, { label: 'ИИ-аналитика', value: 'ai' }]} />
 
       {tab === 'overview' && <Overview example={example} onOpenQuestion={openQuestion} onOpenAi={() => setTab('ai')} />}
 

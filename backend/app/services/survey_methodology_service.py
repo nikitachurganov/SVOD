@@ -145,9 +145,9 @@ def build_report(name: str, meta: dict[str, Any] | None, pages: Any) -> Methodol
     lines: list[str] = [f"# {title}", ""]
 
     if category or goals_list:
-        lines += ["## Цель и тип исследования", ""]
+        lines += ["## Цель и тип теста", ""]
         if category:
-            lines += [f"Тип исследования: {category.name}. {category.goal}", ""]
+            lines += [f"Тип теста: {category.name}. {category.goal}", ""]
         if goals_list:
             lines += ["Задачи опроса:", ""] + [f"- {g}" for g in goals_list] + [""]
 

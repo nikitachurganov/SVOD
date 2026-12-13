@@ -9,7 +9,9 @@ import { IS_CLASSIC } from '../config/design';
  * The button of the whole app. It takes antd's props, so a screen only changes its import:
  * the production design (IS_CLASSIC) still draws antd's button, the new design draws the shadcn one.
  */
-export type AppButtonProps = ComponentProps<typeof AntButton>;
+type AntProps = ComponentProps<typeof AntButton>;
+export type ButtonType = 'primary' | 'contrast' | 'outline' | 'filled' | 'floating' | 'dashed' | 'text' | 'destructive';
+export type AppButtonProps = Omit<AntProps, 'type'> & { type?: AntProps['type'] | ButtonType };
 
 type UiVariant = NonNullable<ComponentProps<typeof UiButton>['variant']>;
 type UiSize = NonNullable<ComponentProps<typeof UiButton>['size']>;
@@ -29,6 +31,7 @@ const variantOf = ({ type, variant, color, danger }: AppButtonProps): UiVariant 
   if (isDanger) return 'destructive';
   if (kind === 'primary') return 'default';
   if (kind === 'filled') return 'secondary';
+  if (kind === 'floating') return 'floating';
   return 'outline';
 };
 
@@ -60,7 +63,7 @@ const AppButtonNew = (props: AppButtonProps) => {
     // antd-only props that have no meaning for a plain button
     classNames: _classNames,
     styles: _styles,
-    rootClassName: _rootClassName,
+    rootClassName,
     prefixCls: _prefixCls,
     autoInsertSpace: _autoInsertSpace,
     ...rest
@@ -75,10 +78,11 @@ const AppButtonNew = (props: AppButtonProps) => {
   const classes = cn(
     block && 'w-full',
     (shape === 'circle' || shape === 'round') && 'rounded-full',
-    variant === 'dashed' && 'border-dashed',
+    (variant ?? type) === 'dashed' && 'border-dashed',
     ghost && 'bg-transparent',
     // A dangerous text or link button stays a text button, only red
     danger && (type === 'text' || type === 'link') && 'text-destructive hover:text-destructive',
+    rootClassName,
     className,
   );
 
@@ -91,13 +95,22 @@ const AppButtonNew = (props: AppButtonProps) => {
   );
 
   if (href) {
+    const unavailable = disabled || isLoading;
+    const { onClick, tabIndex, ...anchorProps } = rest as ComponentProps<'a'>;
     return (
       <UiButton asChild variant={uiVariant} size={sizeOf(size, iconOnly)} className={classes}>
         <a
-          href={disabled ? undefined : href}
+          {...anchorProps}
+          href={unavailable ? undefined : href}
           target={target}
-          aria-disabled={disabled || undefined}
-          {...(rest as ComponentProps<'a'>)}
+          aria-disabled={unavailable || undefined}
+          aria-busy={isLoading || undefined}
+          role={unavailable ? 'link' : undefined}
+          tabIndex={unavailable ? -1 : tabIndex}
+          onClick={(event) => {
+            if (unavailable) { event.preventDefault(); return; }
+            onClick?.(event);
+          }}
         >
           {content}
         </a>
@@ -120,5 +133,20 @@ const AppButtonNew = (props: AppButtonProps) => {
   );
 };
 
-export const AppButton = (props: AppButtonProps) =>
-  IS_CLASSIC ? <AntButton {...props} /> : <AppButtonNew {...props} />;
+export const AppButton = ({ type, ...props }: AppButtonProps) => {
+  const Button = IS_CLASSIC ? AntButton : AppButtonNew;
+  switch (type) {
+    case 'floating':
+      return <AppButtonNew {...props} type="floating" />;
+    case 'contrast':
+      return <Button {...props} type="primary" className={cn('button-contrast', props.className)} />;
+    case 'destructive':
+      return <Button {...props} type="primary" danger />;
+    case 'outline':
+      return <Button {...props} type="default" />;
+    case 'filled':
+      return <Button {...props} variant="filled" />;
+    default:
+      return <Button {...props} type={type} />;
+  }
+};

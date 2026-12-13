@@ -1,10 +1,10 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useId, useState } from 'react';
 import { Flame, Maximize2, MousePointer2, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Segmented } from '@/components/ui/segmented';
 import { TESTING_RUNS, TESTING_SCENES } from '../shared/data/surveyTesting';
 import type { TestingMap } from '../shared/data/surveyTesting';
 
@@ -78,12 +78,12 @@ export function SurveyTestingResultsPage() {
 
         <section aria-label="Карты тестирования" className="grid min-w-0 gap-4">
           <div>
-            <Segmented
+            <Tabs
+              variant="compact"
               aria-label="Набор тепловых карт"
               value={run.id}
               options={runOptions}
-              onChange={(id) => select('run', id)}
-              className="max-w-full flex-wrap"
+              onValueChange={(id) => select('run', id)}
             />
           </div>
 

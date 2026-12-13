@@ -1,4 +1,5 @@
-import { Alert, Table, Tag } from 'antd';
+import { Table, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import type { ColumnsType } from 'antd/es/table';
 
 import type { CrosstabGroup, CrosstabResult } from '../../api/surveys.api';

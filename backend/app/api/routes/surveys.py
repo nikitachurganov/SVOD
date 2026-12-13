@@ -10,6 +10,7 @@ from app.schemas.survey import (
     CreateProjectRequest,
     CreateSurveyRequest,
     CrosstabResult,
+    ExternalAnalysisPage,
     MethodologyCatalogResponse,
     MethodologyReportRequest,
     MethodologyReportResponse,
@@ -36,8 +37,11 @@ from app.schemas.survey import (
     UpdateSurveyRequest,
 )
 from app.schemas.landing_demo import CreateSurveyFromDemoRequest
-from app.schemas.survey_template import CreateSurveyFromTemplateRequest, SurveyTemplateDetail, SurveyTemplateItem
-from app.services import survey_template_service
+from app.schemas.survey_template import (
+    CreateSurveyFromTemplateRequest, SurveyTemplateDetail, SurveyTemplateItem,
+    TemplateRecommendation, TemplateRecommendationRequest,
+)
+from app.services import survey_template_recommender, survey_template_service
 from app.schemas.survey_demo import (
     DemoResponsesRemoved,
     DemoResponsesRequest,
@@ -67,6 +71,20 @@ templates_router = APIRouter()
 @templates_router.get("", response_model=list[SurveyTemplateItem])
 async def list_templates(_user: CurrentUser) -> list[SurveyTemplateItem]:
     return survey_template_service.list_templates()
+
+
+@templates_router.post("/recommend", response_model=list[TemplateRecommendation])
+async def recommend_templates(
+    payload: TemplateRecommendationRequest, session: DbSession, user: CurrentUser,
+) -> list[TemplateRecommendation]:
+    _require_verified_email(user)
+    await survey_service._ensure_member(session, payload.organization_id, user, edit=True)
+    _ai_rate_limit(user.id)
+    ent = await billing_guard.entitlements(session, user, payload.organization_id)
+    async with ai_meter.action(user, ai_meter.ACTION_TEMPLATE_RECOMMEND, organization_id=payload.organization_id):
+        return await survey_template_recommender.recommend(
+            payload.brief, max_questions=billing_guard.question_cap(ent),
+        )
 
 
 @templates_router.get("/{template_id}", response_model=SurveyTemplateDetail)
@@ -318,6 +336,14 @@ async def get_results(
     return await survey_service.get_results(
         session, user, survey_id, exclude_flagged=exclude_flagged
     )
+
+
+@router.get("/{survey_id}/external-analyses", response_model=ExternalAnalysisPage)
+async def list_external_analyses(
+    survey_id: str, session: DbSession, user: CurrentUser,
+    limit: int = Query(default=5, ge=1, le=10), offset: int = Query(default=0, ge=0),
+) -> ExternalAnalysisPage:
+    return await survey_service.list_external_analyses(session, user, survey_id, limit=limit, offset=offset)
 
 
 @router.get("/{survey_id}/crosstab", response_model=CrosstabResult)

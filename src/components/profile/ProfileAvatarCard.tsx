@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Avatar, Upload } from 'antd';
+import { Avatar, Upload } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { DeleteOutlined, LoadingOutlined, UploadOutlined } from '../../shared/ui/materialIcons';
 import { deleteMyAvatar, setMyAvatarColor, uploadMyAvatar } from '../../shared/api/profiles.api';
@@ -122,7 +123,7 @@ export const ProfileAvatarCard = () => {
         <div className="profile-page__row profile-page__color-row">
           <div className="profile-page__row-label">
             <h3 id="profile-color-title">Цвет аватара</h3>
-            <p>Фон аватара с буквой. Коллеги видят его рядом с вашими исследованиями.</p>
+            <p>Фон аватара с буквой. Коллеги видят его рядом с вашими тестами.</p>
           </div>
           <div className="profile-page__row-control">
             <div className="folder-colors profile-page__colors" role="radiogroup" aria-labelledby="profile-color-title">

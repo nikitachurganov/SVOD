@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Card, Dropdown, Empty, Input, Result, Select } from 'antd';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { Card, Empty, Result, Select } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import type { MenuProps } from 'antd';
 import {
   EditOutlined,
-  MoreOutlined,
+  LeftOutlined,
   PlusOutlined,
-  SearchOutlined,
 } from '../shared/ui/materialIcons';
 import axios from 'axios';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-  archiveSurvey,
   getSurveyProject,
   getSurveys,
-  moveSurveyToProject,
   SURVEYS_CHANGED_EVENT,
   updateSurveyProject,
   type SurveyListItem,
@@ -27,10 +23,10 @@ import {
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
-import { MoveSurveyModal } from '../shared/ui/survey/MoveSurveyModal';
 import { ProjectFormModal } from '../shared/ui/survey/ProjectFormModal';
-import { ProjectSurveysSkeleton, SurveyCardsSkeleton } from '../shared/ui/skeletons/PageSkeletons';
-import { SURVEY_STATUS_LABEL, formatSurveyDate, pluralizeResponses } from './surveyStatus';
+import { ResearchList } from '../shared/ui/survey/ResearchList';
+import { ResearchSearchField } from '../shared/ui/survey/ResearchSearchField';
+import { ProjectSurveysSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 
 /** "all" is every survey of the project, archived ones included (they carry the «В архиве» status) */
 type StatusFilter = 'all' | SurveyStatus;
@@ -56,65 +52,69 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const matchesFilter = (survey: SurveyListItem, filter: StatusFilter): boolean =>
   filter === 'all' || survey.status === filter;
 
-const questionsWord = (n: number): string => {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'вопрос';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'вопроса';
-  return 'вопросов';
-};
-
 type ProjectState = 'loading' | 'ready' | 'missing' | 'error';
+type SurveysResult = { key: string; surveys: SurveyListItem[]; failed: boolean };
+const EMPTY_SURVEYS: SurveyListItem[] = [];
 
 export const ProjectSurveysPage = () => {
+  const { projectId = '' } = useParams<{ projectId: string }>();
+  return <ProjectSurveys key={projectId} projectId={projectId} />;
+};
+
+const ProjectSurveys = ({ projectId }: { projectId: string }) => {
   const navigate = useNavigate();
-  const { projectId } = useParams<{ projectId: string }>();
   const { activeOrganization, canEdit } = useOrganization();
-  const { notifySuccess, notifyError } = useNotifications();
+  const { notifySuccess } = useNotifications();
   const { setEntityTitle } = useBreadcrumbEntity();
   const organizationId = activeOrganization?.id ?? null;
 
   const [project, setProject] = useState<SurveyProject | null>(null);
-  const [projectState, setProjectState] = useState<ProjectState>('loading');
+  const [projectState, setProjectState] = useState<ProjectState>(projectId ? 'loading' : 'missing');
+  const [projectRevision, setProjectRevision] = useState(0);
   const [renameOpen, setRenameOpen] = useState(false);
 
-  const [surveys, setSurveys] = useState<SurveyListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [surveysResult, setSurveysResult] = useState<SurveysResult>();
+  const [surveysRevision, setSurveysRevision] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('updated');
-  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
-  const [archiving, setArchiving] = useState(false);
-  const [movingSurvey, setMovingSurvey] = useState<SurveyListItem | null>(null);
   const [search, setSearch] = useState('');
 
-  const loadProject = useCallback(() => {
-    if (!projectId) {
-      setProjectState('missing');
-      return;
-    }
-    setProjectState('loading');
+  const surveysKey = `${organizationId}:${projectId}:${surveysRevision}`;
+  const currentSurveys = surveysResult?.key === surveysKey ? surveysResult : undefined;
+  const surveys = currentSurveys?.surveys ?? EMPTY_SURVEYS;
+  const loading = !currentSurveys;
+  const failed = currentSurveys?.failed ?? false;
+  const refreshSurveys = useCallback(() => setSurveysRevision((revision) => revision + 1), []);
+
+  useEffect(() => {
+    if (!projectId) return;
+    let active = true;
     getSurveyProject(projectId)
       .then((loaded) => {
+        if (!active) return;
         setProject(loaded);
         setProjectState('ready');
       })
       .catch((err: unknown) => {
+        if (!active) return;
         const code = axios.isAxiosError(err) ? err.response?.status : undefined;
         // 404 — no such project; 403 — it is not the user's organization
         setProjectState(code === 404 || code === 403 ? 'missing' : 'error');
       });
-  }, [projectId]);
-
-  useEffect(() => {
-    loadProject();
-  }, [loadProject]);
+    return () => { active = false; };
+  }, [projectId, projectRevision]);
 
   useEffect(() => {
     if (!projectId) return;
-    const refreshProject = () => { void getSurveyProject(projectId).then(setProject).catch(() => {}); };
+    const refreshProject = () => {
+      refreshSurveys();
+      void getSurveyProject(projectId)
+        .then((updated) => setProject((current) => current?.id === updated.id ? updated : current))
+        .catch(() => {});
+    };
     window.addEventListener(SURVEYS_CHANGED_EVENT, refreshProject);
     return () => window.removeEventListener(SURVEYS_CHANGED_EVENT, refreshProject);
-  }, [projectId]);
+  }, [projectId, refreshSurveys]);
 
   useEffect(() => {
     setEntityTitle(project?.name ?? null);
@@ -145,36 +145,15 @@ export const ProjectSurveysPage = () => {
     });
   }, [surveys, statusFilter, sortKey, search]);
 
-  // One request for the whole project: the filters and their counters are cut from it locally
-  const loadSurveys = useCallback(() => {
-    if (!organizationId || !projectId) {
-      setSurveys([]);
-      setLoading(false);
-      return Promise.resolve();
-    }
-    setLoading(true);
-    return getSurveys(organizationId, { projectId, includeArchived: true })
-      .then((list) => {
-        setSurveys(list);
-      })
-      .catch((err: unknown) =>
-        notifyError('Не удалось загрузить опросы', err instanceof Error ? err.message : undefined),
-      )
-      .finally(() => setLoading(false));
-  }, [organizationId, projectId, notifyError]);
-
-  // Another project starts from scratch: no leftovers of the previous filters or list
   useEffect(() => {
-    setStatusFilter('all');
-    setSortKey('updated');
-    setSurveys([]);
-    setSearch('');
-  }, [projectId]);
-
-  useEffect(() => {
-    if (!ready) return;
-    void loadSurveys();
-  }, [ready, loadSurveys]);
+    if (!ready || !organizationId || !projectId) return;
+    let active = true;
+    getSurveys(organizationId, { projectId, includeArchived: true }).then(
+      (data) => { if (active) setSurveysResult({ key: surveysKey, surveys: data, failed: false }); },
+      () => { if (active) setSurveysResult({ key: surveysKey, surveys: EMPTY_SURVEYS, failed: true }); },
+    );
+    return () => { active = false; };
+  }, [ready, organizationId, projectId, surveysKey]);
 
   const handleRename = async (payload: SurveyProjectPayload) => {
     if (!project) return;
@@ -184,50 +163,10 @@ export const ProjectSurveysPage = () => {
     notifySuccess('Проект сохранён');
   };
 
-  const handleArchive = async (id: string) => {
-    setArchiving(true);
-    try {
-      await archiveSurvey(id);
-      notifySuccess('Опрос перемещён в архив', 'Он остаётся в списке с пометкой «В архиве»');
-      await loadSurveys();
-    } catch (err) {
-      notifyError(
-        'Не удалось переместить опрос в архив',
-        err instanceof Error ? err.message : undefined,
-      );
-    } finally {
-      setArchiving(false);
-      setConfirmArchiveId(null);
-    }
-  };
-
-  const handleMove = async (target: SurveyProject) => {
-    if (!movingSurvey) return;
-    await moveSurveyToProject(movingSurvey.id, target.id);
-    setMovingSurvey(null);
-    notifySuccess('Опрос перемещён', `Теперь он в проекте «${target.name}»`);
-    await loadSurveys();
-  };
-
   const createSurvey = useCallback(
-    () => navigate(`/surveys/create?project=${projectId ?? ''}`),
+    () => navigate(`/surveys/new?project=${encodeURIComponent(projectId)}`),
     [navigate, projectId],
   );
-
-  const menuFor = (survey: SurveyListItem): MenuProps => ({
-    items: [
-      ...(survey.status !== 'archived' ? [{ key: 'edit', label: 'Изменить' }] : []),
-      { key: 'move', label: 'Переместить в проект' },
-      ...(survey.status !== 'archived'
-        ? [{ key: 'archive', label: 'В архив', danger: true }]
-        : []),
-    ],
-    onClick: ({ key }) => {
-      if (key === 'edit') navigate(`/surveys/${survey.id}/edit`);
-      if (key === 'move') setMovingSurvey(survey);
-      if (key === 'archive') setConfirmArchiveId(survey.id);
-    },
-  });
 
   if (projectState === 'loading' || (projectState === 'ready' && !organizationId)) {
     return <ProjectSurveysSkeleton />;
@@ -241,7 +180,10 @@ export const ProjectSurveysPage = () => {
           showIcon
           message="Не удалось загрузить проект"
           action={
-            <Button size="small" onClick={loadProject}>
+            <Button size="small" onClick={() => {
+              setProjectState('loading');
+              setProjectRevision((revision) => revision + 1);
+            }}>
               Повторить
             </Button>
           }
@@ -265,11 +207,20 @@ export const ProjectSurveysPage = () => {
     );
   }
 
-  const projectIsEmpty = !loading && surveys.length === 0;
+  const projectIsEmpty = !loading && !failed && surveys.length === 0;
 
   return (
     <div className="registry-page">
       <div className="registry-page__header">
+        <Button
+          type="text"
+          size="small"
+          className="-ml-2 mb-3 px-2 text-muted-foreground"
+          icon={<LeftOutlined />}
+          onClick={() => navigate('/surveys/projects')}
+        >
+          Вернуться к проектам
+        </Button>
         <div className="registry-page__title-row project-page__title-row">
           <div className="project-page__heading">
             <div className="project-page__title-line">
@@ -294,10 +245,9 @@ export const ProjectSurveysPage = () => {
               type="primary"
               className="registry-page__create-btn"
               data-tour="create-survey"
-              icon={<PlusOutlined />}
               onClick={createSurvey}
             >
-              Создать опрос
+              Новый тест
             </Button>
           )}
         </div>
@@ -324,7 +274,7 @@ export const ProjectSurveysPage = () => {
             >
               {canEdit && (
                 <Button type="primary" icon={<PlusOutlined />} onClick={createSurvey}>
-                  Создать опрос
+                  Новый тест
                 </Button>
               )}
             </Empty>
@@ -332,15 +282,7 @@ export const ProjectSurveysPage = () => {
         ) : (
           <>
             <div className="project-page__toolbar">
-              <Input
-                allowClear
-                prefix={<SearchOutlined />}
-                placeholder="Поиск по названию"
-                aria-label="Поиск опроса по названию"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="project-page__search"
-              />
+              <ResearchSearchField value={search} onChange={setSearch} className="project-page__search" clearable />
               <Select
                 value={statusFilter}
                 onChange={setStatusFilter}
@@ -359,56 +301,14 @@ export const ProjectSurveysPage = () => {
                 options={SORT_OPTIONS}
               />
             </div>
-            {loading && surveys.length === 0 ? (
-              <SurveyCardsSkeleton />
-            ) : visibleSurveys.length === 0 ? (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  search.trim() || statusFilter !== 'all' ? 'Ничего не найдено' : 'Нет опросов.'
-                }
-              />
-            ) : (
-              <ul className="survey-grid" aria-label="Опросы" aria-busy={loading}>
-                {visibleSurveys.map((survey) => (
-                  <li key={survey.id} className="survey-card">
-                    <div className="survey-card__top">
-                      <span className={`survey-card__status survey-card__status--${survey.status}`}>
-                        {SURVEY_STATUS_LABEL[survey.status]}
-                      </span>
-                      {canEdit && (
-                        <Dropdown menu={menuFor(survey)} trigger={['click']} placement="bottomRight">
-                          <Button
-                            type="text"
-                            className="survey-card__menu"
-                            icon={<MoreOutlined />}
-                            aria-label={`Действия с опросом «${survey.name}»`}
-                          />
-                        </Dropdown>
-                      )}
-                    </div>
-                    {/* The link is stretched over the whole card; the menu button sits above it */}
-                    <Link to={`/surveys/${survey.id}`} className="survey-card__name">
-                      {survey.name}
-                    </Link>
-                    <div className="survey-card__stats">
-                      <div>
-                        <strong>{pluralizeResponses(survey.responses_count)}</strong>
-                        <span>
-                          {survey.last_response_at
-                            ? `последний ${formatSurveyDate(survey.last_response_at)}`
-                            : 'ответов ещё не было'}
-                        </span>
-                      </div>
-                      <div>
-                        <strong>{survey.questions_count}</strong>
-                        <span>{questionsWord(survey.questions_count)}</span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ResearchList
+              variant="rows"
+              sourceTitle={project.name}
+              surveys={visibleSurveys}
+              loading={loading}
+              failed={failed}
+              onRetry={refreshSurveys}
+            />
           </>
         )}
       </div>
@@ -419,30 +319,6 @@ export const ProjectSurveysPage = () => {
         onSubmit={handleRename}
         onClose={() => setRenameOpen(false)}
       />
-
-      <MoveSurveyModal
-        open={!!movingSurvey}
-        organizationId={organizationId}
-        surveyName={movingSurvey?.name ?? ''}
-        currentProjectId={project.id}
-        onMove={handleMove}
-        onClose={() => setMovingSurvey(null)}
-      />
-
-      <Modal
-        open={!!confirmArchiveId}
-        title="Переместить в архив?"
-        okText="В архив"
-        cancelText="Отмена"
-        okButtonProps={{ danger: true, loading: archiving }}
-        onCancel={() => setConfirmArchiveId(null)}
-        onOk={() => confirmArchiveId && void handleArchive(confirmArchiveId)}
-      >
-        <p>
-          Опрос перестанет принимать ответы, ссылка для респондентов перестанет работать.
-          Собранные ответы сохранятся.
-        </p>
-      </Modal>
     </div>
   );
 };

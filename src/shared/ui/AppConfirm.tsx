@@ -56,11 +56,20 @@ const AppPopconfirmNew = (props: AppPopconfirmProps) => {
     onConfirm,
     onCancel,
     disabled,
+    defaultOpen = false,
+    open: controlledOpen,
+    onOpenChange,
     placement,
     children,
   } = props;
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? innerOpen;
   const [busy, setBusy] = useState(false);
+
+  const setOpen = (next: boolean) => {
+    setInnerOpen(next);
+    onOpenChange?.(next);
+  };
 
   const triggerProps = Object.fromEntries(
     Object.entries(props).filter(([key]) => isTriggerProp(key)),

@@ -267,6 +267,7 @@ class WeightTests(PoolCase):
         self.assertEqual(self.add_usage.await_args.args[4], 30)
         kwargs = self.add_log.await_args.kwargs
         self.assertEqual(kwargs["charged_tokens"], 30)
+        self.assertEqual(kwargs["charge_unit"], "credit_tokens")
         self.assertEqual(kwargs["prompt_tokens"] + kwargs["completion_tokens"], 150)
 
     async def test_the_cap_gets_the_same_weighted_amount(self):
@@ -288,6 +289,7 @@ class WeightTests(PoolCase):
         self.add_usage.assert_not_awaited()
         kwargs = self.add_log.await_args.kwargs
         self.assertIsNone(kwargs["charged_tokens"])
+        self.assertIsNone(kwargs["charge_unit"])
         self.assertEqual(kwargs["organization_id"], ORG_ID)
 
 

@@ -1,9 +1,10 @@
+import { AiButton } from '@/shared/ui/AiButton';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import axios from 'axios';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppButton as Button } from '../shared/ui/AppButton';
-import { AutoAwesomeOutlined, EyeOutlined } from '../shared/ui/materialIcons';
+import { ArrowLeftOutlined, EyeOutlined } from '../shared/ui/materialIcons';
 import { IconDefaultButton } from '../shared/ui/IconDefaultButton';
 
 import { getSurveyById, updateSurvey, type SurveyDetail } from '../shared/api/surveys.api';
@@ -13,7 +14,7 @@ import type { FormPageInstance } from '../shared/types/form-builder.types';
 import type { ChatEntry, MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { ResearchNavigation, SurveyCardLoading, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
-import { surveyHeaderPreview, type SurveyHeaderPreview } from '../shared/utils/researchNavigation';
+import { surveyHeaderPreview, type ResearchLocationState } from '../shared/utils/researchNavigation';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
@@ -26,7 +27,7 @@ const EditorActionsPlaceholder = () => {
     <>
       <span className="research-save-status">Сохранено</span>
       <IconDefaultButton size={size} icon={<EyeOutlined />} disabled />
-      <Button size={size} className="survey-ai-toggle" icon={<AutoAwesomeOutlined />} disabled>ИИ-конструктор</Button>
+      <AiButton size={size} disabled>ИИ-конструктор</AiButton>
       <Button size={size} type="primary" disabled>Сохранить</Button>
     </>
   );
@@ -44,7 +45,8 @@ const structureLockMessage = (err: unknown): string | null => {
 export const EditSurveyPage = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const preview = (useLocation().state as { surveyPreview?: SurveyHeaderPreview } | null)?.surveyPreview;
+  const state = useLocation().state as ResearchLocationState | null;
+  const preview = state?.surveyPreview;
   const { activeOrganization } = useOrganization();
   const organizationId = activeOrganization?.id;
   const { user } = useAuth();
@@ -120,7 +122,12 @@ export const EditSurveyPage = () => {
   if (loading) {
     // The survey page hands over what it knows, so the header of the card stays while only the content below loads
     return preview && preview.id === id
-      ? <SurveyCardLoading survey={preview} view="form" actions={<EditorActionsPlaceholder />} backLabel="Вернуться к опросу" onBack={() => navigate(`/surveys/${id}/form`)} />
+      ? <SurveyCardLoading
+          survey={preview}
+          view="form"
+          actions={<EditorActionsPlaceholder />}
+          backButton={<Button type="text" className="survey-page__back-link" icon={<ArrowLeftOutlined />} aria-label="Вернуться к опросу" title="Вернуться к опросу" onClick={() => navigate(`/surveys/${id}/form`, { state })} />}
+        />
       : <FormEditorSkeleton />;
   }
 
@@ -131,7 +138,7 @@ export const EditSurveyPage = () => {
       </div>
     );
   }
-  if (survey.organization_id !== organizationId) return <Alert type="warning" showIcon message="Исследование находится в другом пространстве. Выберите нужную команду в шапке." />;
+  if (survey.organization_id !== organizationId) return <Alert type="warning" showIcon message="Тест находится в другом пространстве. Выберите нужную команду в шапке." />;
 
   const handleSave = async (
     title: string,
@@ -151,7 +158,7 @@ export const EditSurveyPage = () => {
       throw new Error(structureLockMessage(err) ?? (err instanceof Error ? err.message : 'Не удалось сохранить опрос.'));
     }
     // The survey page draws its header from this while it loads, with the name just saved
-    navigate(`/surveys/${id}/form`, { state: { surveyPreview: surveyHeaderPreview(survey, title.trim() || survey.name) } });
+    navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey, title.trim() || survey.name) } });
   };
 
   return (
@@ -168,7 +175,7 @@ export const EditSurveyPage = () => {
       headerContent={<ResearchNavigation survey={survey} />}
       titleBadge={<SurveyStatusTag survey={survey} className={`survey-page__status survey-page__status--${survey.status}`} />}
       onSave={handleSave}
-      onBack={() => navigate(`/surveys/${id}/form`, { state: { surveyPreview: surveyHeaderPreview(survey) } })}
+      onBack={() => navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey) } })}
     />
   );
 };

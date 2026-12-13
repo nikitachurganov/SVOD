@@ -64,7 +64,6 @@ export const getProfileById = async (
 export interface UpdateProfilePayload {
   firstName: string;
   lastName: string;
-  middleName?: string | null;
 }
 
 /** Sets the profile photo (JPEG, PNG or WebP); the server explains a refusal in Russian */
@@ -92,12 +91,10 @@ export const setMyAvatarColor = async (color: string | null): Promise<UserProfil
 export const updateMyProfile = async ({
   firstName,
   lastName,
-  middleName,
 }: UpdateProfilePayload): Promise<UserProfile> => {
   const { data } = await api.patch<MeResponse>('/auth/me', {
     first_name: firstName,
     last_name: lastName,
-    middle_name: middleName?.trim() || null,
   });
   return toProfile(data);
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Checkbox, Spin } from 'antd';
+import { Checkbox, Spin } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 
 import { getMethodologyCatalog, type MethodologyCatalog } from '../../api/surveys.api';

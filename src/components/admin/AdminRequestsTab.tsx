@@ -1,5 +1,8 @@
+import { Tabs } from '@/components/ui/tabs';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Card, Form, Input, InputNumber, Segmented, Table, Tag, message } from 'antd';
+import { Card, Form, Input, InputNumber, Table, Tag } from 'antd';
+import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
@@ -91,12 +94,12 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) =
     setSaving(true);
     try {
       await action();
-      message.success(done);
+      toast.success(done);
       close();
       await load();
       onDecided();
     } catch (err) {
-      message.error(adminErrorText(err, 'Не удалось сохранить решение'));
+      toast.error(adminErrorText(err, 'Не удалось сохранить решение'));
       // A request somebody else has already decided is stale on this screen
       void load();
     } finally {
@@ -185,10 +188,12 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) =
   return (
     <Card className="registry-page__card">
       <div className="admin-filters">
-        <Segmented<Filter>
+        <Tabs<Filter>
+          variant="plate"
+          aria-label="Статус заявки"
           options={FILTER_OPTIONS}
           value={filter}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setFilter(value);
             setPage(1);
           }}
