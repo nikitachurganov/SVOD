@@ -156,7 +156,45 @@ const visible = async (locator) => { await locator.waitFor({ state: 'visible', t
 const openWorkspace = async () => page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
 const screenshot = async (name) => page.screenshot({ path: join(output, `${name}.png`), fullPage: true, animations: 'disabled' });
 try {
-  if (process.env.RESEARCH_TEST_CREATION === '1') {
+  if (process.env.RESEARCH_TEST_MCP === '1') {
+    const url = 'https://surveys.example.invalid/api/mcp';
+    const connections = [];
+    await page.route('**/mcp/connections', (route) => route.fulfill({ json: { url, connections } }));
+    await page.addInitScript(() => {
+      localStorage.setItem('svod.release-announcement-seen:mcp-2026-12-11:tester', '1');
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (text) => { window.fixtureClipboard = text; },
+      } });
+    });
+    await page.goto(origin + '/profile?tab=integrations');
+    const copy = async (name) => {
+      await page.evaluate(() => { window.fixtureClipboard = ''; });
+      await page.getByRole('button', { name, exact: true }).click();
+      await page.waitForFunction(() => window.fixtureClipboard, null, { timeout: 3000 });
+      return page.evaluate(() => window.fixtureClipboard);
+    };
+    for (const [client, label] of [['ChatGPT', 'адрес'], ['Claude', 'адрес'], ['Cursor', 'JSON'], ['Codex', 'команду']]) {
+      await page.getByRole('tab', { name: client, exact: true }).click();
+      await screenshot('mcp-' + client);
+      const prompt = await copy('Скопировать промпт');
+      assert([client, url, 'get_team', 'OAuth'].every((part) => prompt.includes(part)), 'Prompt for ' + client);
+      const value = await copy('Скопировать ' + label);
+      const address = client === 'Cursor' ? JSON.parse(value).mcpServers.svod.url : value;
+      assert(address === (client === 'Codex' ? 'codex mcp add svod --url ' + url : url), 'Settings for ' + client);
+    }
+    connections.push({ id: 'one', client_name: 'Codex', team_name: 'Команда СВОДа', allow_write: false, created_at: timestamp });
+    await page.getByRole('button', { name: 'Обновить список' }).click();
+    await visible(page.getByText('Команда СВОДа · Чтение'));
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole('tab', { name: 'Cursor' }).click();
+    await screenshot('mcp-mobile');
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied'); }; });
+    await page.getByRole('button', { name: 'Скопировать промпт' }).click();
+    await visible(page.getByText(/Браузер не разрешил/));
+    await visible(page.getByText(/Подключи СВОД к Cursor/));
+    assert(await page.locator('.profile-page').evaluate((node) => node.scrollWidth <= node.clientWidth), 'Mobile overflow');
+    console.log('PASS: MCP settings, prompts, refresh, mobile and manual copy fallback');
+  } else if (process.env.RESEARCH_TEST_CREATION === '1') {
     const start = page.getByRole('button', { name: 'Новый тест', exact: true });
     const surveyType = page.locator('.app-dashboard-page').getByRole('button', { name: 'Опрос', exact: true });
     const surveyDialog = page.getByRole('dialog', { name: 'Как начнем', exact: true });

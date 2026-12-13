@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 /** Newest first */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    title: 'Как подключить ИИ к СВОДу',
+    date: '2026-12-13',
+    changes: [
+      'В разделе «Профиль → Интеграции» появились инструкции для ChatGPT, Claude, Cursor и Codex',
+      'Можно скопировать готовый промпт и попросить ИИ настроить подключение',
+    ],
+  },
+  {
     title: 'Подбор шаблона опроса с помощью ИИ',
     date: '2026-12-13',
     changes: [

@@ -5,19 +5,34 @@ import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { useEffect, useState } from 'react';
 import { getMcpConnections, revokeMcpConnection } from '../../shared/api/mcp.api';
+import { McpSetupGuide } from './McpSetupGuide';
 
 export function McpConnections() {
   const [data, setData] = useState<Awaited<ReturnType<typeof getMcpConnections>>>();
   const [error, setError] = useState('');
   const [revoking, setRevoking] = useState<string>();
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
-    getMcpConnections(controller.signal).then(setData).catch(() => {
+    getMcpConnections(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(() => {
       if (!controller.signal.aborted) setError('Не удалось загрузить MCP-подключения.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, []);
+  }, [refresh]);
+
+  const refreshButton = (
+    <Button size="small" loading={loading} disabled={!!revoking} onClick={() => {
+      setError('');
+      setLoading(true);
+      setRefresh((value) => value + 1);
+    }}>Обновить список</Button>
+  );
 
   const revoke = async (id: string) => {
     setRevoking(id);
@@ -33,24 +48,19 @@ export function McpConnections() {
   };
 
   return (
-    <Card title="MCP-подключения">
+    <Card title="Подключение ИИ через MCP" styles={{ body: { padding: 'clamp(12px, 3vw, 24px)' } }}>
       <Flex vertical gap={12}>
         {error && <Alert type="error" showIcon message={error} />}
+        {!data && error && refreshButton}
         {!data && !error && <AccountSkeleton section="integrations" />}
         {data && (
           data.url ? (
             <>
-              <Typography.Text>
-                Добавьте адрес MCP-сервера в Claude, Cursor или ChatGPT. Выберите OAuth, войдите в СВОД и укажите команду.
-              </Typography.Text>
-              <Typography.Text
-                code
-                copyable={{ text: data.url, tooltips: ['Скопировать адрес MCP', 'Адрес скопирован'] }}
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {data.url}
-              </Typography.Text>
-              <Typography.Text strong>Подключённые приложения</Typography.Text>
+              <McpSetupGuide url={data.url} />
+              <Flex wrap gap={8} justify="space-between" align="center" className="mt-2 border-0 border-t border-solid border-border pt-4">
+                <Typography.Text strong>Подключённые приложения</Typography.Text>
+                {refreshButton}
+              </Flex>
               {data.connections.length === 0 && <Typography.Text type="secondary">Пока нет подключений.</Typography.Text>}
               {data.connections.map((item) => (
                 <Flex key={item.id} wrap justify="space-between" align="center" gap={12}>
@@ -64,7 +74,7 @@ export function McpConnections() {
                     </Typography.Text>
                   </Flex>
                   <Popconfirm title="Отключить клиент?" okText="Отключить" cancelText="Отмена" onConfirm={() => revoke(item.id)}>
-                    <Button danger loading={revoking === item.id}>Отключить</Button>
+                    <Button danger disabled={loading || !!revoking} loading={revoking === item.id}>Отключить</Button>
                   </Popconfirm>
                 </Flex>
               ))}
