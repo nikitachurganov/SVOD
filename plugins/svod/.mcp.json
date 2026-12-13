@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "svod": {
+      "url": "https://surveys.svodservice.ru/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://surveys.svodservice.ru/api/mcp/oauth/authorize",
+            "tokenUrl": "https://surveys.svodservice.ru/api/mcp/oauth/token",
+            "registrationUrl": "https://surveys.svodservice.ru/api/mcp/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

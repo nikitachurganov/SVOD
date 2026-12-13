@@ -4,6 +4,7 @@ import hmac
 import re
 import secrets
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
@@ -14,9 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import team_roles
 from app.core.config import settings
+from app.core.request_service import SERVICE_SURVEYS
 from app.models.mcp import McpGrant
+from app.models.organization import Organization, OrganizationMember
 from app.models.user import User
-from app.repositories import organization_repository, user_repository
+from app.repositories import user_repository
 
 SCOPE = "svod:mcp"
 SCOPES = (SCOPE, "offline_access")
@@ -173,13 +176,42 @@ def consent_ticket(client_id: str, client: dict, params: dict[str, str]) -> str:
     return f"{app_url()}/mcp/connect?{urlencode({'request': ticket})}"
 
 
+@dataclass(frozen=True)
+class TeamAccess:
+    id: uuid.UUID
+    name: str
+    role: str
+    can_write: bool
+
+
+async def available_teams(
+    session: AsyncSession, user_id: uuid.UUID, *, organization_id: uuid.UUID | None = None,
+    allow_write: bool = True,
+) -> list[TeamAccess]:
+    query = (
+        select(Organization.id, Organization.name, OrganizationMember.role_tag)
+        .join(OrganizationMember, OrganizationMember.organization_id == Organization.id)
+        .where(OrganizationMember.user_id == user_id, Organization.service == SERVICE_SURVEYS)
+        .order_by(Organization.name, Organization.id)
+    )
+    if organization_id is not None:
+        query = query.where(Organization.id == organization_id)
+    return [
+        TeamAccess(team_id, name, team_roles.normalize_role(role), allow_write and team_roles.can_edit(role))
+        for team_id, name, role in (await session.execute(query)).all()
+    ]
+
+
 async def finish_consent(
-    session: AsyncSession, user: User, ticket: dict, organization_id: uuid.UUID | None, allow_write: bool
+    session: AsyncSession, user: User, ticket: dict, organization_id: uuid.UUID | None, allow_write: bool,
+    *, all_teams: bool = False,
 ) -> str:
     code = None
-    if organization_id is not None:
-        member = await organization_repository.get_member(session, organization_id, user.id)
-        if member is None or (allow_write and not team_roles.can_edit(member.role_tag)):
+    if all_teams and organization_id is not None:
+        raise OAuthError("invalid_request", "Выберите все команды или одну команду.")
+    if all_teams or organization_id is not None:
+        teams = await available_teams(session, user.id, organization_id=organization_id)
+        if not teams or (allow_write and not any(team.can_write for team in teams)):
             raise OAuthError("access_denied", "У вашей учётной записи нет выбранного доступа к команде.", 403)
         code = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
@@ -190,6 +222,7 @@ async def finish_consent(
             id=uuid.UUID(ticket["jti"]),
             user_id=user.id,
             organization_id=organization_id,
+            all_teams=all_teams,
             client_digest=ticket["client_digest"],
             client_name=ticket["client_name"],
             resource=ticket["resource"],
@@ -230,7 +263,7 @@ async def exchange(
     )
     now = datetime.now(timezone.utc)
     invalid_grant = OAuthError("invalid_grant", "This authorization is invalid or expired.")
-    if grant is None or grant.expires_at <= now or grant.organization_id is None:
+    if grant is None or grant.expires_at <= now or (not grant.all_teams and grant.organization_id is None):
         raise invalid_grant
     if by_code:
         verifier = params.get("code_verifier", "")
@@ -246,9 +279,9 @@ async def exchange(
     if "scope" in params and requested_scope(params["scope"]) != grant.scope:
         raise OAuthError("invalid_scope", "Reconnect to change access.")
     user = await user_repository.get_by_id(session, grant.user_id)
-    if user is None or not user.is_active or not await organization_repository.get_member(
-        session, grant.organization_id, user.id
-    ):
+    if user is None or not user.is_active:
+        raise invalid_grant
+    if not grant.all_teams and not await available_teams(session, user.id, organization_id=grant.organization_id):
         raise invalid_grant
     access = secrets.token_urlsafe(32)
     refresh = secrets.token_urlsafe(32)

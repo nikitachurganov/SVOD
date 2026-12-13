@@ -67,7 +67,8 @@ export function McpConnections() {
                   <Flex vertical>
                     <Typography.Text strong>{item.client_name}</Typography.Text>
                     <Typography.Text type="secondary">
-                      {item.team_name} · {item.allow_write ? 'Чтение и запись' : 'Чтение'}
+                      {item.all_teams ? 'Все команды аккаунта' : item.team_name} · {item.allow_write
+                        ? (item.all_teams ? 'Запись по правам в команде' : 'Чтение и запись') : 'Только чтение'}
                     </Typography.Text>
                     <Typography.Text type="secondary">
                       {new Date(item.created_at).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -78,6 +79,12 @@ export function McpConnections() {
                   </Popconfirm>
                 </Flex>
               ))}
+              {data.connections.some((item) => !item.all_teams) && (
+                <Typography.Text type="secondary">
+                  Чтобы работать со всеми командами через одно подключение, подключите аккаунт заново
+                  и оставьте «Все команды аккаунта». Старые подключения останутся привязаны к своим командам.
+                </Typography.Text>
+              )}
             </>
           ) : <Typography.Text type="secondary">MCP пока недоступен на этом сервере.</Typography.Text>
         )}

@@ -52,7 +52,9 @@ class McpDiscoveryTests(unittest.IsolatedAsyncioTestCase):
 
 
 @unittest.skipUnless(TEST_DATABASE, "Set MCP_TEST_DATABASE_URL to an isolated, migrated PostgreSQL database.")
-class McpWorkflowTests(unittest.IsolatedAsyncioTestCase):
+class McpDatabaseCase(unittest.IsolatedAsyncioTestCase):
+    team_name = "Connected"
+
     async def asyncSetUp(self):
         self.addCleanup(patch.stopall)
         patch.object(settings, "MCP_PUBLIC_URL", MCP_URL).start()
@@ -81,7 +83,7 @@ class McpWorkflowTests(unittest.IsolatedAsyncioTestCase):
             )
             session.add(user)
             await session.flush()
-            team = Organization(name="Connected", owner_user_id=user.id, service="surveys")
+            team = Organization(name=self.team_name, owner_user_id=user.id, service="surveys")
             other_team = Organization(name="Other", owner_user_id=user.id, service="surveys")
             session.add_all((team, other_team))
             await session.flush()
@@ -99,10 +101,12 @@ class McpWorkflowTests(unittest.IsolatedAsyncioTestCase):
             session.add(outside_survey)
             await session.commit()
             self.organization_id = str(team.id)
+            self.other_team_id = str(other_team.id)
+            self.user_id = user.id
             self.outside_survey_id = str(outside_survey.id)
             self.me = {"Authorization": f"Bearer {create_access_token(str(user.id))}"}
 
-    async def exchange_token(self):
+    async def consent_ticket(self):
         registered = await self.client.post("/mcp/oauth/register", json={
             "redirect_uris": [CALLBACK], "client_name": "Test Client", "token_endpoint_auth_method": "none",
         })
@@ -117,7 +121,15 @@ class McpWorkflowTests(unittest.IsolatedAsyncioTestCase):
         ticket = parse_qs(urlsplit(authorize.headers["location"]).query)["request"][0]
         preview = await self.client.post("/mcp/consent/preview", headers=self.me, json={"request": ticket})
         self.assertEqual(len(preview.json()["teams"]), 2)
-        consent_body = {"request": ticket, "organization_id": self.organization_id, "allow_write": True}
+        return client_id, verifier, ticket
+
+    async def exchange_token(self, *, allow_write=True, all_teams=False):
+        client_id, verifier, ticket = await self.consent_ticket()
+        consent_body = {"request": ticket, "allow_write": allow_write}
+        if all_teams:
+            consent_body["all_teams"] = True
+        else:
+            consent_body["organization_id"] = self.organization_id
         consent = await self.client.post("/mcp/consent", headers=self.me, json=consent_body)
         self.assertEqual(consent.status_code, 200, consent.text)
         redirected = parse_qs(urlsplit(consent.json()["redirect_uri"]).query)
@@ -139,6 +151,8 @@ class McpWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(replay.json()["error"], "invalid_grant")
         return client_id, tokens.json()
 
+
+class McpWorkflowTests(McpDatabaseCase):
     async def test_create_read_save_and_revoke(self):
         client_id, tokens = await self.exchange_token()
         headers = {"Authorization": f"Bearer {tokens['access_token']}"}

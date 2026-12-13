@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { AppButton } from '@/shared/ui/AppButton';
 import { copyToClipboard } from './participants.utils';
 
 const clients = ['ChatGPT', 'Claude', 'Cursor', 'Codex'] as const;
 type Client = typeof clients[number];
+type SetupTab = Client | 'JSON';
 
 const chatLocation: Record<Client, string> = {
   ChatGPT: 'в новый чат ChatGPT',
@@ -23,10 +24,10 @@ function setupPrompt(client: Client, url: string) {
   };
   return [
     `Подключи СВОД к ${client} через MCP с OAuth. Адрес сервера — ${url}`,
-    `Сначала проверь, доступен ли уже инструмент get_team сервера СВОД. Если да, сразу перейди к проверке. Если нет, выполни доступные тебе шаги настройки. ${setup[client]}`,
+    `Сначала проверь, доступен ли уже инструмент list_teams сервера СВОД. Если да, сразу перейди к проверке. Если нет, выполни доступные тебе шаги настройки. ${setup[client]}`,
     'Сохрани существующие подключения. Если нет доступа к настройкам, веди меня по одному шагу и говори, куда нажать и что вставить. Если нужен новый чат, скажи, как продолжить в нём.',
-    'Вход, выбор команды и подтверждение доступа оставь мне. Не запрашивай пароли, коды или токены. Для проверки достаточно чтения.',
-    'После подключения вызови только get_team и назови мою команду. Не читай ответы на опросы и ничего не меняй в СВОДе. Сообщи об успехе только после ответа сервера. Если проверка не удалась, объясни причину и следующий шаг.',
+    'Вход и подтверждение доступа к аккаунту оставь мне. Не запрашивай пароли, коды или токены. Для проверки достаточно чтения.',
+    'После подключения вызови только list_teams и назови доступные команды. Не читай ответы на опросы и ничего не меняй в СВОДе. Сообщи об успехе только после ответа сервера. Если проверка не удалась, объясни причину и следующий шаг.',
   ].join('\n\n');
 }
 
@@ -60,11 +61,33 @@ function CopyBlock({ text, label, prompt = false }: { text: string; label: strin
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-fill p-2 pl-3">
-          <code className="min-w-0 grow whitespace-pre-wrap text-[13px] select-all">{text}</code>
+          <code className="min-w-0 grow whitespace-pre-wrap text-[13px] select-all [overflow-wrap:anywhere]">{text}</code>
           {button}
         </div>
       )}
       {status === 'failed' && <div role="alert">Браузер не разрешил копирование. Выделите текст выше и скопируйте вручную.</div>}
+    </div>
+  );
+}
+
+function JsonConfig({ url }: { url: string }) {
+  const [existing, setExisting] = useState(false);
+  const servers = { svod: { url } };
+  const text = existing
+    ? `"svod": ${JSON.stringify(servers.svod, null, 2)}`
+    : JSON.stringify({ mcpServers: servers }, null, 2);
+  return (
+    <div className="my-3">
+      <label className="inline-flex cursor-pointer items-center gap-2">
+        <input type="checkbox" checked={existing} onChange={(event) => setExisting(event.target.checked)} />
+        В файле уже есть другие серверы
+      </label>
+      <CopyBlock key={text} text={text} label={existing ? 'Скопировать запись' : 'Скопировать JSON'} />
+      <p className="mt-2 text-muted-foreground">
+        {existing
+          ? <>Вставьте запись в начало <code>mcpServers</code> и поставьте запятую перед следующей записью. Если <code>svod</code> уже есть, обновите только адрес.</>
+          : 'Вставьте весь блок в пустой файл конфигурации.'}
+      </p>
     </div>
   );
 }
@@ -74,7 +97,7 @@ function ManualSteps({ client, url }: { client: Client; url: string }) {
   switch (client) {
     case 'ChatGPT':
       return <>
-        <li>Откройте <a className="underline underline-offset-2" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> в браузере. В разделе <strong>Plugins</strong> нажмите <strong>+ → Add custom MCP server</strong>.</li>
+        <li>Откройте <a className="underline underline-offset-2" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Плагины ChatGPT</a> и выберите <strong>Добавить → Добавить пользовательский сервер MCP</strong>.</li>
         <li>В поле <strong>Name</strong> введите «СВОД». В <strong>Connection</strong> вставьте адрес сервера и выберите <strong>OAuth</strong> с автоматической регистрацией клиента (DCR).{address}</li>
         <li>Прочитайте предупреждение. Если согласны, поставьте галочку и нажмите <strong>Create as a plugin</strong>. Проверьте инструменты и установите плагин.</li>
       </>;
@@ -87,9 +110,7 @@ function ManualSteps({ client, url }: { client: Client; url: string }) {
     case 'Cursor':
       return <>
         <li>В Cursor откройте папку проекта. В ней откройте или создайте файл <strong>.cursor/mcp.json</strong>.</li>
-        <li>В пустой файл вставьте весь JSON. Если есть другие серверы, добавьте только запись «svod» внутрь <strong>mcpServers</strong>. Сохраните файл.
-          <CopyBlock text={JSON.stringify({ mcpServers: { svod: { url } } }, null, 2)} label="Скопировать JSON" />
-        </li>
+        <li>Добавьте СВОД и сохраните файл.<JsonConfig url={url} /></li>
         <li>Откройте <strong>Cursor Settings → Tools &amp; MCP</strong>. Найдите <strong>svod</strong> и нажмите <strong>Connect</strong>.</li>
       </>;
     case 'Codex':
@@ -102,27 +123,49 @@ function ManualSteps({ client, url }: { client: Client; url: string }) {
   }
 }
 
-export function McpSetupGuide({ url }: { url: string }) {
+function ClientGuide({ client, url }: { client: Client; url: string }) {
+  return <>
+    <h3 className="mb-3 text-base font-semibold">Подключить {client}</h3>
+    <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 marker:font-semibold">
+      <ManualSteps client={client} url={url} />
+      <li>Войдите в СВОД и нажмите <strong>«Подключить»</strong>. По умолчанию доступны все команды аккаунта. Можно ограничить доступ одной командой. Для создания черновиков разрешите запись.</li>
+      <li>Откройте новый чат в {client}.{client === 'ChatGPT' && <> Введите <strong>@</strong> и выберите <strong>СВОД</strong>.</>} Спросите «Какие команды доступны в СВОДе?» Затем укажите нужную команду в запросе.</li>
+    </ol>
+    <details className="mt-4 border-t border-border pt-3">
+      <summary className="cursor-pointer font-medium">Попросить ИИ помочь с настройкой</summary>
+      <p className="mt-2">Вставьте промпт {chatLocation[client]}. Если у ИИ нет доступа к настройкам, он подскажет, куда нажать.</p>
+      <CopyBlock text={setupPrompt(client, url)} label="Скопировать промпт" prompt />
+    </details>
+  </>;
+}
+
+type GuideProps = { url: string; initialTab?: SetupTab; pluginUrl?: string };
+
+export function McpSetupGuide({ url, initialTab = 'ChatGPT', pluginUrl = import.meta.env.VITE_CHATGPT_PLUGIN_URL }: GuideProps) {
+  const listing = url === 'https://surveys.svodservice.ru/api/mcp'
+    && pluginUrl && /^https:\/\/chatgpt\.com\/plugins\/[\w-]+(?:\/[\w-]+)*\/?$/.test(pluginUrl)
+    ? pluginUrl : undefined;
   return (
-    <Tabs<Client>
-      defaultValue="ChatGPT"
+    <Tabs<SetupTab>
+      defaultValue={initialTab}
       aria-label="Куда подключить СВОД"
-      options={clients.map((client) => ({ value: client, label: client }))}
+      options={[...clients, 'JSON' as const].map((client) => ({ value: client, label: client }))}
       block
-      className="gap-4 text-sm leading-5 [overflow-wrap:anywhere]"
+      className="gap-4 text-sm leading-5 [overflow-wrap:anywhere] [&_[role=tab]]:flex-auto [&_[role=tab]]:min-w-fit [&_[role=tab]]:px-1 [&_[role=tab]]:text-xs [&_[role=tab]]:whitespace-nowrap"
     >
+      <TabsContent value="JSON">
+        <h3 className="mb-1 text-base font-semibold">Конфигурация MCP</h3>
+        Для Cursor и других приложений с разделом <code>mcpServers</code> и поддержкой OAuth. Для ChatGPT откройте соседнюю вкладку с его названием.
+        <JsonConfig url={url} />
+        После сохранения выберите <strong>svod</strong> в приложении и подтвердите доступ в СВОДе. Нужную команду укажите в чате.
+      </TabsContent>
       {clients.map((client) => (
         <TabsContent key={client} value={client}>
-          <h3 className="mb-1 text-base font-semibold">Попросить ИИ настроить подключение</h3>
-          Вставьте промпт {chatLocation[client]} и отправьте. Если ИИ не может менять настройки, он проведёт вас по шагам. Вход и выбор команды останутся за вами.
-          <CopyBlock text={setupPrompt(client, url)} label="Скопировать промпт" prompt />
-          <h3 className="mt-5 mb-3 text-base font-semibold">Подключить вручную</h3>
-          <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 marker:font-semibold">
-            <ManualSteps client={client} url={url} />
-            <li>В окне СВОДа войдите в аккаунт, выберите команду и нажмите <strong>«Подключить»</strong>. Для просмотра достаточно чтения. Разрешайте запись, только если хотите создавать тесты или сохранять отчёты.</li>
-            <li>Откройте новый чат в {client}.{client === 'ChatGPT' && <> Введите <strong>@</strong> и выберите <strong>СВОД</strong>.</>} Отправьте сообщение «Вызови get_team в СВОДе и назови мою команду». Если название верное, подключение работает.</li>
-          </ol>
-          {client === 'ChatGPT' && <div className="mt-3 text-[13px] text-muted-foreground">Нет Plugins? Проверьте Settings → Apps → Create. Если добавление недоступно, уточните права у администратора рабочего пространства.</div>}
+          {client === 'ChatGPT' && listing ? <>
+            <h3 className="mb-1 text-base font-semibold">СВОД в ChatGPT</h3>
+            <p>Установите плагин и подтвердите доступ к аккаунту. В новом чате выберите <strong>@СВОД</strong> и спросите «Какие команды мне доступны?»</p>
+            <AppButton type="primary" className="mt-3" href={listing} target="_blank" rel="noopener noreferrer" icon={<ExternalLink size={16} />}>Подключить к ChatGPT</AppButton>
+          </> : <ClientGuide client={client} url={url} />}
         </TabsContent>
       ))}
     </Tabs>

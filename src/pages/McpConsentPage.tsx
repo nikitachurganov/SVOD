@@ -1,4 +1,4 @@
-import { Card, Checkbox, Flex, Select, Spin, Typography } from 'antd';
+import { Card, Flex, Spin, Typography } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { isAxiosError } from 'axios';
@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { decideMcpConsent, getMcpConsent } from '../shared/api/mcp.api';
 import { MCP_PROFILE_PATH } from '../shared/config/mcp';
+import { McpAccess } from '../components/organization/McpAccess';
 import { useAuth } from '../shared/hooks/auth.hooks';
 
 const errorMessage = (error: unknown) => {
@@ -15,18 +16,15 @@ const errorMessage = (error: unknown) => {
 
 function ConsentForm({ request }: { request: string }) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof getMcpConsent>>>();
-  const [teamId, setTeamId] = useState<string>();
-  const [allowWrite, setAllowWrite] = useState(false);
+  const [access, setAccess] = useState({ scope: 'all', allowWrite: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const team = preview?.teams.find((item) => item.id === teamId);
 
   useEffect(() => {
     const controller = new AbortController();
     getMcpConsent(request, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setPreview(data);
-      if (data.teams.length === 1) setTeamId(data.teams[0].id);
     }).catch((failure: unknown) => {
       if (!controller.signal.aborted) setError(errorMessage(failure));
     });
@@ -38,7 +36,7 @@ function ConsentForm({ request }: { request: string }) {
     setError('');
     try {
       const { redirect_uri } = await decideMcpConsent(
-        request, approved && team ? team.id : null, Boolean(approved && team?.can_write && allowWrite),
+        request, approved ? access.scope : null, access.allowWrite,
       );
       window.location.replace(redirect_uri);
     } catch (failure) {
@@ -58,30 +56,12 @@ function ConsentForm({ request }: { request: string }) {
             После подтверждения вы вернётесь в <strong>{preview.callback_host}</strong>.
           </Typography.Text>
           {preview.teams.length > 0 ? (
-            <>
-              <Typography.Text>Команда</Typography.Text>
-              <Select
-                aria-label="Команда"
-                placeholder="Выберите команду"
-                value={teamId}
-                options={preview.teams.map(({ id, name }) => ({ value: id, label: name }))}
-                onChange={(value) => { setTeamId(value); setAllowWrite(false); }}
-                disabled={busy}
-              />
-              <Typography.Text type="secondary">
-                Клиент сможет читать проекты, опросы, ответы респондентов и список участников этой команды.
-              </Typography.Text>
-              {team?.can_write && (
-                <Checkbox checked={allowWrite} disabled={busy} onChange={(event) => setAllowWrite(event.target.checked)}>
-                  Разрешить создание проектов, черновиков опросов и сохранение анализа
-                </Checkbox>
-              )}
-            </>
+            <McpAccess teams={preview.teams} value={access} onChange={setAccess} disabled={busy} />
           ) : (
             <Alert type="info" message="Сначала создайте команду в СВОДе или вступите в неё." />
           )}
           <Flex gap={8} wrap>
-            <Button type="primary" disabled={!team} loading={busy} onClick={() => void decide(true)}>Подключить</Button>
+            <Button type="primary" disabled={!preview.teams.length} loading={busy} onClick={() => void decide(true)}>Подключить</Button>
             <Button disabled={busy} onClick={() => void decide(false)}>Отклонить</Button>
           </Flex>
         </>

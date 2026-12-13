@@ -176,18 +176,24 @@ try {
     for (const [client, label] of [['ChatGPT', 'адрес'], ['Claude', 'адрес'], ['Cursor', 'JSON'], ['Codex', 'команду']]) {
       await page.getByRole('tab', { name: client, exact: true }).click();
       await screenshot('mcp-' + client);
+      await page.getByText('Попросить ИИ помочь с настройкой', { exact: true }).click();
       const prompt = await copy('Скопировать промпт');
-      assert([client, url, 'get_team', 'OAuth'].every((part) => prompt.includes(part)), 'Prompt for ' + client);
+      assert([client, url, 'list_teams', 'OAuth'].every((part) => prompt.includes(part)), 'Prompt for ' + client);
       const value = await copy('Скопировать ' + label);
       const address = client === 'Cursor' ? JSON.parse(value).mcpServers.svod.url : value;
       assert(address === (client === 'Codex' ? 'codex mcp add svod --url ' + url : url), 'Settings for ' + client);
     }
-    connections.push({ id: 'one', client_name: 'Codex', team_name: 'Команда СВОДа', allow_write: false, created_at: timestamp });
+    connections.push(
+      { id: 'one', client_name: 'Codex', team_name: 'Команда СВОДа', all_teams: false, allow_write: false, created_at: timestamp },
+      { id: 'all', client_name: 'Cursor', team_name: null, all_teams: true, allow_write: true, created_at: timestamp },
+    );
     await page.getByRole('button', { name: 'Обновить список' }).click();
-    await visible(page.getByText('Команда СВОДа · Чтение'));
+    await visible(page.getByText('Команда СВОДа · Только чтение'));
+    await visible(page.getByText('Все команды аккаунта · Запись по правам в команде'));
     await page.setViewportSize({ width: 360, height: 800 });
     await page.getByRole('tab', { name: 'Cursor' }).click();
     await screenshot('mcp-mobile');
+    await page.getByText('Попросить ИИ помочь с настройкой', { exact: true }).click();
     await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied'); }; });
     await page.getByRole('button', { name: 'Скопировать промпт' }).click();
     await visible(page.getByText(/Браузер не разрешил/));

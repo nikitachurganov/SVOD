@@ -17,6 +17,7 @@ dist/
 dist-surveys/
 storybook-static/
 artifacts/home-refactor/
+artifacts/mcp-release/
 dist-ssr/
 *.local
 

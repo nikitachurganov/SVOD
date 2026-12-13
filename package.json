@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "build:surveys": "tsc -b && vite build --outDir dist-surveys",
     "lint": "eslint .",
+    "package:mcp": "python scripts/package-svod-mcp.py",
     "test:logic": "node scripts/test-survey-logic.ts",
     "test:research": "node scripts/test-research-navigation.ts",
     "test:research:ui": "node scripts/test-research-workflow.mjs",

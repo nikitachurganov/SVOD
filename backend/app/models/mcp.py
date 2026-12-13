@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,6 +11,7 @@ from app.core.database import Base
 class McpGrant(Base):
     __tablename__ = "mcp_grants"
     __table_args__ = (
+        CheckConstraint("NOT all_teams OR organization_id IS NULL", name="ck_mcp_grants_scope"),
         ForeignKeyConstraint(
             ["organization_id", "user_id"],
             ["organization_members.organization_id", "organization_members.user_id"],
@@ -26,6 +27,7 @@ class McpGrant(Base):
     organization_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("organizations.id", ondelete="CASCADE"), index=True
     )
+    all_teams: Mapped[bool] = mapped_column(Boolean, server_default=false())
     client_digest: Mapped[str] = mapped_column(String(64))
     client_name: Mapped[str] = mapped_column(String(100))
     resource: Mapped[str] = mapped_column(String(500))

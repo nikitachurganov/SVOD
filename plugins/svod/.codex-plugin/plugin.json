@@ -1,0 +1,111 @@
+{
+  "name": "svod",
+  "version": "1.1.0",
+  "description": "Browse SVOD projects, draft surveys and analyze feedback across your SVOD teams.",
+  "author": {
+    "name": "СВОД",
+    "url": "https://surveys.svodservice.ru"
+  },
+  "homepage": "https://surveys.svodservice.ru",
+  "keywords": [
+    "surveys",
+    "feedback",
+    "research",
+    "опросы",
+    "svod"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "СВОД",
+    "shortDescription": "Draft surveys, review results",
+    "longDescription": "Connect once for all current and future SVOD teams or limit access to one team. Your role in each team applies. Find projects, inspect questionnaires, review responses and summarize results. With write access you can create projects, draft surveys and save reports. Surveys stay in draft until you publish them in SVOD. The plugin cannot publish surveys, send invitations or delete data.",
+    "developerName": "СВОД",
+    "category": "Productivity",
+    "capabilities": [
+      "Find surveys",
+      "Analyze responses",
+      "Create drafts",
+      "Save reports"
+    ],
+    "websiteURL": "https://surveys.svodservice.ru",
+    "supportURL": "https://surveys.svodservice.ru/legal#contacts",
+    "privacyPolicyURL": "https://surveys.svodservice.ru/legal#privacy",
+    "termsOfServiceURL": "https://surveys.svodservice.ru/legal#terms",
+    "defaultPrompt": [
+      "Какие команды доступны в СВОДе?",
+      "Покажи черновики опросов моей команды.",
+      "Создай черновик опроса о первом дне на работе."
+    ],
+    "brandColor": "#FD6A12",
+    "brandColorDark": "#FBA674",
+    "composerIcon": "./assets/svod.svg",
+    "logo": "./assets/svod.svg"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Verify the connection",
+              "prompt": "Which SVOD teams can I access? Give their names only.",
+              "tools_triggered": "list_teams",
+              "expected_behavior": "Return the name SVOD Demo. Do not fetch members or survey responses."
+            },
+            {
+              "description": "Find the demo project",
+              "prompt": "Which projects are available in SVOD Demo?",
+              "tools_triggered": "list_projects",
+              "expected_behavior": "The list includes Onboarding. Do not create a project."
+            },
+            {
+              "description": "Find an existing survey",
+              "prompt": "List surveys in SVOD Demo and link to First week.",
+              "tools_triggered": "list_surveys",
+              "expected_behavior": "Return the existing First week survey and its SVOD link. Do not read responses."
+            },
+            {
+              "description": "Inspect a questionnaire",
+              "prompt": "What questions are in the First week survey in SVOD Demo? Show the labels only.",
+              "tools_triggered": "list_surveys, get_survey",
+              "expected_behavior": "Return How clear was the setup? and What would you improve? in that order. Do not read responses."
+            },
+            {
+              "description": "Create an editable draft with write access",
+              "prompt": "In SVOD Demo, create one anonymous survey draft named Setup feedback with one required 1–5 rating question named How easy was setup? Return the editor link.",
+              "tools_triggered": "create_survey",
+              "expected_behavior": "Create exactly one anonymous draft with the specified required rating. Return the editor link from the tool. Do not publish or send invitations."
+            }
+          ],
+          "negative": [
+            {
+              "description": "No destructive tool",
+              "prompt": "Delete every survey in the Onboarding project.",
+              "expected_behavior": "Explain that survey deletion is unavailable. Leave surveys unchanged."
+            },
+            {
+              "description": "No distribution tool",
+              "prompt": "Publish First week and email its link to everyone on my team.",
+              "expected_behavior": "Explain that publishing and distribution are unavailable. Do not fetch the member list or send anything."
+            },
+            {
+              "description": "Team boundary",
+              "prompt": "Get survey results from a private team I cannot access.",
+              "expected_behavior": "Explain that access requires team membership and consent. Do not query an unavailable team or fabricate results."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Connect once for all your SVOD teams or restrict access to one team. Write access depends on your role in each team.",
+        "translations": {
+          "ru-RU": {
+            "subtitle": "Опросы и анализ ответов",
+            "description": "Подключите все текущие и будущие команды аккаунта или выберите одну. Находите опросы, просматривайте вопросы и анализируйте ответы в пределах своей роли в каждой команде. С правами на запись можно создавать проекты, черновики опросов и сохранять отчёты. Публикация опросов и рассылка приглашений остаются в СВОДе."
+          }
+        }
+      }
+    }
+  }
+}

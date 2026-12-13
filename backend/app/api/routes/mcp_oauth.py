@@ -15,10 +15,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, DbSession
 from app.constants import team_roles
-from app.core.request_service import SERVICE_SURVEYS
 from app.models.mcp import McpGrant
 from app.models.organization import Organization, OrganizationMember
-from app.repositories import organization_repository
 from app.services import mcp_oauth_service as oauth
 
 router = APIRouter()
@@ -198,29 +196,27 @@ class ConsentRequest(BaseModel):
 @router.post("/mcp/consent/preview")
 async def preview_consent(payload: ConsentRequest, session: DbSession, user: CurrentUser) -> dict:
     ticket = load_ticket(payload.request)
-    orgs = await organization_repository.get_orgs_for_user(session, user.id, service=SERVICE_SURVEYS)
-    roles = await organization_repository.get_role_tags_for_user(session, user.id)
+    teams = await oauth.available_teams(session, user.id)
     return {
         "client_name": ticket["client_name"],
         "callback_host": urlsplit(ticket["redirect_uri"]).netloc,
-        "teams": [{"id": org.id, "name": org.name, "can_write": team_roles.can_edit(roles.get(org.id))} for org in orgs],
+        "teams": [{"id": team.id, "name": team.name, "can_write": team.can_write} for team in teams],
     }
 
 
 class ConsentDecision(ConsentRequest):
     organization_id: uuid.UUID | None = None
+    all_teams: bool = Field(default=False, strict=True)
     allow_write: bool = False
 
 
 @router.post("/mcp/consent")
 async def consent(payload: ConsentDecision, session: DbSession, user: CurrentUser) -> dict:
     ticket = load_ticket(payload.request)
-    if payload.organization_id is not None:
-        org = await organization_repository.get_org_by_id(session, payload.organization_id)
-        if org is None or org.service != SERVICE_SURVEYS:
-            raise HTTPException(404, "Команда не найдена.")
     try:
-        redirect = await oauth.finish_consent(session, user, ticket, payload.organization_id, payload.allow_write)
+        redirect = await oauth.finish_consent(
+            session, user, ticket, payload.organization_id, payload.allow_write, all_teams=payload.all_teams,
+        )
     except oauth.OAuthError as exc:
         raise HTTPException(exc.status, exc.description) from exc
     except IntegrityError as exc:
@@ -234,8 +230,8 @@ async def consent(payload: ConsentDecision, session: DbSession, user: CurrentUse
 async def connections(session: DbSession, user: CurrentUser) -> dict:
     grants = (await session.execute(
         select(McpGrant, Organization.name, OrganizationMember.role_tag)
-        .join(Organization, Organization.id == McpGrant.organization_id)
-        .join(OrganizationMember, and_(
+        .outerjoin(Organization, Organization.id == McpGrant.organization_id)
+        .outerjoin(OrganizationMember, and_(
             OrganizationMember.organization_id == McpGrant.organization_id,
             OrganizationMember.user_id == McpGrant.user_id,
         ))
@@ -250,8 +246,9 @@ async def connections(session: DbSession, user: CurrentUser) -> dict:
     return {
         "url": oauth.resource_url() or None,
         "connections": [
-            {"id": grant.id, "client_name": grant.client_name, "team_name": name,
-             "allow_write": grant.allow_write and team_roles.can_edit(role), "created_at": grant.created_at}
+            {"id": grant.id, "client_name": grant.client_name, "team_name": name, "all_teams": grant.all_teams,
+             "allow_write": grant.allow_write and (grant.all_teams or team_roles.can_edit(role)),
+             "created_at": grant.created_at}
             for grant, name, role in grants
         ],
     }

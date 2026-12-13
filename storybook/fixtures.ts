@@ -145,10 +145,13 @@ const requests: Record<string, unknown> = {
   ['/billing/teams/' + organization.id]: teamBilling,
   ['/billing/teams/' + organization.id + '/payments']: [payment],
   '/join/fixture-token': { organization_id: organization.id, organization_name: organization.name, organization_description: organization.description, members_count: 1 },
-  '/mcp/connections': { url: 'https://mcp.example.invalid', connections: [] },
+  '/mcp/connections': { url: 'https://mcp.example.invalid', connections: [
+    { id: 'account', client_name: 'ChatGPT', team_name: null, all_teams: true, allow_write: true, created_at: '2026-12-13T08:00:00Z' },
+    { id: 'single', client_name: 'Cursor', team_name: organization.name, all_teams: false, allow_write: false, created_at: '2026-12-12T08:00:00Z' },
+  ] },
   'POST /mcp/consent/preview': {
     client_name: 'Тестовый клиент', callback_host: 'example.invalid',
-    teams: [{ id: organization.id, name: organization.name, can_write: true }],
+    teams: [{ id: organization.id, name: organization.name, can_write: true }, { id: 'second', name: 'Исследования', can_write: false }],
   },
   '/methodologies': {
     version: 'fixture', categories: [{ id: 'customer-experience', name: 'Клиентский опыт', goal: 'Оценить качество сервиса' }],
