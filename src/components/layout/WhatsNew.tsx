@@ -8,7 +8,7 @@ import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
-const TITLE = 'Что нового';
+const TITLE = 'Что нового?';
 const latestRelease = CHANGELOG[0];
 const latestReleaseKey = latestRelease ? `${latestRelease.date}:${latestRelease.title}` : null;
 

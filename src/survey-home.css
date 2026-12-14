@@ -215,6 +215,7 @@ ul.app-project-slider {
   .app-surveys-shell .research-header .app-content-header__left { flex: 1; }
 }
 @media (max-width: 767px) {
+  .app-surveys-shell .research-header { background: var(--app-surface); }
   /* The bottom bar must stay above the browser's own toolbar */
   .app-surveys-shell { height: 100dvh; --app-mobile-nav-space: calc(80px + env(safe-area-inset-bottom)); }
   /* The search button's focus ring is taller than the logo's column */

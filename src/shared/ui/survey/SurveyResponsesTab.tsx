@@ -2,10 +2,12 @@ import { Tabs } from '@/components/ui/tabs';
 import { Fragment, useEffect, useState } from 'react';
 import { Empty, Grid, Pagination, Select, Skeleton, Table, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
+import { Button as UiButton } from '@/components/ui/button';
+import { Select as UiSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Download } from 'lucide-react';
 import type { ColumnsType } from 'antd/es/table';
 import { DownloadOutlined, InfoCircleOutlined, RightOutlined } from '../materialIcons';
 import { IS_CLASSIC } from '../../config/design';
-import { useElementWidth } from '../../hooks/useElementWidth';
 
 import {
   getSurveyResponses,
@@ -26,8 +28,6 @@ import {
 } from './surveyFormat';
 
 const PAGE_SIZES = [20, 50, 100];
-// Fixed columns of the table (684px) plus a readable answer preview
-const TABLE_MIN_WIDTH = 860;
 
 const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -63,11 +63,7 @@ export const SurveyResponsesTab = ({
   onDownloadCsv,
 }: SurveyResponsesTabProps) => {
   const isMobile = Grid.useBreakpoint().md === false;
-  // New design: the table needs room for its fixed columns (684px) and the answer preview; with the
-  // side menu and the AI column open there can be less, so it turns into cards by its own width
-  const [feedEl, setFeedEl] = useState<HTMLDivElement | null>(null);
-  const feedWidth = useElementWidth(feedEl);
-  const useCards = IS_CLASSIC ? isMobile : isMobile || (feedWidth > 0 && feedWidth < TABLE_MIN_WIDTH);
+  const useCards = !IS_CLASSIC || isMobile;
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
@@ -211,7 +207,7 @@ export const SurveyResponsesTab = ({
   const emptyContent = !IS_CLASSIC && filter !== 'all' ? (
     <div className="survey-feed__empty">
       <p>Под этот фильтр ответов нет.</p>
-      <Button onClick={() => { setFilter('all'); setPage(1); }}>Сбросить фильтр</Button>
+      <UiButton variant="outline" onClick={() => { setFilter('all'); setPage(1); }}>Сбросить фильтр</UiButton>
     </div>
   ) : emptyText;
 
@@ -221,43 +217,28 @@ export const SurveyResponsesTab = ({
   };
 
   return (
-    <div ref={setFeedEl} className="survey-feed">
+    <div className={`survey-feed${!IS_CLASSIC ? ' sv-ui survey-feed--rows' : ''}`}>
       {/* New design: the filter is a list next to the sorting, so it does not read as a second row of tabs */}
       {!IS_CLASSIC ? (
       <div className="survey-feed__toolbar">
         <div className="survey-feed__tools">
-          <Select<FlagFilter>
-            value={filter}
-            onChange={(value) => {
-              setFilter(value);
-              setPage(1);
-            }}
-            style={{ minWidth: 200 }}
-            popupMatchSelectWidth={false}
-            aria-label="Фильтр по замечаниям качества"
-            options={[
-              { label: <FilterLabel text="Все ответы" count={totalCount} />, value: 'all' },
-              { label: <FilterLabel text="С замечаниями" count={flaggedCount} />, value: 'flagged' },
-              { label: <FilterLabel text="Без замечаний" count={Math.max(0, totalCount - flaggedCount)} />, value: 'clean' },
-            ]}
-          />
-          <Select<Order>
-            value={order}
-            onChange={(value) => {
-              setOrder(value);
-              setPage(1);
-            }}
-            style={{ minWidth: 160 }}
-            aria-label="Порядок ответов"
-            options={[
-              { label: 'Сначала новые', value: 'newest' },
-              { label: 'Сначала старые', value: 'oldest' },
-            ]}
-          />
+          <UiSelect value={filter} onValueChange={(value: FlagFilter) => { setFilter(value); setPage(1); }}>
+            <SelectTrigger aria-label="Фильтр по замечаниям качества"><SelectValue /></SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="all">Все ответы {totalCount}</SelectItem>
+              <SelectItem value="flagged">С замечаниями {flaggedCount}</SelectItem>
+              <SelectItem value="clean">Без замечаний {Math.max(0, totalCount - flaggedCount)}</SelectItem>
+            </SelectContent>
+          </UiSelect>
+          <UiSelect value={order} onValueChange={(value: Order) => { setOrder(value); setPage(1); }}>
+            <SelectTrigger aria-label="Порядок ответов"><SelectValue /></SelectTrigger>
+            <SelectContent position="popper"><SelectItem value="newest">Сначала новые</SelectItem><SelectItem value="oldest">Сначала старые</SelectItem></SelectContent>
+          </UiSelect>
         </div>
-        <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={totalCount === 0}>
+        <UiButton variant="outline" size="sm" onClick={onDownloadCsv} disabled={totalCount === 0}>
+          <Download aria-hidden="true" />
           Скачать CSV
-        </Button>
+        </UiButton>
       </div>
       ) : (
       <div className="survey-feed__toolbar">

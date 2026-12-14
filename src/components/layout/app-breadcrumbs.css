@@ -37,6 +37,11 @@
   font-weight: 500;
 }
 
+.app-route-breadcrumbs .ant-breadcrumb-link > a,
+.app-route-breadcrumbs [aria-current='page'] {
+  padding-inline: 6px;
+}
+
 .app-content-header--breadcrumb-row {
   flex-direction: column;
 }

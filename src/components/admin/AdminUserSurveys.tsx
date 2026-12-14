@@ -1,5 +1,6 @@
+import { Drawer } from '@/components/ui/drawer';
 import { useEffect, useState } from 'react';
-import { Drawer, Skeleton, Switch, Table, Tag } from 'antd';
+import { Skeleton, Switch, Table, Tag } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {

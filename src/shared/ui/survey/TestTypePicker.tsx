@@ -68,7 +68,8 @@ function SurveyDialog({ projectId, children }: { projectId?: string; children: R
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="sv-ui max-h-[90dvh] gap-0 p-0 sm:max-w-[min(54rem,calc(100%-4rem))]"
+        className="sv-ui max-h-[90dvh] gap-0 p-0 duration-300 ease-out motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none sm:max-w-[min(54rem,calc(100%-4rem))]"
+        overlayClassName="duration-300 ease-out motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none"
         header={<DialogTitle className="px-4 pt-4 pr-14 pb-2 text-xl font-bold tracking-tight sm:px-6 sm:pt-5">Как начнем</DialogTitle>}
       >
         <div className="px-4 pt-2 pb-5 sm:px-6 sm:pb-6">

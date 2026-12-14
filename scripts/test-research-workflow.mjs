@@ -173,12 +173,22 @@ try {
       await page.waitForFunction(() => window.fixtureClipboard, null, { timeout: 3000 });
       return page.evaluate(() => window.fixtureClipboard);
     };
-    for (const [client, label] of [['ChatGPT', 'адрес'], ['Claude', 'адрес'], ['Cursor', 'JSON'], ['Codex', 'команду']]) {
+    await visible(page.getByRole('tab', { name: 'Codex', selected: true }));
+    for (const [client, label] of [['Codex', 'команду'], ['Cursor', 'JSON'], ['ChatGPT', 'адрес'], ['Claude', 'адрес']]) {
       await page.getByRole('tab', { name: client, exact: true }).click();
       await screenshot('mcp-' + client);
-      await page.getByText('Попросить ИИ помочь с настройкой', { exact: true }).click();
-      const prompt = await copy('Скопировать промпт');
+      const quick = client === 'Codex' || client === 'Cursor';
+      if (!quick) await page.getByText('Попросить ИИ помочь с настройкой', { exact: true }).click();
+      const prompt = await copy(quick ? 'Скопировать сообщение' : 'Скопировать промпт');
       assert([client, url, 'list_teams', 'OAuth'].every((part) => prompt.includes(part)), 'Prompt for ' + client);
+      if (quick) {
+        const [json, instruction] = prompt.split('\n\n');
+        assert(JSON.parse(json).mcpServers.svod.url === url && instruction.includes(client), 'Chat message for ' + client);
+        assert(!await page.getByRole('button', { name: 'Скопировать ' + label }).isVisible(), 'Manual settings collapsed');
+        await page.getByText('Текст сообщения', { exact: true }).click();
+        assert(await page.locator('details[open] > div').textContent() === prompt, 'Message preview matches clipboard');
+        await page.getByText('Настроить вручную', { exact: true }).click();
+      }
       const value = await copy('Скопировать ' + label);
       const address = client === 'Cursor' ? JSON.parse(value).mcpServers.svod.url : value;
       assert(address === (client === 'Codex' ? 'codex mcp add svod --url ' + url : url), 'Settings for ' + client);
@@ -191,13 +201,13 @@ try {
     await visible(page.getByText('Команда СВОДа · Только чтение'));
     await visible(page.getByText('Все команды аккаунта · Запись по правам в команде'));
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.getByRole('tab', { name: 'Cursor' }).click();
+    await page.getByRole('tab', { name: 'Codex' }).click();
     await screenshot('mcp-mobile');
-    await page.getByText('Попросить ИИ помочь с настройкой', { exact: true }).click();
     await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied'); }; });
-    await page.getByRole('button', { name: 'Скопировать промпт' }).click();
+    await page.getByRole('button', { name: 'Скопировать сообщение' }).click();
     await visible(page.getByText(/Браузер не разрешил/));
-    await visible(page.getByText(/Подключи СВОД к Cursor/));
+    await visible(page.getByText(/Подключи СВОД глобально в Codex/));
+    await screenshot('mcp-mobile-fallback');
     assert(await page.locator('.profile-page').evaluate((node) => node.scrollWidth <= node.clientWidth), 'Mobile overflow');
     console.log('PASS: MCP settings, prompts, refresh, mobile and manual copy fallback');
   } else if (process.env.RESEARCH_TEST_CREATION === '1') {

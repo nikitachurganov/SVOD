@@ -5,6 +5,7 @@ import '../src/figma-color-tokens.css';
 import '../src/brand-tokens.css';
 import '../src/index.css';
 import '../src/shadcn.css';
+import '../src/components/ui/tooltip.css';
 import '../src/scrollbars.css';
 import '../src/brand-tokens.classic.css';
 import '../src/index.classic.css';

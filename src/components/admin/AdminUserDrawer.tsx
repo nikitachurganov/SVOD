@@ -1,7 +1,7 @@
+import { Drawer } from '@/components/ui/drawer';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Descriptions,
-  Drawer,
   Progress,
   Skeleton,
   Space,

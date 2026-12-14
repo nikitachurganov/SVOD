@@ -90,9 +90,9 @@ export const componentDocs: Record<string, ComponentDoc> = {
     matrices: [{ rows: [frame('Аккаунт', {}, 300), frame('Наблюдатель', { readerOnly: true }, 240)] }],
   },
   'information-mcpsetupguide': {
-    usage: ['JSON подходит приложениям с mcpServers и OAuth. Для существующего списка копируйте только запись СВОДа.'],
+    usage: ['Для Codex и Cursor отправьте готовое сообщение в чат и подтвердите доступ в СВОДе.', 'JSON подходит приложениям с mcpServers и OAuth. Для существующего списка копируйте только запись СВОДа.'],
     specs: [['Адрес', 'Из настроек текущего сервера'], ['Доступ', 'Весь аккаунт или одна команда']],
-    matrices: [{ rows: [frame('Конфигурация MCP', { initialTab: 'JSON' }, 520), frame('Cursor', { initialTab: 'Cursor' }, 760)] }],
+    matrices: [{ rows: [frame('Codex', { initialTab: 'Codex' }, 360), frame('Cursor', { initialTab: 'Cursor' }, 360), frame('Конфигурация MCP', { initialTab: 'JSON' }, 520)] }],
   },
   'form-toolpanel': {
     usage: ['Заголовок и поиск остаются на месте во время прокрутки списка. Ползунок показывается при переполнении и выровнен по правому краю поля поиска.'],
@@ -384,7 +384,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'overlays-tooltip': {
     usage: ['Подходит для короткого пояснения. Показывается при наведении и клавиатурном фокусе. Сохраняйте доступное имя кнопки без подсказки.'],
-    specs: [['Триггеры', 'Наведение и фокус'], ['Содержимое', 'Короткий текст']],
+    specs: [['Триггеры', 'Наведение и фокус'], ['Содержимое', 'Короткий текст'], ['Фон', 'Непрозрачность 78%, размытие 16 px']],
     matrices: [{ rows: [example('Скрыто'), frame('Наведение', { initialOpen: true }, 144), frame('Фокус', { initialOpen: true, focused: true }, 144)] }],
     theme: frame('Справка', { initialOpen: true }, 144),
   },

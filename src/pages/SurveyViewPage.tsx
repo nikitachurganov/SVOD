@@ -1,8 +1,10 @@
+import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import { Grid, Spin, Switch } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppTabs as Tabs } from '@/shared/ui/AppTabs';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { SurveyEditWarning } from '@/shared/ui/survey/SurveyEditWarning';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AiButton } from '@/shared/ui/AiButton';
 import { IconButton } from '@/components/ui/icon-button';
@@ -34,8 +36,6 @@ import { useTour } from '../components/tour/useTour';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { AiConsentModal } from '../shared/ui/survey/AiConsentModal';
-import { hasAiConsent, rememberAiConsent } from '../shared/ui/survey/aiConsent';
 import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportModal';
 import { ShareSurveyModal } from '../shared/ui/survey/ShareSurveyModal';
 import { SurveyAiChatPanel } from '../shared/ui/survey/SurveyAiChatPanel';
@@ -50,7 +50,6 @@ import { researchReturnDestination, researchRoute, researchViewPath, surveyHeade
 import { PublicFormSkeleton, SurveyTabSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 import { SurveyEmptyState } from '../shared/ui/survey/SurveyEmptyState';
 import { useElementWidth } from '../shared/hooks/useElementWidth';
-import { SURVEY_STATUS_LABEL } from './surveyStatus';
 import { SurveyCardLoading, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 import './SurveyViewPage.glass.css';
 
@@ -91,10 +90,10 @@ const AI_DOCK_WIDTH = 352;
 // Less room than this for the survey itself, and the AI opens over the page instead of beside it
 const MIN_SURVEY_WIDTH = 600;
 const TAB_LABEL: Record<ResearchView, string> = {
-  form: 'Форма',
+  form: 'Вопросы',
   publication: 'Настройки',
-  overview: 'Аналитика',
-  analytics: 'Вопросы',
+  overview: 'Сводка',
+  analytics: 'Аналитика',
   responses: 'Ответы',
 };
 const TEXT_FIELD_TYPES = new Set(['shortText', 'longText']);
@@ -204,8 +203,6 @@ const SurveyViewContent = () => {
     if (mountedTabs.has(activeTab)) return;
     startTransition(() => setMountedTabs((prev) => new Set(prev).add(activeTab)));
   }, [activeTab, mountedTabs]);
-  // An action that needs the researcher's OK to send the survey data to the external AI
-  const [pendingAi, setPendingAi] = useState<(() => void) | null>(null);
   const isMobile = Grid.useBreakpoint().md === false;
   // A jump from an insight to its question waits until the «Вопросы» panel has mounted:
   // on the first visit it appears only after the tab switch
@@ -277,17 +274,6 @@ const SurveyViewContent = () => {
       bodyEl.removeAttribute('data-scroll-below');
     };
   }, [bodyEl, showScrollShadows]);
-
-  const withAiConsent = (action: () => void) => {
-    if (id && hasAiConsent(id)) action();
-    else setPendingAi(() => action);
-  };
-
-  const confirmAi = () => {
-    if (id) rememberAiConsent(id);
-    pendingAi?.();
-    setPendingAi(null);
-  };
 
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
@@ -522,13 +508,12 @@ const SurveyViewContent = () => {
       : undefined;
   const aiSuggestions = (AI_SUGGESTIONS[activeTab] ?? AI_SUGGESTIONS.overview ?? []).filter((prompt) => hasTextQuestions || !needsTextAnswers(prompt));
 
-  // One row for the whole study: the builder, the views of the results, the settings last.
-  // «Аналитика» is the overview with the AI insights under it
+  // The overview comes first, followed by the form, responses, analysis and settings.
   const tabItems = [
-    { key: 'form', label: 'Форма' },
-    { key: 'overview', label: 'Аналитика' },
-    { key: 'analytics', label: <span data-tour="tab-analytics">Вопросы</span> },
+    { key: 'overview', label: 'Сводка' },
+    { key: 'form', label: 'Вопросы' },
     { key: 'responses', label: <span data-tour="tab-responses">{`Ответы (${totalResponses})`}</span> },
+    { key: 'analytics', label: <span data-tour="tab-analytics">Аналитика</span> },
     { key: 'publication', label: 'Настройки' },
   ];
 
@@ -566,7 +551,7 @@ const SurveyViewContent = () => {
       <Button onClick={() => navigateInResearch(tabPath('form'))}>Посмотреть форму</Button>,
     )
   ) : (
-    <Spin spinning={resultsLoading}><SurveyAnalyticsTab view={view} readOnly={!canChange} onOpenQuestion={openQuestion} qualityControl={qualityFilter} surveyId={survey.id} results={results} excludeFlagged={excludeFlagged} aiSummary={aiSummary} aiLoading={aiLoading} aiError={aiError} onGenerateAiSummary={(force) => withAiConsent(() => void generateAiSummary(force))} onOpenResponse={(responseId) => navigateInResearch(`${tabPath('responses')}/${responseId}`)} /></Spin>
+    <Spin spinning={resultsLoading}><SurveyAnalyticsTab view={view} readOnly={!canChange} onOpenQuestion={openQuestion} qualityControl={qualityFilter} surveyId={survey.id} results={results} excludeFlagged={excludeFlagged} aiSummary={aiSummary} aiLoading={aiLoading} aiError={aiError} onGenerateAiSummary={generateAiSummary} onOpenResponse={(responseId) => navigateInResearch(`${tabPath('responses')}/${responseId}`)} /></Spin>
   );
   const overviewPanel = !results ? resultError : results.total === 0 ? (
     // Until the first answer only the known figures and one invitation; the other metrics come with the data
@@ -672,8 +657,8 @@ const SurveyViewContent = () => {
           <i className="sg-aurora__floor" />
         </div>
       )}
-      <div className="survey-page__main">
-      <header className="survey-page__header">
+      <ContentBlock className="survey-page__main">
+      <ContentBlockHeader className="survey-page__header px-0 pb-0">
         <div ref={setHeadingEl} className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
           {backToList}
           {surveyActions}
@@ -704,11 +689,11 @@ const SurveyViewContent = () => {
             )}
           </div>
         </div>
-      </header>
+      </ContentBlockHeader>
 
-      <div
+      <ContentBlockBody
         ref={setBodyEl}
-        className={`survey-page__body${showScrollShadows ? ' survey-page__body--scroll-shadows' : ''}`}
+        className={`survey-page__body px-0${showScrollShadows ? ' survey-page__body--scroll-shadows' : ''}`}
         onScroll={onScrollerScroll}
       >
         {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--top" aria-hidden="true" />}
@@ -725,25 +710,14 @@ const SurveyViewContent = () => {
           ))}
         </div>
         {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--bottom" aria-hidden="true" />}
-      </div>
-      </div>
+      </ContentBlockBody>
+      </ContentBlock>
 
       {canChange && <SurveyAiChatPanel
         key={survey.id}
         dock={dockAi}
-        agentContext={{
-          name: survey.name,
-          meta: [
-            SURVEY_STATUS_LABEL[survey.status],
-            `${survey.questions_count} вопр.`,
-            survey.methodology_names?.join(' + '),
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }}
         open={aiOpen}
         onClose={closeAi}
-        requestConsent={withAiConsent}
         surveyId={survey.id}
         excludeFlagged={excludeFlagged}
         suggestions={aiSuggestions}
@@ -777,7 +751,6 @@ const SurveyViewContent = () => {
         publishing={busy}
       />
 
-      <AiConsentModal open={pendingAi !== null} onConfirm={confirmAi} onCancel={() => setPendingAi(null)} />
 
       {reportOpen && (
         <MethodologyReportModal
@@ -789,26 +762,7 @@ const SurveyViewContent = () => {
         />
       )}
 
-      <Modal
-        open={editWarningOpen}
-        title="По опросу уже есть ответы"
-        okText="Открыть редактор"
-        cancelText="Отмена"
-        onCancel={() => setEditWarningOpen(false)}
-        onOk={() => {
-          setEditWarningOpen(false);
-          openEditor();
-        }}
-      >
-        <p style={{ marginTop: 0 }}>
-          Менять формулировки, добавлять вопросы и варианты можно. Удалять вопросы, менять их тип и
-          удалять варианты нельзя — иначе старые ответы потеряют смысл.
-        </p>
-        <p style={{ marginBottom: 0 }}>
-          Каждый ответ хранит форму в том виде, в каком её видел респондент, поэтому уже полученные
-          ответы не изменятся.
-        </p>
-      </Modal>
+      <SurveyEditWarning open={editWarningOpen} onClose={() => setEditWarningOpen(false)} onEdit={openEditor} />
 
       <Modal
         open={archiveOpen}

@@ -358,13 +358,6 @@ html:has(.survey-page--glass) .app-content-header {
   cursor: pointer;
 }
 
-.survey-page--glass .ag-hint {
-  margin-top: 8px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--sg-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .survey-page--glass .ag-spin {
     animation: none;
@@ -904,9 +897,7 @@ body:has(.survey-page--glass) .ant-modal .ant-modal-footer {
 body:has(.survey-page--glass) .ant-select-dropdown,
 body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
 body:has(.survey-page--glass) .ant-popover .ant-popover-container,
-body:has(.survey-page--glass) .ant-popover .ant-popover-inner,
-body:has(.survey-page--glass) .ant-tooltip .ant-tooltip-container,
-body:has(.survey-page--glass) .ant-tooltip .ant-tooltip-inner {
+body:has(.survey-page--glass) .ant-popover .ant-popover-inner {
   background: var(--sg-pop);
   color: var(--sg-text);
   border: 0;
@@ -921,12 +912,6 @@ body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu {
   padding: 6px;
 }
 
-body:has(.survey-page--glass) .ant-tooltip .ant-tooltip-container,
-body:has(.survey-page--glass) .ant-tooltip .ant-tooltip-inner {
-  border-radius: 12px;
-  font-size: 13px;
-}
-
 body:has(.survey-page--glass) .ant-popover .ant-popover-title {
   color: var(--sg-text);
   font-weight: 600;
@@ -938,8 +923,7 @@ body:has(.survey-page--glass) .ant-popover .survey-options-list {
 }
 
 /* стрелки с чужим фоном выбиваются из стекла */
-body:has(.survey-page--glass) .ant-popover .ant-popover-arrow,
-body:has(.survey-page--glass) .ant-tooltip .ant-tooltip-arrow {
+body:has(.survey-page--glass) .ant-popover .ant-popover-arrow {
   display: none;
 }
 

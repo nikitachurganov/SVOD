@@ -1,8 +1,10 @@
+import { Drawer } from '@/components/ui/drawer';
 import { useEffect, useState } from 'react';
-import { Drawer, Grid, Spin, Tag } from 'antd';
+import { Spin } from 'antd';
+import { IconButton } from '@/components/ui/icon-button';
+import { Tag } from '@/components/ui/tag';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import { AppButton as Button } from '@/shared/ui/AppButton';
-import { LeftOutlined, RightOutlined } from '../materialIcons';
 import axios from 'axios';
 
 import {
@@ -11,9 +13,7 @@ import {
   type SurveyResponseDetail,
 } from '../../api/surveys.api';
 import {
-  QUALITY_STATUS_COLOR,
   QUALITY_STATUS_LABEL,
-  QUESTION_TYPE_LABEL,
   formatAnswer,
   formatDateTime,
   formatDuration,
@@ -48,7 +48,6 @@ export const SurveyResponseDrawer = ({
   onNavigate,
   load = getSurveyResponseDetail,
 }: SurveyResponseDrawerProps) => {
-  const isMobile = Grid.useBreakpoint().md === false;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const key = responseId ? `${surveyId}|${responseId}` : null;
 
@@ -76,17 +75,15 @@ export const SurveyResponseDrawer = ({
 
   const title = detail ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span>
-        Ответ №{detail.number} из {detail.total}
-      </span>
+      <span>Ответ №{detail.number}</span>
       <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, fontWeight: 400 }}>
         <span>{formatDateTime(detail.submitted_at)}</span>
         <span style={{ color: 'var(--app-text-secondary)' }}>
           · заполнение {formatDuration(detail.duration_seconds)}
         </span>
-        <Tag color={QUALITY_STATUS_COLOR[detail.quality_status]} style={{ margin: 0 }}>
+        {detail.quality_status !== 'ok' && <Tag tone="warning">
           {QUALITY_STATUS_LABEL[detail.quality_status]}
-        </Tag>
+        </Tag>}
       </span>
     </div>
   ) : (
@@ -97,27 +94,25 @@ export const SurveyResponseDrawer = ({
     <Drawer
       open={responseId !== null}
       onClose={onClose}
-      size={isMobile ? '100%' : 640}
       destroyOnHidden
+      size={640}
       title={title}
       extra={
-        <div style={{ display: 'flex', gap: 4 }}>
-          <Button
-            icon={<LeftOutlined />}
-            size={isMobile ? 'large' : 'middle'}
+        <div className="sv-ui flex shrink-0 gap-1">
+          <IconButton
+            variant="outline" size="sm"
             aria-label="Предыдущий ответ"
             title="Предыдущий (получен раньше)"
             disabled={!detail?.prev_id}
             onClick={() => detail?.prev_id && onNavigate(detail.prev_id)}
-          />
-          <Button
-            icon={<RightOutlined />}
-            size={isMobile ? 'large' : 'middle'}
+          ><ChevronLeft aria-hidden="true" /></IconButton>
+          <IconButton
+            variant="outline" size="sm"
             aria-label="Следующий ответ"
             title="Следующий (получен позже)"
             disabled={!detail?.next_id}
             onClick={() => detail?.next_id && onNavigate(detail.next_id)}
-          />
+          ><ChevronRight aria-hidden="true" /></IconButton>
         </div>
       }
     >
@@ -166,25 +161,17 @@ export const SurveyResponseDrawer = ({
             />
           )}
 
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
-            {detail.questions.map((question, index) => {
+          <ol className="survey-form-outline__list">
+            {detail.questions.map((question) => {
               const items = answerItems(question, detail.answers[question.id]);
               return (
                 <li
                   key={question.id}
-                  style={{
-                    padding: '12px 0 12px 10px',
-                    borderTop: index === 0 ? undefined : '1px solid var(--app-border)',
-                    borderLeft: remarked.has(question.id) ? '3px solid var(--app-warning, #d48806)' : '3px solid transparent',
-                  }}
+                  className="survey-form-outline__row"
                 >
-                  <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
-                    {index + 1}. {QUESTION_TYPE_LABEL[question.type] ?? question.type}
-                    {remarked.has(question.id) && ' · см. замечание выше'}
-                  </div>
-                  <div style={{ fontWeight: 600, margin: '2px 0 4px', wordBreak: 'break-word' }}>
-                    {question.label}
-                  </div>
+                  <div className="min-w-0">
+                  <div className="survey-form-outline__label" style={{ color: 'var(--app-text-secondary)' }}>{question.label}</div>
+                  {remarked.has(question.id) && <div className="text-xs text-muted-foreground">См. замечание выше</div>}
                   {items.length === 0 ? (
                     <div style={{ color: 'var(--app-text-secondary)', fontStyle: 'italic' }}>
                       Вопрос пропущен
@@ -200,6 +187,7 @@ export const SurveyResponseDrawer = ({
                   ) : (
                     <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{items[0]}</div>
                   )}
+                  </div>
                 </li>
               );
             })}

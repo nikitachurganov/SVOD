@@ -80,7 +80,7 @@ function TemplateFinder({ organizationId, projectId, defaultShowGallery = false 
           { title: 'Вручную', description: 'Добавьте вопросы в пустую анкету.', icon: PencilLine, to: manual, ai: false },
         ].map(({ title, description, icon: Icon, to, ai }) => (
           <Link key={title} to={to} state={ai ? draft : undefined}
-            className={`flex min-w-0 items-center gap-3 rounded-xl border border-solid border-border bg-card p-3 transition-colors hover:bg-fill sm:p-4 ${ai ? 'survey-ai-glow' : ''}`}>
+            className={`flex min-w-0 items-start gap-3 rounded-xl border border-solid border-border bg-card p-3 transition-colors hover:bg-fill sm:p-4 ${ai ? 'survey-ai-glow' : ''}`}>
             {ai && <AiGlow />}
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon className="size-5" aria-hidden="true" />
@@ -118,7 +118,7 @@ function TemplateFinder({ organizationId, projectId, defaultShowGallery = false 
         </label>
         {error && <p id={errorId} role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap items-center gap-2 max-[380px]:[&_button]:px-2 max-[380px]:[&_button]:text-xs">
-          <Button type="submit" size="sm" disabled={loading} aria-busy={loading}>
+          <Button type="submit" size="sm" variant="secondary" disabled={loading} aria-busy={loading}>
             {loading ? 'Подбираем…' : 'Подобрать шаблон'}
           </Button>
           <Button type="button" size="sm" variant="outline" aria-expanded={showGallery}

@@ -1,8 +1,16 @@
+import { useAiConsent } from './aiConsent';
+import { AiConsentPopover } from './AiConsentPopover';
+import { MessageInput } from '@/components/ui/message-input';
+import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
+import { IconButton } from '@/components/ui/icon-button';
+import { X } from 'lucide-react';
+import { Drawer } from '@/components/ui/drawer';
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Drawer, Grid, Input, Tag } from 'antd';
+import { Grid, Tag } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { AutoAwesomeOutlined, CloseOutlined, CopyOutlined, RobotOutlined, SendOutlined } from '../materialIcons';
+import { CopyOutlined, RobotOutlined } from '../materialIcons';
+import { SurveyAiTitle } from './SurveyAiTitle';
 import axios from 'axios';
 
 import {
@@ -80,9 +88,6 @@ const ReplyText = ({ text }: { text: string }) => (
 interface SurveyAiChatPanelProps {
   open: boolean;
   onClose: () => void;
-  consentOpen?: boolean;
-  onConsentConfirm?: () => void;
-  onConsentCancel?: () => void;
   surveyId: string;
   excludeFlagged: boolean;
   /** Starter questions that fit the tab the user is on */
@@ -91,10 +96,6 @@ interface SurveyAiChatPanelProps {
   unavailableNote?: string;
   /** Draw the chat as a column of the page layout (no overlay) instead of a Drawer */
   dock?: boolean;
-  /** Shown in the intro of the docked agent: survey name and a one-line summary */
-  agentContext?: { name: string; meta: string };
-  /** Ask for consent before sending survey data to the AI service. */
-  requestConsent?: (action: () => void) => void;
   headerBack?: ReactNode;
   headerStatus?: ReactNode;
   headerActions?: ReactNode;
@@ -103,16 +104,11 @@ interface SurveyAiChatPanelProps {
 export const SurveyAiChatPanel = ({
   open,
   onClose,
-  consentOpen = false,
-  onConsentConfirm,
-  onConsentCancel,
   surveyId,
   excludeFlagged,
   suggestions,
   unavailableNote,
   dock = false,
-  agentContext,
-  requestConsent,
   headerBack,
   headerStatus,
   headerActions,
@@ -124,6 +120,7 @@ export const SurveyAiChatPanel = ({
   // No data to analyse works like an exhausted quota: the field stays, sending does not
   const quotaExhausted = getAiQuota(subscription, team).exhausted || Boolean(unavailableNote);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
+  const consent = useAiConsent(surveyId);
   const [draft, setDraft] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +150,7 @@ export const SurveyAiChatPanel = ({
       dockRef.current?.querySelector<HTMLElement>('textarea:not([disabled]), button.survey-ai-dock__panel-button')?.focus();
     });
     const onKey = (event: KeyboardEvent) => {
-      // A modal on top (consent, preview) handles its own Escape
+      // An open overlay handles its own Escape
       if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
@@ -170,11 +167,7 @@ export const SurveyAiChatPanel = ({
   const send = (text: string) => {
     const content = text.trim();
     if (!content || isLoading || quotaExhausted) return;
-    if (requestConsent) {
-      requestConsent(() => void sendWithConsent(content));
-    } else {
-      void sendWithConsent(content);
-    }
+    consent.request(() => void sendWithConsent(content));
   };
 
   const sendWithConsent = async (content: string) => {
@@ -217,46 +210,20 @@ export const SurveyAiChatPanel = ({
       <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 8 }} />
       Спросить ИИ о результатах
     </span>
-  ) : (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      <AutoAwesomeOutlined style={{ color: 'var(--primary)', fontSize: 18 }} />
-      ИИ-помощник
-    </span>
-  );
+  ) : <SurveyAiTitle />;
 
-  const consentContent = (
-    <section
-      aria-labelledby="survey-ai-consent-title"
-      style={{
-        margin: 16,
-        padding: 20,
-        border: '1px solid var(--app-border)',
-        borderRadius: 12,
-        background: 'var(--app-surface-elevated)',
-        color: 'var(--app-text)',
-        lineHeight: 1.55,
-      }}
-    >
-      <h2 id="survey-ai-consent-title" style={{ margin: '0 0 8px', fontSize: 18 }}>
-        Передать данные опроса ИИ?
-      </h2>
-      <p style={{ margin: '0 0 8px' }}>
-        ИИ-помощник работает через внешний сервис (OpenRouter). Ему будут переданы:
-      </p>
-      <ul style={{ paddingLeft: 20, margin: '0 0 12px' }}>
-        <li>сводные цифры по вопросам и показатели опроса;</li>
-        <li>до 30 цитат из открытых ответов, телефоны и e-mail в них заменяются метками;</li>
-        <li>тексты вопросов анкеты.</li>
-      </ul>
-      <p style={{ margin: '0 0 16px' }}>
-        Продолжая, вы подтверждаете, что вправе передавать эти данные: опрос анонимный или респонденты
-        согласились на такую обработку. Решение запоминается для этого опроса в вашем браузере.
-      </p>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        <Button onClick={onConsentCancel}>Отмена</Button>
-        <Button type="primary" onClick={onConsentConfirm}>Да, продолжить</Button>
-      </div>
-    </section>
+  const composer = (
+    <MessageInput
+      value={draft}
+      onChange={setDraft}
+      renderSendButton={button => <AiConsentPopover {...consent.popover}>{button}</AiConsentPopover>}
+      onSend={() => void send(draft)}
+      label="Вопрос ИИ-помощнику"
+      placeholder={dock ? 'Спросите об ответах опроса' : 'Например: почему студенты с 3 курса оценивают хуже?'}
+      maxLength={2000}
+      disabled={quotaExhausted}
+      loading={isLoading}
+    />
   );
 
   const content = (
@@ -385,38 +352,8 @@ export const SurveyAiChatPanel = ({
 
       <AiQuotaNote className="ai-quota-note" />
 
-      <div
-        style={{
-          padding: 12,
-          borderTop: '1px solid var(--app-border)',
-          display: 'flex',
-          gap: 8,
-          alignItems: 'flex-end',
-          flexShrink: 0,
-        }}
-      >
-        <Input.TextArea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onPressEnter={(e) => {
-            if (!e.shiftKey) {
-              e.preventDefault();
-              void send(draft);
-            }
-          }}
-          placeholder="Например: почему студенты с 3 курса оценивают хуже?"
-          autoSize={{ minRows: 1, maxRows: 6 }}
-          disabled={isLoading || quotaExhausted}
-          maxLength={2000}
-        />
-        <Button
-          type="primary"
-          icon={<SendOutlined />}
-          aria-label="Отправить"
-          onClick={() => void send(draft)}
-          disabled={isLoading || quotaExhausted || !draft.trim()}
-          loading={isLoading}
-        />
+      <div className="shrink-0 p-3">
+        {composer}
       </div>
     </>
   );
@@ -425,31 +362,26 @@ export const SurveyAiChatPanel = ({
     // The chat state lives in this component, so closing the column keeps the conversation
     // (the classic design has no slide animation, so it closes at once)
     if (!open && !(dockShown && !IS_CLASSIC)) return null;
-    const canSend = !isLoading && !quotaExhausted && draft.trim().length > 0;
     return (
-      <aside ref={dockRef} className={`survey-ai-dock${dockClosing && !open ? ' survey-ai-dock--closing' : ''}`} aria-label="ИИ-помощник">
-        <div className="survey-ai-dock__head">
+      <ContentBlock as="aside" ref={dockRef} className={`survey-ai-dock${dockClosing && !open ? ' survey-ai-dock--closing' : ''}`} aria-label="ИИ-помощник">
+        <ContentBlockHeader className="survey-ai-dock__head">
           {headerBack && <div className="survey-ai-dock__back">{headerBack}</div>}
           <div className="survey-ai-dock__title-row">
-            {/* The page already names the survey: the column names the helper, with the same sparkles as its button */}
-            <span className="survey-ai-dock__title"><AutoAwesomeOutlined className="survey-ai-dock__title-icon" />ИИ-помощник</span>
+            <span className="survey-ai-dock__title"><SurveyAiTitle /></span>
             {headerStatus}
             {headerActions}
             {/* A cross in the new design (like the other icon buttons of the header); the classic one keeps the word */}
             {IS_CLASSIC
               ? <Button className="survey-ai-dock__panel-button" aria-label="Закрыть ИИ-помощника" onClick={onClose}>Закрыть</Button>
-              : <Button className="survey-ai-dock__panel-button" icon={<CloseOutlined />} aria-label="Закрыть ИИ-помощника" title="Закрыть" onClick={onClose} />}
+              : <IconButton variant="outline" size="sm" className="survey-ai-dock__panel-button" aria-label="Закрыть ИИ-помощника" title="Закрыть" onClick={onClose}><X aria-hidden="true" /></IconButton>}
           </div>
-        </div>
+        </ContentBlockHeader>
 
-        {consentOpen ? consentContent : <div className="ag-feed" ref={listRef}>
+        <ContentBlockBody className="ag-feed" ref={listRef}>
           {entries.length === 0 && (
             <div className="ag-intro">
               <h2>{unavailableNote ? 'Анализ пока недоступен' : 'Что вы хотите узнать?'}</h2>
-              <p>
-                {agentContext?.meta ? `${agentContext.meta}. ` : ''}
-                {unavailableNote ?? 'Спросите про ответы: агент сопоставит группы, посчитает различия и найдёт цитаты.'}
-              </p>
+              {unavailableNote && <p>{unavailableNote}</p>}
               <div className="ag-chips">
                 {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
                   <UiButton variant="secondary" size="sm" key={prompt} type="button" className="h-auto min-h-9 justify-start whitespace-normal py-2 text-left" onClick={() => void send(prompt)}>
@@ -502,40 +434,10 @@ export const SurveyAiChatPanel = ({
               Работаю…
             </div>
           )}
-        </div>}
+        </ContentBlockBody>
 
-        {!consentOpen && <div className="ag-composer-wrap">
-          <div className="ag-composer">
-            <Input.TextArea
-              className="ag-input"
-              variant="borderless"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onPressEnter={(e) => {
-                if (!e.shiftKey) {
-                  e.preventDefault();
-                  void send(draft);
-                }
-              }}
-              aria-label="Вопрос ИИ-помощнику"
-              placeholder="Спросите об ответах опроса"
-              autoSize={{ minRows: 1, maxRows: 6 }}
-              disabled={isLoading || quotaExhausted}
-              maxLength={2000}
-            />
-            <UiButton variant="default" size="icon-sm"
-              type="button"
-
-              aria-label="Отправить"
-              disabled={!canSend}
-              onClick={() => void send(draft)}
-            >
-              <SendOutlined />
-            </UiButton>
-          </div>
-          <div className="ag-hint">Агент опирается на ответы опроса и может ошибаться</div>
-        </div>}
-      </aside>
+        <div className="ag-composer-wrap">{composer}</div>
+      </ContentBlock>
     );
   }
 
@@ -545,9 +447,9 @@ export const SurveyAiChatPanel = ({
       onClose={onClose}
       size={isMobile ? '100%' : 460}
       title={title}
-      styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+      bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
     >
-      {consentOpen ? consentContent : content}
+      {content}
     </Drawer>
   );
 };

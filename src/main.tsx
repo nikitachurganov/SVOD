@@ -8,6 +8,7 @@ import './figma-color-tokens.css';
 import './brand-tokens.css';
 import './index.css';
 import './shadcn.css';
+import './components/ui/tooltip.css';
 import './scrollbars.css';
 // The production design: the same sheets as before the redesign, active only under data-design="classic"
 import './brand-tokens.classic.css';

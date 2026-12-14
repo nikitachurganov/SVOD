@@ -4,7 +4,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { AppButton } from '@/shared/ui/AppButton';
 import { copyToClipboard } from './participants.utils';
 
-const clients = ['ChatGPT', 'Claude', 'Cursor', 'Codex'] as const;
+const clients = ['Codex', 'Cursor', 'ChatGPT', 'Claude'] as const;
 type Client = typeof clients[number];
 type SetupTab = Client | 'JSON';
 
@@ -15,12 +15,24 @@ const chatLocation: Record<Client, string> = {
   Codex: 'в новый чат Codex',
 };
 
+function serverConfig(url: string) {
+  return JSON.stringify({ mcpServers: { svod: { url } } }, null, 2);
+}
+
 function setupPrompt(client: Client, url: string) {
+  if (client === 'Codex' || client === 'Cursor') {
+    return [
+      serverConfig(url),
+      client === 'Codex'
+        ? 'Подключи СВОД глобально в Codex через codex mcp add. Если потребуется вход, запусти codex mcp login svod.'
+        : 'Подключи СВОД к Cursor через .cursor/mcp.json текущего проекта. Для входа запусти Connect в Tools & MCP.',
+      'Если сервер уже подключён, используй его. Сохрани остальные настройки. Вход через OAuth я подтвержу в браузере. Не запрашивай пароли, коды или токены.',
+      'Для проверки вызови только list_teams и покажи доступные команды. Если нужен новый чат, скажи, что в нём спросить.',
+    ].join('\n\n');
+  }
   const setup = {
     ChatGPT: 'В Plugins выбери «+» → Add custom MCP server. Укажи имя СВОД, адрес в Connection и OAuth с автоматической регистрацией клиента (DCR). Покажи мне предупреждение перед созданием плагина. После установки выбери @СВОД в новом чате.',
     Claude: 'В Customize → Connectors → Add → Custom → Web укажи имя СВОД и URL сервера. Выбери Sign in now и OAuth client → Register automatically.',
-    Cursor: 'В .cursor/mcp.json текущего проекта добавь в mcpServers запись "svod": ' + JSON.stringify({ url }) + '. Создай файл, если его нет. Сохрани остальные записи. В Tools & MCP запусти Connect для svod.',
-    Codex: `Проверь через «codex mcp list», есть ли svod. Если нет, выполни «codex mcp add svod --url ${url}». Если вход не начался, выполни «codex mcp login svod».`,
   };
   return [
     `Подключи СВОД к ${client} через MCP с OAuth. Адрес сервера — ${url}`,
@@ -55,8 +67,8 @@ function CopyBlock({ text, label, prompt = false }: { text: string; label: strin
         <div className="flex flex-wrap items-start gap-3">
           {button}
           <details className="min-w-0 grow basis-36" open={status === 'failed' || undefined}>
-            <summary className="cursor-pointer py-2 text-sm text-muted-foreground">Текст промпта</summary>
-            <div className="whitespace-pre-wrap select-text">{text}</div>
+            <summary className="cursor-pointer py-3 text-sm text-muted-foreground">Текст сообщения</summary>
+            <div className="rounded-lg bg-fill p-3 whitespace-pre-wrap select-text">{text}</div>
           </details>
         </div>
       ) : (
@@ -72,10 +84,9 @@ function CopyBlock({ text, label, prompt = false }: { text: string; label: strin
 
 function JsonConfig({ url }: { url: string }) {
   const [existing, setExisting] = useState(false);
-  const servers = { svod: { url } };
   const text = existing
-    ? `"svod": ${JSON.stringify(servers.svod, null, 2)}`
-    : JSON.stringify({ mcpServers: servers }, null, 2);
+    ? `"svod": ${JSON.stringify({ url }, null, 2)}`
+    : serverConfig(url);
   return (
     <div className="my-3">
       <label className="inline-flex cursor-pointer items-center gap-2">
@@ -124,13 +135,30 @@ function ManualSteps({ client, url }: { client: Client; url: string }) {
 }
 
 function ClientGuide({ client, url }: { client: Client; url: string }) {
-  return <>
-    <h3 className="mb-3 text-base font-semibold">Подключить {client}</h3>
-    <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 marker:font-semibold">
+  const manual = (
+    <ol className="mt-3 mb-0 flex list-decimal flex-col gap-3 pl-5 marker:font-semibold">
       <ManualSteps client={client} url={url} />
       <li>Войдите в СВОД и нажмите <strong>«Подключить»</strong>. По умолчанию доступны все команды аккаунта. Можно ограничить доступ одной командой. Для создания черновиков разрешите запись.</li>
       <li>Откройте новый чат в {client}.{client === 'ChatGPT' && <> Введите <strong>@</strong> и выберите <strong>СВОД</strong>.</>} Спросите «Какие команды доступны в СВОДе?» Затем укажите нужную команду в запросе.</li>
     </ol>
+  );
+  if (client === 'Codex' || client === 'Cursor') {
+    return <>
+      <h3 className="mb-1 text-base font-semibold">Подключить СВОД к {client}</h3>
+      <p>Скопируйте сообщение, вставьте его {chatLocation[client]} и отправьте.</p>
+      <CopyBlock text={setupPrompt(client, url)} label="Скопировать сообщение" prompt />
+      <p className="mt-3 text-muted-foreground">
+        Когда откроется СВОД, выберите команды и нажмите «Подключить». Если {client} попросит открыть новый чат, спросите «Какие команды доступны в СВОДе?»
+      </p>
+      <details className="mt-4 border-t border-border pt-3">
+        <summary className="cursor-pointer font-medium">Настроить вручную</summary>
+        {manual}
+      </details>
+    </>;
+  }
+  return <>
+    <h3 className="mb-3 text-base font-semibold">Подключить {client}</h3>
+    {manual}
     <details className="mt-4 border-t border-border pt-3">
       <summary className="cursor-pointer font-medium">Попросить ИИ помочь с настройкой</summary>
       <p className="mt-2">Вставьте промпт {chatLocation[client]}. Если у ИИ нет доступа к настройкам, он подскажет, куда нажать.</p>
@@ -141,7 +169,7 @@ function ClientGuide({ client, url }: { client: Client; url: string }) {
 
 type GuideProps = { url: string; initialTab?: SetupTab; pluginUrl?: string };
 
-export function McpSetupGuide({ url, initialTab = 'ChatGPT', pluginUrl = import.meta.env.VITE_CHATGPT_PLUGIN_URL }: GuideProps) {
+export function McpSetupGuide({ url, initialTab = 'Codex', pluginUrl = import.meta.env.VITE_CHATGPT_PLUGIN_URL }: GuideProps) {
   const listing = url === 'https://surveys.svodservice.ru/api/mcp'
     && pluginUrl && /^https:\/\/chatgpt\.com\/plugins\/[\w-]+(?:\/[\w-]+)*\/?$/.test(pluginUrl)
     ? pluginUrl : undefined;

@@ -1,6 +1,6 @@
+import { Drawer } from '@/components/ui/drawer';
 import { useEffect, useRef, useState } from 'react';
-import { Drawer } from 'antd';
-import { BookOpen, Tag as TagIcon, TriangleAlert, X } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/tag';
 import { cn } from '@/lib/utils';
@@ -69,22 +69,21 @@ export const SurveyMethodologyTags = ({ survey, onOpenReport, className }: Props
 
   return (
     <>
-      <div role="group" aria-label="Тип и методики теста" className={cn('sv-ui flex min-w-0 flex-wrap items-center gap-2', className)}>
+      <div role="group" aria-label="Тип и методики теста" className={cn('sv-ui flex min-w-0 flex-wrap items-start gap-3', className)}>
         {categoryName && (
-          <Tag interactive size="lg" aria-haspopup="dialog" onClick={(event) => show({ kind: 'category' }, event.currentTarget)}>
-            <TagIcon aria-hidden="true" />
-            <span className="min-w-0 break-words"><span className="text-muted-foreground">Тип: </span>{categoryName}</span>
-          </Tag>
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <span className="text-xs text-muted-foreground">Тип</span>
+            <Tag interactive size="lg" aria-haspopup="dialog" onClick={(event) => show({ kind: 'category' }, event.currentTarget)}>{categoryName}</Tag>
+          </div>
         )}
         {methods.map((item) => (
-          <Tag key={item.id} interactive size="lg" aria-haspopup="dialog" onClick={(event) => show({ kind: 'methodology', method: item }, event.currentTarget)}>
-            <BookOpen aria-hidden="true" />
-            <span className="min-w-0 break-words"><span className="text-muted-foreground">Методика: </span>{item.name}</span>
-          </Tag>
+          <div key={item.id} className="flex min-w-0 flex-col items-start gap-1">
+            <span className="text-xs text-muted-foreground">Методика</span>
+            <Tag interactive size="lg" aria-haspopup="dialog" onClick={(event) => show({ kind: 'methodology', method: item }, event.currentTarget)}>{item.name}</Tag>
+          </div>
         ))}
         {warnings.length > 0 && (
-          <Tag interactive size="lg" tone="warning" aria-haspopup="dialog" onClick={(event) => show({ kind: 'warnings' }, event.currentTarget)}>
-            <TriangleAlert aria-hidden="true" />
+          <Tag className="self-end" interactive size="lg" tone="warning" aria-haspopup="dialog" onClick={(event) => show({ kind: 'warnings' }, event.currentTarget)}>
             Замечания ({warnings.length})
           </Tag>
         )}
@@ -92,21 +91,7 @@ export const SurveyMethodologyTags = ({ survey, onOpenReport, className }: Props
       <Drawer
         open={open}
         title={title}
-        size="min(400px, calc(100% - 32px))"
-        closable={{ placement: 'end', closeIcon: <X size={16} aria-hidden="true" />, 'aria-label': 'Закрыть справку' }}
-        mask={{ blur: false }}
-        classNames={{
-          section: 'overflow-hidden rounded-[var(--app-radius-md)] border border-solid border-border bg-popover shadow-[var(--app-elevation-3)]',
-          header: 'border-b-border px-4 py-3',
-          title: 'min-w-0 text-base leading-6 font-medium break-words text-foreground',
-          close: 'size-8 rounded-lg text-foreground hover:bg-fill-hover',
-          body: 'p-4',
-          footer: 'border-t-border bg-muted p-4',
-        }}
-        styles={{
-          wrapper: { insetBlock: 16, insetInlineEnd: 16, boxShadow: 'none' },
-          mask: { background: 'var(--app-overlay)' },
-        }}
+        closeLabel="Закрыть справку"
         focusable={{ trap: true, focusTriggerAfterClose: false }}
         onClose={close}
         afterOpenChange={(visible) => {

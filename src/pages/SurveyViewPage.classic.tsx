@@ -36,8 +36,6 @@ import { useTour } from '../components/tour/useTour';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { AiConsentModal } from '../shared/ui/survey/AiConsentModal';
-import { hasAiConsent, rememberAiConsent } from '../shared/ui/survey/aiConsent';
 import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportModal';
 import { ShareSurveyModal } from '../shared/ui/survey/ShareSurveyModal';
 import { SurveyAiChatPanel } from '../shared/ui/survey/SurveyAiChatPanel';
@@ -154,21 +152,8 @@ export const SurveyViewPageClassic = () => {
   // Tabs opened at least once stay mounted (hidden), keeping their filters and paging
   const [visitedTabs, setVisitedTabs] = useState<Set<SurveyTabKey>>(() => new Set([activeTab]));
   if (!visitedTabs.has(activeTab)) setVisitedTabs(new Set(visitedTabs).add(activeTab));
-  // An action that needs the researcher's OK to send the survey data to the external AI
-  const [pendingAi, setPendingAi] = useState<(() => void) | null>(null);
   const isMobile = Grid.useBreakpoint().md === false;
   const controlSize = isMobile ? 'large' : 'middle';
-
-  const withAiConsent = (action: () => void) => {
-    if (id && hasAiConsent(id)) action();
-    else setPendingAi(() => action);
-  };
-
-  const confirmAi = () => {
-    if (id) rememberAiConsent(id);
-    pendingAi?.();
-    setPendingAi(null);
-  };
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -405,7 +390,7 @@ export const SurveyViewPageClassic = () => {
               aiSummary={aiSummary}
               aiLoading={aiLoading}
               aiError={aiError}
-              onGenerateAiSummary={(force) => withAiConsent(() => void generateAiSummary(force))}
+              onGenerateAiSummary={generateAiSummary}
               onOpenResponse={(responseId) => navigateInResearch(`${base}/responses/${responseId}`)}
             />
           </Spin>
@@ -480,7 +465,7 @@ export const SurveyViewPageClassic = () => {
               <Button
                 size={controlSize}
                 icon={<MessageOutlined />}
-                onClick={() => withAiConsent(() => setChatOpen(true))}
+                onClick={() => setChatOpen(true)}
               >
                 {glass ? 'Агент' : 'Спросить ИИ'}
               </Button>
@@ -537,17 +522,8 @@ export const SurveyViewPageClassic = () => {
       </div>
 
       <SurveyAiChatPanel
+        key={survey.id}
         dock={glass}
-        agentContext={{
-          name: survey.name,
-          meta: [
-            SURVEY_STATUS_LABEL[survey.status],
-            `${survey.questions_count} вопр.`,
-            survey.methodology_names?.join(' + '),
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }}
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         surveyId={survey.id}
@@ -580,7 +556,6 @@ export const SurveyViewPageClassic = () => {
         publishing={busy}
       />
 
-      <AiConsentModal open={pendingAi !== null} onConfirm={confirmAi} onCancel={() => setPendingAi(null)} />
 
       {reportOpen && (
         <MethodologyReportModal

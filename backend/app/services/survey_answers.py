@@ -136,9 +136,8 @@ def preview_items(
 def structure_conflicts(old_pages: Any, new_pages: Any) -> list[str]:
     """Edits that would change the meaning of answers already collected.
 
-    A response stores answers by question id and option id, so once responses exist a question
-    must not disappear, change its type, or lose / replace an option. Rewording, adding questions
-    and adding options stay allowed (every response keeps its own form snapshot).
+    Removed questions remain in response snapshots. Questions kept in the form
+    must retain their type and existing options.
     """
     new_by_id = {f["id"]: f for f in answerable_fields(new_pages)}
     problems: list[str] = []
@@ -146,7 +145,6 @@ def structure_conflicts(old_pages: Any, new_pages: Any) -> list[str]:
         label = str(old.get("label") or old["id"])
         new = new_by_id.get(old["id"])
         if new is None:
-            problems.append(f"Вопрос «{label}» удалён")
             continue
         if new.get("type") != old.get("type"):
             problems.append(f"У вопроса «{label}» изменён тип")
@@ -293,6 +291,13 @@ def _safe_cell(text: str) -> str:
 
 def build_csv(pages: Any, responses: list[Any]) -> str:
     fields = answerable_fields(pages)
+    # Keep current columns first, then include retired questions once, newest label first.
+    seen = {field["id"] for field in fields}
+    for resp in reversed(responses):
+        for field in answerable_fields(getattr(resp, "schema_snapshot", [])):
+            if field["id"] not in seen:
+                fields.append(field)
+                seen.add(field["id"])
     labels = _label_maps(fields)
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";", lineterminator="\r\n")

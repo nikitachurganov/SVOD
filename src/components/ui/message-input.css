@@ -1,0 +1,80 @@
+.message-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--field-background, var(--app-surface-accent));
+  transition: background-color 200ms, border-color 200ms;
+  cursor: text;
+}
+.message-input[data-field-background="white"] { border-color: var(--app-border); }
+.message-input[data-disabled="true"] { opacity: 0.6; cursor: default; }
+.message-input[data-disabled="false"]:hover {
+  background: var(--field-background-hover, var(--app-surface-hover));
+}
+.message-input[data-focused="true"][data-disabled="false"] {
+  background: var(--app-surface);
+  border-color: var(--app-field-focus-border, var(--app-text));
+}
+
+.message-input__row {
+  position: relative;
+  min-height: 32px;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition: height 200ms ease-out;
+}
+
+.message-input__content {
+  padding: 5px 40px 5px 0;
+}
+.message-input__row:has(button + button) .message-input__content { padding-right: 80px; }
+.message-input[data-expanded="true"] .message-input__row .message-input__content {
+  padding: 0 0 44px;
+}
+
+.message-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 22px;
+  height: 22px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.message-input textarea::placeholder {
+  color: var(--app-text-placeholder);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.message-input[data-expanded="true"] textarea {
+  field-sizing: content;
+  height: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+.message-input__actions {
+  display: flex;
+  gap: 8px;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-input, .message-input__row { transition: none; }
+}

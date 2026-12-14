@@ -22,10 +22,10 @@ export const ResearchNavigation = ({ survey, active = 'form' }: { survey: Pick<S
   const { state } = useLocation();
   // The same single row of tabs as on the survey page
   const items = [
-    { key: 'form', label: 'Форма' },
-    { key: 'overview', label: 'Аналитика' },
-    { key: 'analytics', label: 'Вопросы' },
+    { key: 'overview', label: 'Сводка' },
+    { key: 'form', label: 'Вопросы' },
     { key: 'responses', label: `Ответы (${survey.responses_count})` },
+    { key: 'analytics', label: 'Аналитика' },
     { key: 'publication', label: 'Настройки' },
   ];
   return (
@@ -45,10 +45,10 @@ export const ResearchNavigation = ({ survey, active = 'form' }: { survey: Pick<S
 export const ResearchDraftNavigation = () => {
   const later = (label: string) => <span title="Доступно после сохранения опроса">{label}</span>;
   const items = [
-    { key: 'form', label: 'Форма' },
-    { key: 'overview', label: later('Аналитика'), disabled: true },
-    { key: 'analytics', label: later('Вопросы'), disabled: true },
+    { key: 'overview', label: later('Сводка'), disabled: true },
+    { key: 'form', label: 'Вопросы' },
     { key: 'responses', label: later('Ответы (0)'), disabled: true },
+    { key: 'analytics', label: later('Аналитика'), disabled: true },
     { key: 'publication', label: later('Настройки'), disabled: true },
   ];
   return <div className="research-editor-navigation"><Tabs activeKey="form" items={items} /></div>;

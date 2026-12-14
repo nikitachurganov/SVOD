@@ -1,9 +1,10 @@
 export const figmaFile = 'https://www.figma.com/design/ahJF58VQ2KGwDC0vyB6cOm/SVOD-Components';
 
-type FigmaNode = readonly [id: string, name: string];
+type FigmaNode = readonly [id: string, name: string, file?: string];
 
 // Stable Storybook IDs linked to documentation pages in the component library.
 export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
+  'form-messageinput--default': [['36561:159404', 'Message input', 'https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library']],
   'actions-aibutton--default': [['37:969', 'AiButton · компоненты и спецификация']],
   'actions-button--default': [['1:4352', 'Button · Type, Size, State']],
   'actions-button--floating': [['105:104', 'Button · Floating · S']],
@@ -54,9 +55,9 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
 };
 
 export function figmaDesignsFor(storyId: string) {
-  return (figmaNodes[storyId] ?? []).map(([id, name]) => ({
+  return (figmaNodes[storyId] ?? []).map(([id, name, file = figmaFile]) => ({
     type: 'figma' as const,
     name,
-    url: figmaFile + '?node-id=' + id.replace(':', '-'),
+    url: file + '?node-id=' + id.replace(':', '-'),
   }));
 }

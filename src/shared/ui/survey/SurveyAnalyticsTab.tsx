@@ -1,4 +1,5 @@
-import { AiButton } from '@/shared/ui/AiButton';
+import { useAiConsent } from './aiConsent';
+import { AiConsentPopover } from './AiConsentPopover';
 import { AiModelSelect } from './AiModelSelect';
 import type { ReactNode } from 'react';
 import { Card, Tag } from 'antd';
@@ -7,7 +8,6 @@ import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReloadOutlined, RobotOutlined } from '../materialIcons';
 
 import type { SurveyAiSummary, SurveyResults } from '../../api/surveys.api';
-import { AiQuotaNote } from '../../../components/billing/AiQuotaNote';
 import { useSubscription } from '../../hooks/subscription.hooks';
 import { getAiQuota } from '../../lib/aiQuota';
 import { AnalyticsCard } from './AnalyticsCard';
@@ -20,6 +20,7 @@ const MAX_SEGMENT_OPTIONS = 8;
 const MAX_SEGMENT_CHARTS = 4;
 
 interface AiSummaryCardProps {
+  surveyId: string;
   aiSummary: SurveyAiSummary | null;
   aiLoading: boolean;
   aiError: string | null;
@@ -32,33 +33,40 @@ interface AiSummaryCardProps {
 
 /** The button is switched off once the plan's AI actions are used up: the server would refuse it anyway */
 const GenerateSummaryButton = ({
+  surveyId,
   hasSummary,
   loading,
   onGenerate,
 }: {
+  surveyId: string;
   hasSummary: boolean;
   loading: boolean;
   onGenerate: (force: boolean) => void;
 }) => {
   const { subscription, team } = useSubscription();
+  const consent = useAiConsent(surveyId);
   return (
-    <AiButton
-      size="small"
-      data-tour="ai-summary"
-      icon={hasSummary ? <ReloadOutlined /> : <RobotOutlined />}
-      loading={loading}
-      disabled={getAiQuota(subscription, team).exhausted}
-      onClick={() => onGenerate(true)}
-    >
-      {hasSummary ? 'Обновить' : 'Сформировать ИИ-резюме'}
-    </AiButton>
+    <AiConsentPopover {...consent.popover}>
+      <span className="inline-flex">
+        <Button
+          size="small"
+          data-tour="ai-summary"
+          icon={hasSummary ? <ReloadOutlined /> : undefined}
+          loading={loading}
+          disabled={getAiQuota(subscription, team).exhausted}
+          onClick={() => consent.request(() => onGenerate(true))}
+        >
+          {hasSummary ? 'Обновить' : 'Сформировать ИИ-резюме'}
+        </Button>
+      </span>
+    </AiConsentPopover>
   );
 };
 
 const showQuestion = (id: string) =>
   document.getElementById(`question-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-const AiSummaryCard = ({ aiSummary, aiLoading, aiError, onGenerate, questionLabels, onOpenQuestion, readOnly }: AiSummaryCardProps) => (
+const AiSummaryCard = ({ surveyId, aiSummary, aiLoading, aiError, onGenerate, questionLabels, onOpenQuestion, readOnly }: AiSummaryCardProps) => (
   <Card
     size="small"
     title={
@@ -67,10 +75,8 @@ const AiSummaryCard = ({ aiSummary, aiLoading, aiError, onGenerate, questionLabe
         ИИ-резюме
       </span>
     }
-    extra={readOnly ? undefined : <GenerateSummaryButton hasSummary={!!aiSummary} loading={aiLoading} onGenerate={onGenerate} />}
   >
     {aiError && <Alert type="error" showIcon message={aiError} style={{ marginBottom: 8 }} />}
-    <AiQuotaNote className="ai-quota-note--card" />
     {aiSummary ? (
       <>
         <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -126,6 +132,7 @@ const AiSummaryCard = ({ aiSummary, aiLoading, aiError, onGenerate, questionLabe
         </span>
       )
     )}
+    {!readOnly && <div style={{ marginTop: 16 }}><GenerateSummaryButton key={surveyId} surveyId={surveyId} hasSummary={!!aiSummary} loading={aiLoading} onGenerate={onGenerate} /></div>}
   </Card>
 );
 
@@ -203,7 +210,8 @@ export const SurveyAnalyticsTab = ({
           {!readOnly && <AiModelSelect />}
           <Alert type="info" showIcon message="Выводы требуют проверки" description={`В расчёте ${results.used} ответов. Выборка может быть нерепрезентативной; наблюдения ИИ не доказывают причинно-следственную связь. Открывайте основания каждого вывода.`} />
           {aiSummary && aiSummary.exclude_flagged !== excludeFlagged && <Alert type="warning" showIcon message="Инсайты рассчитаны с другим фильтром качества" description="Обновите ИИ-резюме, чтобы его основания соответствовали текущему набору ответов." />}
-          {readOnly ? (aiSummary ? <AiSummaryCard readOnly aiSummary={aiSummary} aiLoading={false} aiError={null} onGenerate={() => {}} questionLabels={questionLabels} onOpenQuestion={onOpenQuestion} /> : <p>ИИ-инсайты ещё не сформированы. Это может сделать редактор теста.</p>) : <AiSummaryCard
+          {readOnly ? (aiSummary ? <AiSummaryCard surveyId={surveyId} readOnly aiSummary={aiSummary} aiLoading={false} aiError={null} onGenerate={() => {}} questionLabels={questionLabels} onOpenQuestion={onOpenQuestion} /> : <p>ИИ-инсайты ещё не сформированы. Это может сделать редактор теста.</p>) : <AiSummaryCard
+            surveyId={surveyId}
             aiSummary={aiSummary}
             aiLoading={aiLoading}
             aiError={aiError}

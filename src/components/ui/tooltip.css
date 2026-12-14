@@ -1,0 +1,30 @@
+/* Both libraries render their tooltips in portals outside the app shell. */
+body [data-slot="tooltip-content"],
+body .ant-tooltip {
+  --tooltip-surface: var(--app-surface-elevated);
+  --ant-tooltip-arrow-background-color: var(--tooltip-surface);
+  max-width: min(320px, calc(100vw - 24px));
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  body [data-slot="tooltip-content"],
+  body .ant-tooltip {
+    --tooltip-surface: color-mix(in srgb, var(--app-surface-elevated) 78%, transparent);
+  }
+}
+
+body [data-slot="tooltip-content"],
+body .ant-tooltip .ant-tooltip-container {
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--tooltip-surface);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 0;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 16%);
+  color: var(--app-text);
+  font: 400 12px/18px var(--app-font-text);
+  overflow-wrap: anywhere;
+}

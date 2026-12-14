@@ -43,7 +43,7 @@ export const TemplateFinder: StoryObj<typeof meta> = {
 };
 export const QuickStart: StoryObj<typeof meta> = {
   name: 'Быстрые теги и кнопка «Новый тест» на главной',
-  parameters: { docs: { description: { story: 'Наведите указатель на тег с замком или перейдите к нему клавишей Tab, чтобы увидеть подсказку о скором запуске.' } } },
+  parameters: { docs: { description: { story: 'Откройте «Опрос», чтобы проверить плавное появление окна и вторичную кнопку подбора шаблона. Теги с замком показывают подсказку о скором запуске.' } } },
   render: () => <QuickTestTypes />,
 };
 export const Scrollable: StoryObj<typeof meta> = {

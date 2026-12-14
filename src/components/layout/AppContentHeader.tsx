@@ -54,12 +54,13 @@ export const AppContentHeader = ({
   const { start: startTour } = useTour();
   const { pathname } = useLocation();
   const { canEdit, activeOrganization } = useOrganization();
-  const docked = usePageScrolled(showBrand);
+  const isHome = pathname.replace(/\/$/, '') === '/surveys';
+  const scrolled = usePageScrolled(showBrand && isHome);
+  const docked = showBrand && (!isHome || scrolled);
 
   return (
   <header
-    // On a phone the header floats over the page, as tall and as round as the bottom bar; the pages
-    // leave room under it (survey-home.css). Once the page is scrolled it docks to the top edge.
+    // On the home page the mobile header floats until scrolling; elsewhere it is docked from the start.
     className={cn('app-content-header', standalone && 'research-header', showBrand && cn(
       'app-content-header--breadcrumb-row absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-20 box-border border-0 transition-all duration-200 motion-reduce:transition-none',
       FLOATING_BAR,

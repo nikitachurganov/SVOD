@@ -1,3 +1,4 @@
+import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 
@@ -208,8 +209,8 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
     <SurveyViewSkeletonClassic />
   ) : (
     <Busy className="survey-page survey-page--agent-layout research-workspace">
-      <div className="survey-page__main">
-        <header className="survey-page__header">
+      <ContentBlock className="survey-page__main">
+        <ContentBlockHeader className="survey-page__header px-0 pb-0">
           <div className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
             <Bone w={128} h={36} r={8} />
             <div className="research-workspace__title">
@@ -233,13 +234,13 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
               </div>
             </div>
           </div>
-        </header>
-        <div className="survey-page__body">
+        </ContentBlockHeader>
+        <ContentBlockBody className="survey-page__body px-0">
           <div className="survey-page__container">
             <SurveyTabSkeleton view={view} />
           </div>
-        </div>
-      </div>
+        </ContentBlockBody>
+      </ContentBlock>
     </Busy>
   );
 

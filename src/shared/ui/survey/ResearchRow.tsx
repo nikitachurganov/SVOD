@@ -36,8 +36,9 @@ export function ResearchRow({ name, to, navigationState, author, status, respons
           <span className="truncate"><span className="sr-only">Проект: </span>{projectName}</span>
         </div>}
       </div>
+      {!!responseCount && responseCount > 0 && <span className="mr-5 shrink-0 whitespace-nowrap text-xs text-muted-foreground sm:text-[13px]">{responseCount} отв.</span>}
       <UserAvatar {...author} className={cn('mr-2.5', author.className)} />
-      <ResearchStatus status={status} responseCount={responseCount} />
+      <ResearchStatus status={status} />
       <div className="app-research-row__actions">{actions}</div>
     </li>
   );

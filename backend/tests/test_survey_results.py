@@ -376,6 +376,16 @@ class CsvExportTests(unittest.TestCase):
         self.assertEqual(rows[1][1], "75")
         self.assertEqual(rows[1][3:], ["3 курс", "Сайт; Друзья", "ок"])
 
+    def test_removed_questions_keep_their_answers_in_csv(self):
+        old = _resp({"retired": "a"})
+        old.schema_snapshot = _pages([{
+            "id": "retired", "type": "radio", "label": "Старый вопрос",
+            "options": [{"id": "a", "label": "Да"}],
+        }])
+        rows = self._rows([old, old, _resp({})])
+        self.assertEqual(rows[0][6:], ["Старый вопрос"])
+        self.assertEqual([row[6] for row in rows[1:]], ["Да", "Да", ""])
+
     def test_commas_quotes_semicolons_and_line_breaks_survive_a_round_trip(self):
         nasty = 'Строка 1, с запятой; и точкой с запятой\nСтрока 2 с "кавычками"'
         rows = self._rows([_resp({"note": nasty})])
@@ -456,7 +466,11 @@ class QuestionDefsAndStructureTests(unittest.TestCase):
         ]
         self.assertEqual(survey_answers.structure_conflicts(_FORM, edited), [])
 
-    def test_removed_retyped_and_option_removals_are_reported(self):
+    def test_removing_a_question_with_its_options_is_allowed(self):
+        edited = _pages(_FORM[0]["fields"][1:])
+        self.assertEqual(survey_answers.structure_conflicts(_FORM, edited), [])
+
+    def test_retyping_and_option_removals_are_reported(self):
         edited = [
             {
                 "id": "p1",
@@ -472,10 +486,9 @@ class QuestionDefsAndStructureTests(unittest.TestCase):
             }
         ]
         problems = survey_answers.structure_conflicts(_FORM, edited)
-        self.assertEqual(len(problems), 3)
+        self.assertEqual(len(problems), 2)
         self.assertTrue(any("«Курс»" in p and "3 курс" in p for p in problems))
         self.assertTrue(any("«Оценка»" in p and "тип" in p for p in problems))
-        self.assertTrue(any("«Комментарий»" in p and "удалён" in p for p in problems))
 
 
 if __name__ == "__main__":

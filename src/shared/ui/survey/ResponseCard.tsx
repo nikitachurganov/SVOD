@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Tag } from 'antd';
 import { ArrowRightOutlined } from '../materialIcons';
+import { IS_CLASSIC } from '../../config/design';
 
 import type { SurveyResponseItem } from '../../api/surveys.api';
 import {
@@ -25,6 +26,15 @@ interface ResponseCardProps {
  * The whole card opens the full answer.
  */
 export const ResponseCard = ({ response, selected, onOpen }: ResponseCardProps) => {
+  if (!IS_CLASSIC) return (
+    <button type="button" onClick={() => onOpen(response.id)} aria-label={`Открыть ответ №${response.number}`} aria-current={selected ? 'true' : undefined}
+      className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border-0 bg-fill px-5 py-3 text-left text-sm text-foreground transition-colors hover:bg-fill-hover active:bg-fill-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--button-focus-ring)]">
+      <strong className="grow whitespace-nowrap font-medium">№{response.number}</strong>
+      <span className="whitespace-nowrap text-muted-foreground"><span className="sr-only">Дата и время: </span>{formatDateTime(response.submitted_at)}</span>
+      <span className="whitespace-nowrap text-muted-foreground"><span className="sr-only">Время заполнения: </span>{formatDuration(response.duration_seconds)}</span>
+      <span className="whitespace-nowrap text-muted-foreground"><span className="sr-only">Качество: </span>{QUALITY_STATUS_LABEL[response.quality_status]}</span>
+    </button>
+  );
   const quote = response.preview.find((item) => item.kind === 'text');
   const values = response.preview.filter((item) => item.kind === 'value');
   const open = () => onOpen(response.id);

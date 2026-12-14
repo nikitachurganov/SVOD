@@ -39,7 +39,7 @@ const structureLockMessage = (err: unknown): string | null => {
   const detail = err.response.data?.detail as { code?: string; problems?: string[] } | undefined;
   if (detail?.code !== 'survey_structure_locked') return null;
   const problems = (detail.problems ?? []).join('; ');
-  return `По опросу уже есть ответы, поэтому так менять форму нельзя: ${problems}. Верните удалённые вопросы и варианты или создайте новый опрос.`;
+  return `Не удалось сохранить изменения. ${problems}. Восстановите прежний тип вопроса или удалённые варианты ответов.`;
 };
 
 export const EditSurveyPage = () => {

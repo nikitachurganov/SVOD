@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Card, Empty } from 'antd';
 import { List } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { SurveyEditWarning } from '@/shared/ui/survey/SurveyEditWarning';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { EditOutlined, EyeOutlined } from '../materialIcons';
 
@@ -207,26 +207,7 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
 
       {onOpenReport && <SurveyMethodologyTags survey={survey} onOpenReport={onOpenReport} />}
 
-      <Modal
-        open={warningOpen}
-        title="По опросу уже есть ответы"
-        okText="Открыть редактор"
-        cancelText="Отмена"
-        onCancel={() => setWarningOpen(false)}
-        onOk={() => {
-          setWarningOpen(false);
-          onEdit();
-        }}
-      >
-        <p style={{ marginTop: 0 }}>
-          Менять формулировки, добавлять вопросы и варианты можно. Удалять вопросы, менять их тип и
-          удалять варианты нельзя — иначе старые ответы потеряют смысл.
-        </p>
-        <p style={{ marginBottom: 0 }}>
-          Каждый ответ хранит форму в том виде, в каком её видел респондент, поэтому уже полученные
-          ответы не изменятся.
-        </p>
-      </Modal>
+      <SurveyEditWarning open={warningOpen} onClose={() => setWarningOpen(false)} onEdit={onEdit} />
     </div>
   );
 };

@@ -10,6 +10,7 @@ type RowArgs = {
   status: React.ComponentProps<typeof ResearchRow>['status'];
   state: 'default' | 'hover' | 'pressed';
   initials: string;
+  responseCount: number;
 };
 
 const researchPath = '/surveys/study-one';
@@ -27,25 +28,27 @@ const meta = {
   title: 'Layout/ResearchRow',
   id: 'layout-researchrow',
   tags: ['autodocs'],
-  args: { name: 'Быстрый сбор обратной связи по NPS', status: 'open', state: 'default', initials: 'Ч' },
+  args: { name: 'Быстрый сбор обратной связи по NPS', status: 'open', state: 'default', initials: 'Ч', responseCount: 1 },
   argTypes: {
     name: { name: 'Название', control: 'text' },
     initials: { name: 'Инициал автора', control: 'text' },
+    responseCount: { name: 'Ответы', control: 'number' },
     status: { name: 'Статус', control: 'select', options: ['open', 'draft', 'closed', 'archived'] },
     state: { name: 'Состояние', control: 'select', options: ['default', 'hover', 'pressed'] },
   },
   parameters: {
-    docs: { description: { component: 'Плашка теста с названием, аватаром автора, статусом и меню действий.' } },
+    docs: { description: { component: 'Плашка теста с названием, числом ответов, аватаром автора, статусом и меню действий.' } },
     sourceFiles: ['src/shared/ui/survey/ResearchRow.tsx', 'src/shared/ui/survey/ResearchList.tsx'],
     design: figmaDesignsFor('layout-researchrow--default'),
   },
-  render: ({ state, name, initials, status }) => (
+  render: ({ state, name, initials, status, responseCount }) => (
     <MemoryRouter>
       <ul className="component-docs__sample m-0 w-full min-w-0 list-none p-0" data-docs-state={state}>
         <ResearchRow
           name={name}
           to={researchPath}
           status={status}
+          responseCount={responseCount}
           author={{ name: initials, color: 'pink', label: `Автор: ${initials}` }}
           actions={<ResearchActions name={name} />}
         />

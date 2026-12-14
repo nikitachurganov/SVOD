@@ -13,11 +13,12 @@ const meta = {
     sourceFiles: ['src/components/ui/dialog.tsx'],
     design: figmaDesignsFor('overlays-modal--default'),
   },
-  args: { initialOpen: false },
-  render: ({ initialOpen }) => (
+  args: { initialOpen: false, floating: false },
+  render: ({ initialOpen, floating }) => (
     <Dialog.Dialog defaultOpen={initialOpen}>
       <Dialog.DialogTrigger asChild><Button>Открыть диалог</Button></Dialog.DialogTrigger>
       <Dialog.DialogContent
+        floating={floating}
         header={
           <Dialog.DialogHeader>
             <Dialog.DialogTitle>Новый проект</Dialog.DialogTitle>
@@ -35,9 +36,10 @@ const meta = {
       </Dialog.DialogContent>
     </Dialog.Dialog>
   ),
-} satisfies Meta<{ initialOpen?: boolean }>;
+} satisfies Meta<{ initialOpen?: boolean; floating?: boolean }>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: 'Modal' };
+export const Floating: Story = { name: 'Без затемнения страницы', args: { initialOpen: true, floating: true } };

@@ -64,14 +64,14 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 /* Questions of a group share the left edge with the rest: the group title above them marks the hierarchy */
 .research-workspace .survey-form-outline__sublist { padding-left: 0; }
 .research-workspace { color: var(--app-text); }
-/* One container for the header, the tabs and the body of every tab: 24px fields, 24px from the tabs to the body.
+/* One container for the header, the tabs and the body of every tab: 24px fields.
    The scroll area stops 24px above the bottom edge of the panel, like on its sides */
-.research-workspace .survey-page__container { padding-inline: 24px; }
-.research-workspace .survey-page__body { overflow-y: auto; margin-bottom: 24px; padding: 24px 0 0; container: survey-body / inline-size; }
+.research-workspace .survey-page__container { padding-inline: var(--block-gutter, 24px); }
+.research-workspace .survey-page__body { overflow-y: auto; margin-bottom: 24px; padding: 0; container: survey-body / inline-size; }
 
 @media (min-width: 768px) {
   .research-workspace .survey-page__body--scroll-shadows { padding-top: 0; }
-  .survey-page__body--scroll-shadows > .survey-page__container { padding-top: 24px; }
+  .survey-page__body--scroll-shadows > .survey-page__container { padding-top: 0; }
 
   .survey-page__scroll-shadow {
     position: sticky;
@@ -102,7 +102,7 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .research-workspace .survey-page__header { overflow: hidden; }
 /* The research toolbar fills the header without reserving space for the body's scrollbar. */
 .research-workspace .survey-page__header:has(> .research-workspace__heading--toolbar) {
-  padding-block-start: 0;
+  padding-block-start: var(--block-top, 0px);
   scrollbar-gutter: auto;
 }
 /* With the AI column open, the content keeps where it stood when there is room for it, instead of
@@ -132,11 +132,18 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .survey-overview-empty__stat strong { color: var(--app-text); font-size: 20px; font-weight: 500; }
 .survey-feed__empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0; }
 .survey-feed__empty p { margin: 0; color: var(--app-text-secondary); }
+.survey-feed--rows .survey-feed__grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* The AI column is a card like the survey beside it: its surface on the canvas, no outline, no line under the head */
 .survey-page.research-workspace .survey-ai-dock { flex-basis: 340px; width: 340px; border: 0; }
-/* The head of the column stands on the line of the survey title beside it: the page header has 16px of its own
-   and the title row 16px more, so the helper's name and the cross sit on the same line as the title */
-.survey-page.research-workspace .survey-ai-dock__head { border-bottom: 0; padding: 32px 24px 8px; }
+@media (min-width: 768px) {
+  .research-workspace .research-workspace__heading--toolbar { padding-top: 0; }
+}
+.survey-page.research-workspace .survey-ai-dock__head {
+  border-bottom: 0;
+  padding: var(--block-top) var(--block-gutter) 12px;
+}
+.survey-page.research-workspace .ag-feed { padding: 0 var(--block-gutter) 8px; }
+.survey-page.research-workspace .ag-composer-wrap { padding: 4px var(--block-gutter) var(--block-gutter); }
 /* The column rolls out from the right edge of the screen: its width grows from 0 while the survey beside it
    gives the room up, and the content keeps its own width so the text does not reflow on the way.
    Closing runs it back (the panel stays mounted for 240ms, DOCK_SLIDE_MS in SurveyAiChatPanel.tsx) */
@@ -176,6 +183,12 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
 .research-save-status, .research-ai-pending { font-size: 12px; color: var(--app-text-secondary); }
 .survey-page__actions > .research-save-status { align-self: center; white-space: nowrap; }
+.app-shell-content:has(> .form-editor-layout) { background: transparent; }
+.survey-page.form-editor-layout { flex-direction: row; gap: 12px; }
+.form-editor-layout .form-editor__body { scrollbar-gutter: auto; }
+.form-editor-layout .form-editor__title-input,
+.form-editor-layout .form-editor__title-box::after { font-size: 22px; line-height: 28px; }
+.form-editor-layout .research-workspace__heading--toolbar { padding-top: 0; }
 .form-editor__header { flex-shrink: 0; }
 /* The editor body sits in the container of the header (.research-workspace .survey-page__container):
    no wider than 1480px, centred, 24px fields (12px on a phone) */
@@ -185,7 +198,6 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 @media (max-width: 767px) { .form-editor__body { padding-inline: 12px; } }
 .research-workspace .survey-ai-dock__title-row { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
 .research-workspace .survey-ai-dock__title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
-.research-workspace .survey-ai-dock__title-icon { color: var(--primary); font-size: 18px; }
 .research-workspace .ag-msg { margin-bottom: 20px; line-height: 1.6; overflow-wrap: anywhere; }
 .research-workspace .ag-msg--user { padding: 10px 14px; background: var(--app-surface-accent); border-radius: 16px; white-space: pre-wrap; }
 .research-workspace .ag-msg--error { color: var(--app-error); }
@@ -197,7 +209,7 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .share-survey__qr-code.ant-qrcode { flex: none; padding: 8px; border-radius: 12px; background: #fff; }
 .share-survey__qr-text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
 .share-survey__qr-text p { margin: 0; color: var(--app-text-secondary); font-size: 13px; line-height: 1.5; }
-.research-publication { display: flex; flex-direction: column; gap: 24px; max-width: 800px; padding-bottom: 32px; }
+.research-publication { display: flex; flex-direction: column; gap: 24px; width: 100%; padding-bottom: 32px; }
 .research-publication h2 { margin-top: 0; font-size: 24px; font-weight: 400; }
 .research-publication p { color: var(--app-text-secondary); line-height: 1.6; }
 .research-publication__status { display: flex; flex-direction: column; gap: 16px; }
@@ -245,7 +257,7 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .research-workspace .survey-page__container { padding-inline: 12px; }
   /* At least a screen minus the app header (64) and the pinned tabs row (51): a short tab or a skeleton
      can still keep the tabs pinned when it is opened from a scrolled page */
-  .research-workspace .survey-page__body { overflow: visible; min-height: calc(100dvh - 115px - var(--app-mobile-breadcrumb-height, 0px)); margin-bottom: 0; padding-top: 16px; }
+  .research-workspace .survey-page__body { overflow: visible; min-height: calc(100dvh - 115px - var(--app-mobile-breadcrumb-height, 0px)); margin-bottom: 0; padding-top: 0; }
   /* clip still rounds the card but, unlike hidden, does not make it a scroll box, so the tabs row can pin to the page */
   .survey-page.research-workspace:not(.survey-page--glass) .survey-page__main { overflow: clip; }
   .research-workspace .survey-page__tabs-row { gap: 8px; }

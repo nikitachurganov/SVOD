@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 /** Newest first */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    title: 'Подключение СВОДа через чат',
+    date: '2026-12-14',
+    changes: [
+      'В разделе «Профиль → Интеграции» можно скопировать готовое сообщение для Codex или Cursor',
+      'Отправьте его в чат и подтвердите доступ в СВОДе',
+    ],
+  },
+  {
     title: 'Одно подключение ИИ для всех команд',
     date: '2026-12-13',
     changes: [

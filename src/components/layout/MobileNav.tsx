@@ -56,7 +56,7 @@ export const MobileNav = ({ onNavigate, onCreateOrg }: Props) => {
 
     <Divider />
     <TeamSheet open={teamOpen} onOpenChange={setTeamOpen} onCreateOrg={onCreateOrg}>
-      <AccountMenuTrigger name={teamName} compact aria-label="Рабочее пространство" title="Переключить команду" className="size-11" />
+      <AccountMenuTrigger name={teamName} compact aria-label="Рабочее пространство" title="Переключить команду" className="size-11 bg-transparent" />
     </TeamSheet>
   </div>;
 };

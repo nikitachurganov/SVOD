@@ -1,14 +1,13 @@
+import { ContentBlock, ContentBlockBody, ContentBlockHeader } from '@/components/ui/content-block';
+import { IconButton } from '@/components/ui/icon-button';
+import { SurveyAiTitle } from '../survey/SurveyAiTitle';
+import { MessageInput } from '@/components/ui/message-input';
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { BookOpen, Pencil } from 'lucide-react';
+import { BookOpen, Pencil, X } from 'lucide-react';
 import { Menu, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Input } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
-  BookOutlined,
-  CloseOutlined,
-  RobotOutlined,
-  SendOutlined,
   UndoOutlined,
 } from '../materialIcons';
 import axios from 'axios';
@@ -330,74 +329,17 @@ export const AiFormBuilderPanel = ({
   };
 
   return (
-    <div
-      style={{
-        width,
-        minWidth: typeof width === 'number' ? width : 0,
-        height: '100%',
-        flexShrink: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--app-surface)',
-      }}
-    >
-      {/* Header: no rule under it, the chat flows from the title (Gemini) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 12px 4px 16px',
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontFamily: 'var(--app-font-display)',
-            fontSize: 16,
-            fontWeight: 500,
-          }}
-        >
-          <RobotOutlined style={{ color: 'var(--app-primary)' }} />
-          {isSurvey ? 'ИИ-конструктор опросов' : 'ИИ-конструктор'}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          {isSurvey && methodology?.summary && (
-            <Menu trigger={
-              <Button type="text" size="small" icon={<BookOutlined />} aria-label="Методики">
-                Методики
-              </Button>
-            }>
-              <DropdownMenuItem icon={BookOpen} onSelect={() => setReportOpen(true)}>Подробный обзор методик</DropdownMenuItem>
-              <DropdownMenuItem icon={Pencil} disabled={isLoading} onSelect={() => setPickerOpen(true)}>Изменить набор</DropdownMenuItem>
-            </Menu>
-          )}
-          <Button
-            type="text"
-            size="small"
-            icon={<CloseOutlined />}
-            aria-label="Скрыть ИИ-конструктор"
-            onClick={onClose}
-          />
-        </div>
-      </div>
+    <ContentBlock as="aside" aria-label="ИИ-помощник"
+      className="h-full shrink-0"
+      style={{ width }}>
+      <ContentBlockHeader className="flex items-center justify-between gap-2 font-semibold">
+        {isSurvey ? <SurveyAiTitle /> : 'ИИ-конструктор'}
+        <IconButton variant="outline" size="sm" aria-label="Закрыть ИИ-помощника" title="Закрыть" onClick={onClose}>
+          <X aria-hidden="true" />
+        </IconButton>
+      </ContentBlockHeader>
 
-      {/* Messages */}
-      <div
-        ref={listRef}
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          padding: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
+      <ContentBlockBody ref={listRef} className="flex flex-col gap-3 pb-2">
         {entries.map((entry) => {
           const isUser = entry.role === 'user';
           return (
@@ -462,7 +404,7 @@ export const AiFormBuilderPanel = ({
             {entries.length === 0 && (
               <p style={{ marginTop: 0 }}>
                 {isSurvey
-                  ? 'Опишите, что нужно выяснить и у кого, — ИИ определит цели, подберёт методики теста и соберёт опрос. Потом его можно доработать сообщениями или вручную.'
+                  ? 'Расскажите, кого и о чём хотите спросить. ИИ составит опрос.'
                   : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
               </p>
             )}
@@ -496,44 +438,39 @@ export const AiFormBuilderPanel = ({
             {isSurvey ? 'Подбираю методики и собираю опрос…' : 'Собираю форму…'}
           </div>
         )}
-      </div>
+      </ContentBlockBody>
 
       {/* Only a shortage is shown here: the balance and the price of an action live on the tariffs page */}
       {isSurvey && <AiQuotaNote className="ai-quota-note" warningsOnly={!IS_CLASSIC} />}
       {isSurvey && IS_CLASSIC && <div style={{ padding: '0 12px' }}><AiModelSelect /></div>}
 
-      {/* Composer: the Gemini input pill — the text and a round send button in one rounded field */}
-      <div style={{ padding: '8px 12px 12px', flexShrink: 0 }}>
-      {awaitingProposal && <p className="research-ai-pending" role="status">Примените или отклоните предложенные изменения перед следующим запросом.</p>}
-      <div className="ai-composer">
-        <Input.TextArea
-          variant="borderless"
+      <div className="shrink-0 px-[var(--block-gutter)] pt-1 pb-[var(--block-gutter)]">
+        {awaitingProposal && <p className="research-ai-pending" role="status">Примените или отклоните предложенные изменения перед следующим запросом.</p>}
+        <MessageInput
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onPressEnter={(e) => {
-            if (!e.shiftKey) {
-              e.preventDefault();
-              void send(draft);
-            }
-          }}
-          placeholder={
-            isSurvey ? 'Например: сделай короче и добавь вопрос про общежитие' : 'Например: добавь поле с датой доставки'
-          }
-          autoSize={{ minRows: 1, maxRows: 6 }}
-          disabled={isLoading || quotaExhausted || awaitingProposal}
+          onChange={setDraft}
+          onSend={() => void send(draft)}
+          label="Сообщение ИИ-помощнику"
+          placeholder={isSurvey ? 'Спросите ИИ' : 'Например: добавь поле с датой доставки'}
           maxLength={4000}
-        />
-        <Button
-          type="primary"
-          shape="circle"
-          icon={<SendOutlined />}
-          aria-label="Отправить"
-          onClick={() => send(draft)}
-          disabled={isLoading || quotaExhausted || awaitingProposal || !draft.trim()}
+          disabled={quotaExhausted || awaitingProposal}
           loading={isLoading}
         />
-      </div>
-      {isSurvey && !IS_CLASSIC && <div className="ai-composer__tools"><AiModelSelect variant="menu" /></div>}
+        {isSurvey && (
+          <div className="ai-composer__tools flex flex-wrap items-center gap-1 empty:hidden">
+            {methodology?.summary && (
+              <Menu side="top" align="start" trigger={
+                <Button type="text" size="small" className="px-2">
+                  Методики
+                </Button>
+              }>
+                <DropdownMenuItem icon={BookOpen} onSelect={() => setReportOpen(true)}>Подробный обзор методик</DropdownMenuItem>
+                <DropdownMenuItem icon={Pencil} disabled={isLoading} onSelect={() => setPickerOpen(true)}>Изменить набор</DropdownMenuItem>
+              </Menu>
+            )}
+            {!IS_CLASSIC && <AiModelSelect variant="menu" />}
+          </div>
+        )}
       </div>
 
       {isSurvey && (
@@ -559,6 +496,6 @@ export const AiFormBuilderPanel = ({
           />
         </>
       )}
-    </div>
+    </ContentBlock>
   );
 };

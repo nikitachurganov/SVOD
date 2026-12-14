@@ -1,6 +1,7 @@
+import { Drawer } from '@/components/ui/drawer';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useEffect, useRef, useState } from 'react';
-import { Collapse, Drawer, Table, Tag } from 'antd';
+import { Collapse, Table, Tag } from 'antd';
 import { ChevronDown, History } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
@@ -284,9 +285,7 @@ export const TeamHistoryButton = ({ organizationId }: { organizationId: string }
       <Drawer
         open={open}
         title="История покупок"
-        placement="right"
-        size="min(640px, 100vw)"
-        closable={{ placement: 'end' }}
+        size={640}
         onClose={() => setOpen(false)}
         destroyOnHidden
       >

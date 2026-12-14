@@ -167,8 +167,7 @@ export const SidebarLimitsCard = ({ plan, rows, collapsed, className }: SidebarL
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={4} collisionPadding={8}
-          className="rounded-full border border-border bg-background text-foreground shadow-md [&_svg]:hidden">
+        <TooltipContent side="top" sideOffset={4} collisionPadding={8}>
           {hint}
         </TooltipContent>
       </Tooltip>

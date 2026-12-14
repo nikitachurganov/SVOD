@@ -1,5 +1,9 @@
+import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
+import { IconButton } from '@/components/ui/icon-button';
+import { ArrowLeft, Eye, Undo2 } from 'lucide-react';
+import { Drawer } from '@/components/ui/drawer';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Drawer, Tabs } from 'antd';
+import { Drawer as BottomDrawer, Tabs } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -264,7 +268,8 @@ const ToolPanelDropZone = ({
       style={{
         position: 'relative',
         width,
-        minWidth: width,
+        minWidth: IS_CLASSIC ? width : 0,
+        maxWidth: IS_CLASSIC ? undefined : '42%',
         height: '100%',
         flexShrink: 0,
         display: 'flex',
@@ -623,7 +628,7 @@ export const FormEditor = ({
   }, []);
   const [undoNow, setUndoNow] = useState(() => Date.now());
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  // The survey page makes its header buttons large only on a phone (below md); the header here follows it
+  // Use an icon for the back action on phones.
   const isPhone = useMediaQuery('(max-width: 767px)');
   // Narrow screens get the AI chat as a full-screen drawer that starts closed
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(() => initialAiOpen || (initialAiEntries.length > 0 && window.matchMedia(AI_PANEL_DEFAULT_QUERY).matches));
@@ -1190,18 +1195,45 @@ export const FormEditor = ({
     }
   };
 
-  // One AI button for both designs; only its place in the header row differs
+  const editorAi = (
+    <AiFormBuilderPanel
+      width={isMobile ? '100%' : 340}
+      formTitle={formTitle}
+      pages={pages}
+      entries={aiEntries}
+      onEntriesChange={setAiEntries}
+      draft={aiDraft}
+      onDraftChange={setAiDraft}
+      onApply={replaceFormState}
+      onRestore={(title, restoredPages, restoredMethodology) => {
+        replaceFormState(title, restoredPages);
+        if (isSurvey && restoredMethodology) setMethodology(restoredMethodology);
+      }}
+      onClose={() => setIsAiPanelOpen(false)}
+      mode={mode}
+      methodology={methodology}
+      onMethodologyChange={setMethodology}
+      autoPrompt={pendingAiPrompt}
+      onAutoPromptSent={() => setPendingAiPrompt(undefined)}
+    />
+  );
+
+  const aiLabel = IS_CLASSIC ? 'ИИ-конструктор' : isAiPanelOpen ? 'Скрыть ИИ' : 'Спросить ИИ';
+  const backLabel = isSurvey ? (initialTitle ? 'Вернуться к опросу' : 'Назад') : 'Вернуться к списку форм';
+  const EditorMain = IS_CLASSIC ? 'div' : ContentBlock;
   const aiBuilderButton = !isPreviewMode && (
     <AiButton
       icon={IS_CLASSIC ? <RobotOutlined /> : undefined}
       data-tour="ai-builder"
       aria-pressed={isAiPanelOpen}
-      aria-label="ИИ-конструктор"
+      size={IS_CLASSIC ? undefined : 'small'}
+      aria-label={aiLabel}
+      title={isMobile ? aiLabel : undefined}
       type={IS_CLASSIC ? (isAiPanelOpen && !isMobile ? 'default' : 'text') : undefined}
       onClick={() => setIsAiPanelOpen((prev) => !prev)}
       disabled={isSaving}
     >
-      {isMobile ? null : 'ИИ-конструктор'}
+      {isMobile ? null : aiLabel}
     </AiButton>
   );
 
@@ -1217,7 +1249,8 @@ export const FormEditor = ({
       }}
     >
       <PanelDropTargetContext.Provider value={activeDrag?.source === 'panel' ? panelDropTargetId : null}>
-      <div
+      <div className={IS_CLASSIC ? undefined : 'survey-page research-workspace form-editor-layout'} style={IS_CLASSIC ? { display: 'contents' } : undefined}>
+      <EditorMain
         className="app-form-editor"
         style={{
           display: 'flex',
@@ -1232,19 +1265,32 @@ export const FormEditor = ({
       >
         {/* ── Page header ── */}
         {!IS_CLASSIC ? (
-          // The same header as on the survey page (SurveyViewPage): the same container, arrow, title, status,
-          // actions and tabs row, so nothing moves when the editor opens or closes
-          <div className="research-workspace form-editor__header">
-            <header className="survey-page__header">
-              <div className="research-workspace__heading survey-page__container">
-                <Button
-                  type="text"
-                  className="survey-page__back-link"
-                  icon={<ArrowLeftOutlined />}
-                  aria-label={isSurvey ? 'Вернуться к опросу' : 'Вернуться к списку форм'}
-                  title={isSurvey ? 'Вернуться к опросу' : 'Вернуться к списку форм'}
-                  onClick={onBack}
-                />
+          <div className="form-editor__header">
+            <ContentBlockHeader className="survey-page__header px-0 pb-0">
+              <div className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
+                {isPhone ? (
+                  <IconButton size="sm" variant="outline" aria-label={backLabel} onClick={onBack}><ArrowLeft /></IconButton>
+                ) : (
+                  <Button size="small" onClick={onBack}>{backLabel}</Button>
+                )}
+                <div className="survey-page__actions">
+                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
+                  {pendingDeletion && !isMobile && (
+                    <IconButton size="sm" variant="outline" aria-label="Вернуть удалённый элемент"
+                      title="Вернуть удалённый элемент" onClick={handleUndoDelete} disabled={isSaving}>
+                      <Undo2 />
+                    </IconButton>
+                  )}
+                  <IconButton size="sm" variant="outline" aria-label="Предпросмотр" title="Предпросмотр"
+                    onClick={() => setIsPreviewMode(true)} disabled={isSaving}>
+                    <Eye />
+                  </IconButton>
+                  {aiBuilderButton}
+                  <Button type="primary" size="small" data-tour="save-survey" aria-label={saveButtonLabel}
+                    loading={isSaving} onClick={handleSave} disabled={isSaving}>
+                    {isSaving ? 'Сохранение…' : saveButtonLabel}
+                  </Button>
+                </div>
                 <div className="research-workspace__title">
                   <HeaderTitleInput
                     label={pageTitle}
@@ -1260,41 +1306,13 @@ export const FormEditor = ({
                   />
                   {titleBadge}
                 </div>
-                <div className="survey-page__actions">
-                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
-                  <IconDefaultButton
-                    size={isPhone ? 'large' : 'middle'}
-                    icon={<EyeOutlined />}
-                    aria-label="Предпросмотр"
-                    title="Предпросмотр"
-                    onClick={() => setIsPreviewMode(true)}
-                    disabled={isSaving}
-                  />
-                  {pendingDeletion && !isMobile && (
-                    <Button type="text" onClick={handleUndoDelete} disabled={isSaving}>
-                      Вернуть удаленный элемент
-                    </Button>
-                  )}
-                  {aiBuilderButton}
-                  <Button
-                    type="primary"
-                    size={isPhone ? 'large' : 'middle'}
-                    data-tour="save-survey"
-                    aria-label={saveButtonLabel}
-                    aria-busy={isSaving}
-                    onClick={handleSave}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? 'Сохранение...' : saveButtonLabel}
-                  </Button>
-                </div>
               </div>
               {headerContent && (
                 <div className="survey-page__container">
                   <div className="survey-page__tabs-row">{headerContent}</div>
                 </div>
               )}
-            </header>
+            </ContentBlockHeader>
           </div>
         ) : (
         <div
@@ -1588,32 +1606,12 @@ export const FormEditor = ({
                 </div>
               )}
 
-              {/* Far right — AI builder chat */}
-              {isAiPanelOpen && !isMobile && (
-                <AiFormBuilderPanel
-                  width={340}
-                  formTitle={formTitle}
-                  pages={pages}
-                  entries={aiEntries}
-                  onEntriesChange={setAiEntries}
-                  draft={aiDraft}
-                  onDraftChange={setAiDraft}
-                  onApply={replaceFormState}
-                  onRestore={(title, restoredPages, restoredMethodology) => {
-                    replaceFormState(title, restoredPages);
-                    if (isSurvey && restoredMethodology) setMethodology(restoredMethodology);
-                  }}
-                  onClose={() => setIsAiPanelOpen(false)}
-                  mode={mode}
-                  methodology={methodology}
-                  onMethodologyChange={setMethodology}
-                  autoPrompt={pendingAiPrompt}
-                  onAutoPromptSent={() => setPendingAiPrompt(undefined)}
-                />
-              )}
+              {IS_CLASSIC && isAiPanelOpen && !isMobile && editorAi}
             </>
           }
         </div>
+      </EditorMain>
+      {!IS_CLASSIC && isAiPanelOpen && !isMobile && editorAi}
       </div>
 
       <Modal
@@ -1634,7 +1632,7 @@ export const FormEditor = ({
 
       {isMobile && (
         <>
-          <Drawer
+          <BottomDrawer
             open={isToolboxOpen}
             placement="bottom"
             height="80%"
@@ -1652,36 +1650,16 @@ export const FormEditor = ({
             styles={{ body: { padding: 0 } }}
           >
             <ToolPanel tapToAdd onFieldAdd={addFieldFromPanel} allowTextBlock={isSurvey} />
-          </Drawer>
+          </BottomDrawer>
 
           <Drawer
             open={isAiPanelOpen}
-            placement="right"
-            width="100%"
+            size="100%"
             closable={false}
             onClose={() => setIsAiPanelOpen(false)}
-            styles={{ body: { padding: 0 } }}
+            bodyStyle={{ padding: 0 }}
           >
-            <AiFormBuilderPanel
-              width="100%"
-              formTitle={formTitle}
-              pages={pages}
-              entries={aiEntries}
-              onEntriesChange={setAiEntries}
-              draft={aiDraft}
-              onDraftChange={setAiDraft}
-              onApply={replaceFormState}
-              onRestore={(title, restoredPages, restoredMethodology) => {
-                replaceFormState(title, restoredPages);
-                if (isSurvey && restoredMethodology) setMethodology(restoredMethodology);
-              }}
-              onClose={() => setIsAiPanelOpen(false)}
-              mode={mode}
-              methodology={methodology}
-              onMethodologyChange={setMethodology}
-              autoPrompt={pendingAiPrompt}
-              onAutoPromptSent={() => setPendingAiPrompt(undefined)}
-            />
+            {editorAi}
           </Drawer>
         </>
       )}

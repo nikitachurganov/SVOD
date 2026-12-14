@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Input } from 'antd';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Archive, Copy, Download, PauseCircle, PlayCircle } from 'lucide-react';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
-import { AppButton as Button } from '@/shared/ui/AppButton';
-import { CopyOutlined, DownloadOutlined, InboxOutlined, PauseCircleOutlined, PlayCircleOutlined } from '../materialIcons';
 import { buildPublicSurveyUrl, type SurveyDetail } from '../../api/surveys.api';
 
 interface Props {
@@ -52,16 +52,16 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
   };
 
   return (
-    <section className="research-publication" aria-label="Настройки теста">
+    <section className="research-publication sv-ui" aria-label="Настройки теста">
       <div className="research-publication__status">
         {/* The action that changes the collection stands beside the status it changes, not below the link */}
         <div className="research-publication__status-head">
           <h2>{intro.title}</h2>
           {canEdit && status === 'open' && (
-            <Button danger icon={<PauseCircleOutlined />} aria-busy={busy} loading={busy} onClick={() => setStopOpen(true)}>Остановить приём ответов</Button>
+            <Button variant="destructive" aria-busy={busy} disabled={busy} onClick={() => setStopOpen(true)}><PauseCircle aria-hidden="true" />Остановить приём ответов</Button>
           )}
           {canEdit && status === 'closed' && (
-            <Button type="primary" icon={<PlayCircleOutlined />} aria-busy={busy} loading={busy} onClick={() => onChangeStatus('open')}>Открыть приём снова</Button>
+            <Button aria-busy={busy} disabled={busy} onClick={() => onChangeStatus('open')}><PlayCircle aria-hidden="true" />Открыть приём снова</Button>
           )}
         </div>
         <p>
@@ -75,7 +75,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
             <div>
               <Input id="research-public-link" value={link} readOnly onFocus={(event) => event.target.select()} />
               {/* The same height and corners as the link field beside it */}
-              <Button icon={<CopyOutlined />} onClick={() => void copy()}>{copied ? 'Скопировано' : 'Скопировать'}</Button>
+              <Button variant="outline" onClick={() => void copy()}><Copy aria-hidden="true" />{copied ? 'Скопировано' : 'Скопировать'}</Button>
             </div>
             {copyError && <p role="alert">Не удалось скопировать. Выделите ссылку и скопируйте вручную.</p>}
           </div>
@@ -94,25 +94,30 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
             <li>Регистрация респондента не требуется</li>
           </ul>
           {canEdit && (
-            <Button type="primary" aria-busy={busy} loading={busy} disabled={!hasQuestions} onClick={() => onChangeStatus('open')}>Опубликовать опрос</Button>
+            <Button aria-busy={busy} disabled={busy || !hasQuestions} onClick={() => onChangeStatus('open')}>Опубликовать опрос</Button>
           )}
         </div>
       )}
 
       {!archived && (
-        <Alert type="warning" showIcon message="Сохраняйте сопоставимость ответов" description="После появления ответов система ограничивает удаление и изменение структуры вопросов. Для другой гипотезы создайте отдельный тест. Остановка приёма не снимает эти ограничения." />
+        <Alert type="warning" showIcon message="Сохраняйте сопоставимость ответов" description="Вопросы можно удалять. Собранные ответы сохранятся. Менять тип вопроса и удалять отдельные варианты ответов нельзя даже после остановки приёма." />
       )}
       <div className="research-publication__checklist">
         <h3>Ответы</h3>
         <p>{totalResponses > 0 ? `Собрано ответов: ${totalResponses}. Выгрузка содержит все ответы в формате CSV.` : 'Ответов пока нет: выгружать нечего.'}</p>
-        <Button icon={<DownloadOutlined />} disabled={totalResponses === 0} onClick={onDownloadCsv}>Скачать ответы (CSV)</Button>
+        <Button variant="outline" disabled={totalResponses === 0} onClick={onDownloadCsv}><Download aria-hidden="true" />Скачать ответы (CSV)</Button>
       </div>
       {canEdit && !archived && <div className="research-publication__checklist">
         <h3>Архив</h3>
         <p>Опрос уйдёт из списка тестов и перестанет принимать ответы. Собранные данные сохранятся.</p>
-        <Button danger icon={<InboxOutlined />} aria-busy={busy} loading={busy} onClick={onArchive}>В архив</Button>
+        <Button variant="destructive" aria-busy={busy} disabled={busy} onClick={onArchive}><Archive aria-hidden="true" />В архив</Button>
       </div>}
-      <Modal open={stopOpen} title="Остановить приём ответов?" okText="Остановить приём" cancelText="Продолжить сбор" confirmLoading={busy} onCancel={() => setStopOpen(false)} onOk={() => { setStopOpen(false); onChangeStatus('closed'); }}><p>Новые ответы по ссылке перестанут приниматься. Собранные данные сохранятся. Приём можно открыть снова.</p></Modal>
+      <AlertDialog open={stopOpen} onOpenChange={setStopOpen}>
+        <AlertDialogContent className="sv-ui">
+          <AlertDialogHeader><AlertDialogTitle>Остановить приём ответов?</AlertDialogTitle><AlertDialogDescription>Новые ответы по ссылке перестанут приниматься. Собранные данные сохранятся. Приём можно открыть снова.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Продолжить сбор</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => onChangeStatus('closed')}>Остановить приём</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 };
