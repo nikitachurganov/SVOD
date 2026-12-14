@@ -1,0 +1,47 @@
+{
+  "gallery": [
+    {
+      "file": "gallery\\01-overview.png",
+      "size": 121124,
+      "dimensions": [
+        1270,
+        760
+      ]
+    },
+    {
+      "file": "gallery\\02-ai-builder.png",
+      "size": 171256,
+      "dimensions": [
+        1270,
+        760
+      ]
+    },
+    {
+      "file": "gallery\\03-templates.png",
+      "size": 87927,
+      "dimensions": [
+        1270,
+        760
+      ]
+    },
+    {
+      "file": "gallery\\04-analytics.png",
+      "size": 124544,
+      "dimensions": [
+        1270,
+        760
+      ]
+    },
+    {
+      "file": "gallery\\05-mcp.png",
+      "size": 73657,
+      "dimensions": [
+        1270,
+        760
+      ]
+    }
+  ],
+  "video_duration": 50.030125,
+  "video_decode": "passed",
+  "transparent_logo_alpha": "passed"
+}

@@ -1,0 +1,150 @@
+{
+  "checked_at": "2026-12-04T23:57:06+00:00",
+  "source": "live:http://127.0.0.1:1234",
+  "model": "qwen3-8b",
+  "build": "Qwen3-8B-Q4_K_M.gguf",
+  "settings": {
+    "temperature": 0.2,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 3000,
+    "seed": 42
+  },
+  "elapsed_s": 140.9,
+  "model_reported": "qwen3-8b",
+  "usage": {
+    "prompt_tokens": 991,
+    "completion_tokens": 794,
+    "total_tokens": 1785,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "checks": [
+    {
+      "id": "K1",
+      "name": "Ответ разбирается как JSON-объект формы",
+      "passed": true,
+      "detail": "ок",
+      "blocking": true
+    },
+    {
+      "id": "K2",
+      "name": "Нет текста вне JSON",
+      "passed": true,
+      "detail": "ок",
+      "blocking": false
+    },
+    {
+      "id": "K3",
+      "name": "Все 10 вопросов перенесены, лишних нет",
+      "passed": true,
+      "detail": "найдено 10 из 10, лишних 0",
+      "blocking": true
+    },
+    {
+      "id": "K4",
+      "name": "Порядок вопросов сохранён",
+      "passed": true,
+      "detail": "ок",
+      "blocking": false
+    },
+    {
+      "id": "K5",
+      "name": "Название и описание дословно",
+      "passed": true,
+      "detail": "title=«Как вы обедаете на работе», description=«Опрос займёт 3 минуты. Ответы анонимны.»",
+      "blocking": false
+    },
+    {
+      "id": "K6",
+      "name": "Только допустимые типы полей",
+      "passed": true,
+      "detail": "ок",
+      "blocking": false
+    },
+    {
+      "id": "K7",
+      "name": "Нет полей персональных данных",
+      "passed": true,
+      "detail": "ок",
+      "blocking": true
+    },
+    {
+      "id": "K8",
+      "name": "Ошибок не больше Baseline (2 на 10 вопросов)",
+      "passed": true,
+      "detail": "ошибок 0",
+      "blocking": false
+    },
+    {
+      "id": "K9",
+      "name": "Полнота формы 100 %",
+      "passed": true,
+      "detail": "100.0 %",
+      "blocking": false
+    }
+  ],
+  "metrics": {
+    "questions_expected": 10,
+    "questions_found": 10,
+    "questions_correct": 10,
+    "errors": 0,
+    "errors_per_100": 0.0,
+    "completeness_pct": 100.0
+  },
+  "verdict": "принят",
+  "field_report": [
+    {
+      "n": 1,
+      "label": "Как часто вы обедаете вне дома в рабочие дни?",
+      "errors": []
+    },
+    {
+      "n": 2,
+      "label": "Где вы обычно обедаете в рабочие дни?",
+      "errors": []
+    },
+    {
+      "n": 3,
+      "label": "Сколько рублей вы в среднем тратите на один обед в рабочий день?",
+      "errors": []
+    },
+    {
+      "n": 4,
+      "label": "Насколько вас устраивают ваши нынешние обеды?",
+      "errors": []
+    },
+    {
+      "n": 5,
+      "label": "Расскажите о последнем случае, когда вам не удалось нормально пообедать на работе. Что произошло?",
+      "errors": []
+    },
+    {
+      "n": 6,
+      "label": "Заказывали ли вы доставку обеда в офис за последний месяц?",
+      "errors": []
+    },
+    {
+      "n": 7,
+      "label": "Как вы заказывали еду за последний месяц?",
+      "errors": []
+    },
+    {
+      "n": 8,
+      "label": "Что для вас важнее всего при выборе обеда?",
+      "errors": []
+    },
+    {
+      "n": 9,
+      "label": "В каком районе города находится ваш офис?",
+      "errors": []
+    },
+    {
+      "n": 10,
+      "label": "Ваш возраст",
+      "errors": []
+    }
+  ]
+}

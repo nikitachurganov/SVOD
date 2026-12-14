@@ -1,0 +1,7 @@
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/intro.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/home.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/builder.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/analytics.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/templates.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/mcp.mp4'
+file 'D:/Git/study/SVOD/artifacts/product-hunt/video/segments/outro.mp4'
