@@ -141,10 +141,10 @@ export const CreateOrganizationModal = ({ open, onClose }: Props) => {
           onFinish={(values) => void handleSubmit(values)}
           style={{ paddingTop: hasPlanStep ? 0 : 8 }}
         >
-          <Form.Item name="name" label="Название" rules={organizationNameRules()}>
+          <Form.Item name="name" label="Название" rules={organizationNameRules()} style={{ marginBottom: 16 }}>
             <Input placeholder="Название команды" maxLength={255} />
           </Form.Item>
-          <Form.Item name="description" label="Описание">
+          <Form.Item name="description" label="Описание" style={{ marginBottom: 32 }}>
             <TextArea placeholder="Описание (необязательно)" maxLength={1000} showCount rows={3} />
           </Form.Item>
           {hasPlanStep ? (

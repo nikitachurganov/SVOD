@@ -19,7 +19,7 @@ function SelectGroup({
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
+      className={cn("scroll-my-1", IS_CLASSIC && "p-1", className)}
       {...props}
     />
   )
@@ -31,7 +31,7 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
-// Heights of the Figma kit: SM 32, MD 36 (the classic design keeps its 28 / 32)
+// Select is 44 px by default and 36 px in the compact size.
 const TRIGGER_SIZES = IS_CLASSIC
   ? "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]"
   : "data-[size=default]:h-[var(--app-field-height)] data-[size=sm]:h-[var(--app-control-sm)]"
@@ -52,10 +52,10 @@ function SelectTrigger({
       data-field-background={background}
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 py-2 text-sm whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between py-2 text-sm whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         IS_CLASSIC
-          ? "rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
-          : "sv-field px-[var(--app-field-padding)] data-[size=default]:text-base",
+          ? "gap-1.5 rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+          : "sv-field gap-2 px-[var(--app-field-padding)] data-[size=default]:text-base *:data-[slot=select-value]:truncate",
         TRIGGER_SIZES,
         className
       )}
@@ -74,6 +74,7 @@ function SelectContent({
   children,
   position = "item-aligned",
   align = "center",
+  sideOffset = IS_CLASSIC ? undefined : 4,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -81,18 +82,24 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}
-        className={cn("relative z-[1100] max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 backdrop-blur-xl backdrop-saturate-150 text-popover-foreground shadow-md duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", position ==="popper"&&"data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1", className )}
+        className={cn(
+          "relative z-[1100] max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) text-popover-foreground",
+          IS_CLASSIC
+            ? "min-w-36 overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 shadow-md backdrop-blur-xl backdrop-saturate-150 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+            : "min-w-[max(9rem,var(--radix-select-trigger-width,0px))] max-w-(--radix-select-content-available-width) overflow-hidden rounded-[var(--app-field-radius)] border border-border bg-popover p-1",
+          className
+        )}
         position={position}
         align={align}
+        sideOffset={sideOffset}
         {...props}
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           data-position={position}
-          className={cn(
-            "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
-            position === "popper" && ""
-          )}
+          className={IS_CLASSIC
+            ? "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)"
+            : "w-full"}
         >
           {children}
         </SelectPrimitive.Viewport>
@@ -109,7 +116,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn("px-1.5 py-1 text-xs text-muted-foreground", className)}
+      className={cn("text-xs text-muted-foreground", IS_CLASSIC ? "px-1.5 py-1" : "p-2", className)}
       {...props}
     />
   )
@@ -124,17 +131,20 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-black/5 dark:focus:bg-white/10 focus:text-foreground hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground data-[highlighted]:bg-black/5 dark:data-[highlighted]:bg-white/10 data-[highlighted]:text-foreground not-data-[variant=destructive]:focus:**:text-foreground not-data-[variant=destructive]:hover:**:text-foreground not-data-[variant=destructive]:data-[highlighted]:**:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-default items-center text-sm outline-hidden select-none data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        IS_CLASSIC
+          ? "gap-1.5 rounded-md py-1 pr-8 pl-1.5 focus:bg-black/5 focus:text-foreground hover:bg-black/5 hover:text-foreground data-[highlighted]:bg-black/5 data-[highlighted]:text-foreground not-data-[variant=destructive]:focus:**:text-foreground not-data-[variant=destructive]:hover:**:text-foreground not-data-[variant=destructive]:data-[highlighted]:**:text-foreground data-disabled:opacity-50 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 dark:focus:bg-white/10 dark:hover:bg-white/10 dark:data-[highlighted]:bg-white/10"
+          : "gap-2 rounded-lg p-2 leading-5 data-[highlighted]:bg-[var(--app-surface-selected)] data-[state=checked]:pe-8 data-disabled:text-[color:var(--app-text-placeholder)]",
         className
       )}
       {...props}
     >
-      <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+      <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="pointer-events-none" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText className={IS_CLASSIC ? undefined : "min-w-0 wrap-anywhere"}>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )
 }

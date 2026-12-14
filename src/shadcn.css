@@ -160,6 +160,19 @@ html[data-design='new'] :where(.sv-field:focus) {
   box-shadow: none;
 }
 
+html[data-design='new'] :where(.sv-field[data-slot='select-trigger']) {
+  --app-field-focus-border: var(--app-focus);
+}
+
+html[data-design='new'] :where(.sv-field[data-slot='select-trigger'][data-placeholder]) {
+  color: var(--app-text-placeholder);
+}
+
+html[data-design='new'] :where(.sv-field[data-slot='select-trigger'][data-state='open']) {
+  border-color: var(--app-field-focus-border);
+  background-color: var(--field-background, var(--app-input-bg));
+}
+
 html[data-design='new'] :where(.sv-field[aria-invalid='true']) {
   border-color: var(--app-error);
 }

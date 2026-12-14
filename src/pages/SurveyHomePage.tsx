@@ -8,6 +8,7 @@ import { ResearchList } from '../shared/ui/survey/ResearchList';
 import { SeeAllButton } from '../shared/ui/survey/SeeAllButton';
 import { ProjectFolderSlider } from '../shared/ui/survey/ProjectFolderSlider';
 import { ResourceCards } from '../shared/ui/survey/ResourceCards';
+import { HomeBanner } from '../shared/ui/survey/HomeBanner';
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -27,7 +28,7 @@ export const SurveyHomePage = () => {
   return <ScrollArea.Root className="app-survey-home sv-ui" type="auto">
     <ScrollArea.Viewport className="app-survey-home__viewport" tabIndex={0} role="region" aria-label="Главная" disableImplicitContentElement>
       <ScrollArea.Content className="app-survey-home__content" style={{ display: 'flow-root' }}>
-        <div className="app-home-banner"><div><h3>{name ? `${greeting}, ${name}!` : greeting}</h3></div></div>
+        <HomeBanner greeting={name ? `${greeting}, ${name}!` : greeting} />
         <div className="app-home-surface">
           <section className="app-home-card" aria-labelledby="app-recent-title">
             {canEdit && activeOrganization && (

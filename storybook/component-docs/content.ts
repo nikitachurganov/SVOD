@@ -196,7 +196,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'form-select': {
     usage: ['Подходит для одного выбора из раскрывающегося списка. Показывайте placeholder до выбора и используйте disabled для недоступных пунктов.'],
-    specs: [['Размер по умолчанию', '44 px'], ['Компактный размер', '36 px'], ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ...fieldStates],
+    specs: [['Размер по умолчанию', '44 px'], ['Компактный размер', '36 px'], ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
     matrices: [{ rows: [normal, hover, focus, frame('Открыто', { initialOpen: true }, 240), example('Выбрано', { defaultValue: 'survey' }), disabled, example('Ошибка', { invalid: true })],
       columns: fieldBackgrounds }],
     theme: frame('Выбор проекта', { defaultValue: 'survey' }, 216),

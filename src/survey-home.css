@@ -57,10 +57,26 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 }
 .app-survey-home__scrollbar:hover .app-survey-home__thumb,
 .app-survey-home__thumb:active { background: var(--app-scrollbar-hover); }
-.app-home-banner { height: 168px; background-color: #f83600; color: #fff; position: relative; isolation: isolate; }
-.app-home-banner > div { max-width: 1184px; margin: 0 auto; padding: 28px 32px; }
-.app-home-banner h3 { font-size: 24px; font-weight: 700; margin: 0; color: inherit; line-height: 1.3; letter-spacing: -.01em; }
-.app-home-surface { position: relative; width: 100%; max-width: 1184px; margin: -56px auto 64px; padding: 0 32px; }
+.app-survey-home__content { --home-overlap: 56px; }
+.app-home-banner { background-color: #f83600; color: #fff; position: relative; isolation: isolate; padding-bottom: var(--home-overlap); }
+.app-home-banner > div { display: flex; gap: 16px; min-height: 112px; max-width: 1184px; margin: 0 auto; padding: 48px 32px 0; }
+.app-home-banner h3 { min-width: 0; overflow-wrap: anywhere; font-size: 24px; font-weight: 700; margin: 8px 0 10px; color: inherit; line-height: 1.3; letter-spacing: -.01em; }
+.app-home-banner__track {
+  position: relative;
+  flex: 1 0 160px;
+  max-width: min(288px, 42%);
+  margin-left: auto;
+  margin-right: 16px;
+  pointer-events: none;
+}
+.app-home-banner__track canvas {
+  position: absolute;
+  bottom: 0;
+  width: 90px;
+  height: auto;
+  filter: drop-shadow(0 3px 4px rgb(131 46 0 / 24%));
+}
+.app-home-surface { position: relative; width: 100%; max-width: 1184px; margin: calc(-1 * var(--home-overlap)) auto 64px; padding: 0 32px; }
 .app-home-surface > section + section { margin-top: 56px; }
 .app-dashboard-section-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 24px; }
 .app-dashboard-section-header h1, .app-dashboard-section-header h2 { margin: 0; color: var(--app-text); font-family: var(--app-font-display); font-weight: 700; font-size: 22px; line-height: 1.3; }
@@ -143,7 +159,6 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
   .app-surveys-shell { box-sizing: border-box; padding: 16px; column-gap: 16px; background: var(--app-bg); }
   .app-surveys-shell .app-dashboard-sidebar.sv-sidebar { --sidebar: transparent; background: transparent; border: 0; border-radius: 0; }
   .app-surveys-shell .app-shell-content { border-radius: var(--app-radius-md); }
-  .app-surveys-shell .app-home-banner > div { padding-block: 48px 40px; }
   .app-surveys-shell .research-header { background: transparent; border-radius: 0; border-bottom: 0; }
   /* The breadcrumb row is as tall as the first row of the sidebar (the team switcher, 40px) and starts at
      the same top, so the trail and the sidebar toggle share one centre line, collapsed or not */
@@ -181,7 +196,7 @@ html[data-theme='dark'] .app-dashboard-footer-tools img { content: url('./assets
 .app-home-projects > .app-home-more { padding-top: 6px; }
 /* The card flows into the page below the banner: the two inner corners where its sides meet the
    banner's bottom edge are rounded. Each square is dark outside a quarter circle, so the orange ends round. */
-.app-home-surface { --home-notch: 8px;--home-gutter: 32px; --home-overlap: 56px; }
+.app-home-surface { --home-notch: 8px; --home-gutter: 32px; }
 .app-home-surface::before, .app-home-surface::after { content: ''; position: absolute; top: calc(var(--home-overlap) - var(--home-notch)); width: var(--home-notch); height: var(--home-notch); pointer-events: none; }
 .app-home-surface::before { left: calc(var(--home-gutter) - var(--home-notch)); background: radial-gradient(circle at 0 0, transparent calc(var(--home-notch) - .5px), var(--app-surface) var(--home-notch)); }
 .app-home-surface::after { right: calc(var(--home-gutter) - var(--home-notch)); background: radial-gradient(circle at 100% 0, transparent calc(var(--home-notch) - .5px), var(--app-surface) var(--home-notch)); }
@@ -237,8 +252,10 @@ ul.app-project-slider {
   .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) > .app-shell-content > .registry-page > .registry-page__header { padding-top: 0; }
   /* The orange of the home page goes up behind the header, the greeting stays below it */
   .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) > .app-shell-content > .app-survey-home { padding-top: 0 !important; }
-  .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) .app-home-banner { height: calc(var(--app-mobile-header-space) + 134px); }
-  .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) .app-home-banner > div { padding-top: calc(var(--app-mobile-header-space) + 12px); }
+  .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) .app-home-banner > div {
+    min-height: calc(var(--app-mobile-header-space) + 86px);
+    padding-top: calc(var(--app-mobile-header-space) + 12px);
+  }
   /* The pinned tabs of a survey stick right to the header's bottom edge, so no strip of the page shows
      between the two (their place counts from the page's top padding: 12px of it is that gap) */
   .app-surveys-shell .app-shell-main:not(:has(> .app-email-banner)) .survey-page__header > .survey-page__container:last-child { top: -12px; padding-top: 8px; }
@@ -249,16 +266,17 @@ ul.app-project-slider {
   /* The bar floats over the page: every page ends with room for it, so nothing stays hidden behind */
   .app-surveys-shell .app-shell-content > * { box-sizing: border-box; padding-bottom: var(--app-mobile-nav-space) !important; }
   .app-surveys-shell .app-shell-content > .app-survey-home { padding-bottom: 0 !important; }
-  .app-survey-home__content { padding-bottom: var(--app-mobile-nav-space); }
+  .app-survey-home__content { --home-overlap: 48px; padding-bottom: var(--app-mobile-nav-space); }
   /* A registry page scrolls under its title: the room goes there, so the rows pass behind the bar */
   .app-surveys-shell .app-shell-content > .registry-page { padding-bottom: 0 !important; }
   .app-surveys-shell .app-shell-content > .registry-page > .registry-page__content { padding-bottom: var(--app-mobile-nav-space) !important; }
   /* Room for a greeting that wraps into two lines */
-  .app-home-banner { height: 150px; }
-  .app-home-banner > div { padding-inline: 16px; }
+  .app-home-banner > div { min-height: 102px; padding: 28px 16px 0; gap: 8px; }
+  .app-home-banner__track { flex-basis: 110px; margin-right: 4px; }
+  .app-home-banner__track canvas { width: 63px; }
   /* Phones: the card spans the screen, its top corners rounded like a bottom sheet's, so no strips of the
      banner run down its sides and the desktop's inner corners are not needed */
-  .app-home-surface { margin-top: -48px; padding: 0; }
+  .app-home-surface { padding: 0; }
   .app-home-surface::before, .app-home-surface::after { content: none; }
   .app-home-card { border-radius: 24px 24px 0 0; }
   .app-home-surface > section + section { margin-top: 40px; }

@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import type { FieldBackground } from '../fieldBackground';
 
 interface Props {
   id?: string;
@@ -10,22 +11,32 @@ interface Props {
   onChange: (value: string) => void;
   className?: string;
   clearable?: boolean;
+  placeholder?: string;
+  background?: FieldBackground;
+  size?: 'sm' | 'md';
 }
 
-export const ResearchSearchField = ({ id, value, onChange, className, clearable = false }: Props) => {
+export const ResearchSearchField = ({
+  id, value, onChange, className, clearable = false,
+  placeholder = 'Поиск по названию', background, size = 'sm',
+}: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className={cn('relative min-w-0', className)} role="search" aria-label="Поиск тестов">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search
+        className={cn('pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground', size === 'md' ? 'start-[calc(var(--app-field-padding)+1px)]' : 'left-2.5')}
+        aria-hidden="true"
+      />
       <Input
         ref={inputRef}
         id={id}
         aria-label="Поиск теста по названию"
-        placeholder="Поиск по названию"
+        placeholder={placeholder}
+        background={background}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn('h-9 rounded-lg pl-8 text-sm', clearable && 'pr-8')}
+        className={cn(size === 'md' ? 'ps-[calc(var(--app-field-padding)+1.5rem)]' : 'h-9 rounded-lg pl-8 text-sm', clearable && 'pr-8')}
       />
       {clearable && value && (
         <Button

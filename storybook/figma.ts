@@ -20,6 +20,8 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
   'form-phoneinput--default': [['37:1132', 'PhoneInput · компоненты и спецификация']],
   'form-radiobutton--default': [['37:1167', 'RadioButton · компоненты и спецификация']],
   'form-select--default': [['37:1239', 'Select · компоненты и спецификация']],
+  'form-select--open': [['60:292', 'Select · Open · Gray']],
+  'form-select--filters': [['523:675', 'Тесты · панель поиска и фильтров', 'https://www.figma.com/design/yVoUXpjNKwi4srpF3wqTHx/СВОД-Сервис']],
   'form-switch--default': [['37:1286', 'Switch · компоненты и спецификация']],
   'form-textarea--default': [['37:1321', 'Textarea · компоненты и спецификация']],
   'form-toolpanel--default': [['37:1360', 'ToolPanel · компоненты и спецификация']],
