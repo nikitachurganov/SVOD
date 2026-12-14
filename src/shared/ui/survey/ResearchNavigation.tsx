@@ -41,19 +41,6 @@ export const ResearchNavigation = ({ survey, active = 'form' }: { survey: Pick<S
   );
 };
 
-/** The same tabs on a survey not saved yet: only the form exists, the rest opens after «Сохранить» */
-export const ResearchDraftNavigation = () => {
-  const later = (label: string) => <span title="Доступно после сохранения опроса">{label}</span>;
-  const items = [
-    { key: 'overview', label: later('Сводка'), disabled: true },
-    { key: 'form', label: 'Вопросы' },
-    { key: 'responses', label: later('Ответы (0)'), disabled: true },
-    { key: 'analytics', label: later('Аналитика'), disabled: true },
-    { key: 'publication', label: later('Настройки'), disabled: true },
-  ];
-  return <div className="research-editor-navigation"><Tabs activeKey="form" items={items} /></div>;
-};
-
 /**
  * The survey card while the next screen loads, with its back button, inactive actions and a tab skeleton.
  */

@@ -15,7 +15,6 @@ import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { createInitialSurveyPages } from '../shared/utils/welcomePage';
 import { FormEditorSkeleton } from '../shared/ui/skeletons/PageSkeletons';
-import { ResearchDraftNavigation, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 
 type ProjectCheck = 'none' | 'loading' | 'ok' | 'missing';
 
@@ -140,8 +139,7 @@ export const CreateSurveyPage = () => {
       mode="survey"
       pageTitle="Новый опрос"
       initialPages={initialPages}
-      headerContent={<ResearchDraftNavigation />}
-      titleBadge={<SurveyStatusTag survey={{ status: 'draft' }} className="survey-page__status survey-page__status--draft" />}
+      borderlessTitle
       initialAiEntries={initialAiEntries}
       initialAiOpen={!manual}
       initialAiPrompt={manual ? undefined : initialPrompt}

@@ -330,7 +330,7 @@ export const AiFormBuilderPanel = ({
 
   return (
     <ContentBlock as="aside" aria-label="ИИ-помощник"
-      className="h-full shrink-0"
+      className="form-editor__ai-panel h-full shrink-0"
       style={{ width }}>
       <ContentBlockHeader className="flex items-center justify-between gap-2 font-semibold">
         {isSurvey ? <SurveyAiTitle /> : 'ИИ-конструктор'}

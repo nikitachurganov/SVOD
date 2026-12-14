@@ -1,6 +1,6 @@
 import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
 import { IconButton } from '@/components/ui/icon-button';
-import { ArrowLeft, Eye, Undo2 } from 'lucide-react';
+import { ArrowLeft, Eye, Plus, Undo2 } from 'lucide-react';
 import { Drawer } from '@/components/ui/drawer';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Drawer as BottomDrawer, Tabs } from 'antd';
@@ -87,6 +87,7 @@ export interface FormEditorProps {
   initialAiEntries?: ChatEntry[];
   headerContent?: ReactNode;
   /** The new design: a mark right after the name in the header (the survey status) */
+  borderlessTitle?: boolean;
   titleBadge?: ReactNode;
   /** The chat is written here only when the survey is saved: leaving without saving forgets it */
   aiHistoryStorageKey?: string;
@@ -105,19 +106,21 @@ export interface FormEditorProps {
  * (a hidden copy of the text sets the width), so the badge can stand right after the name.
  */
 const HeaderTitleInput = ({
+  borderless,
   value,
   onChange,
   error,
   placeholder,
   label,
 }: {
+  borderless?: boolean;
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
   placeholder: string;
   label: string;
 }) => (
-  <div className="form-editor__title">
+  <div className="form-editor__title" data-borderless={borderless || undefined}>
     <div className="form-editor__title-box" data-value={value || placeholder}>
       {/* A textarea, so a long name wraps like the title of the survey page instead of being cut */}
       <textarea
@@ -570,6 +573,7 @@ export const FormEditor = ({
   initialMethodology,
   initialAiEntries = [],
   headerContent,
+  borderlessTitle,
   titleBadge,
   aiHistoryStorageKey,
   initialAiOpen = false,
@@ -1274,7 +1278,11 @@ export const FormEditor = ({
                   <Button size="small" onClick={onBack}>{backLabel}</Button>
                 )}
                 <div className="survey-page__actions">
-                  {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
+                  {isSurvey && !isMobile && (initialTitle || isSaving || saveError) && (
+                    <span role="status" className="research-save-status">
+                      {isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : 'Сохранено'}
+                    </span>
+                  )}
                   {pendingDeletion && !isMobile && (
                     <IconButton size="sm" variant="outline" aria-label="Вернуть удалённый элемент"
                       title="Вернуть удалённый элемент" onClick={handleUndoDelete} disabled={isSaving}>
@@ -1293,6 +1301,7 @@ export const FormEditor = ({
                 </div>
                 <div className="research-workspace__title">
                   <HeaderTitleInput
+                    borderless={borderlessTitle}
                     label={pageTitle}
                     placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
                     value={formTitle}
@@ -1357,6 +1366,7 @@ export const FormEditor = ({
               ) : (
                 <>
                   <HeaderTitleInput
+                    borderless={borderlessTitle}
                     label={pageTitle}
                     placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
                     value={formTitle}
@@ -1503,6 +1513,13 @@ export const FormEditor = ({
                 <Tabs
                   type="editable-card"
                   className="form-editor__pages"
+                  hideAdd={!IS_CLASSIC}
+                  tabBarExtraContent={IS_CLASSIC ? undefined : (
+                    <IconButton type="button" variant="text" size="sm" className="ms-2"
+                      aria-label="Добавить страницу" title="Добавить страницу" onClick={handleAddPage}>
+                      <Plus aria-hidden="true" />
+                    </IconButton>
+                  )}
                   size={isMobile ? 'middle' : 'small'}
                   activeKey={activePageId ?? undefined}
                   onChange={setActivePageId}

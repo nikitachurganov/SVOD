@@ -3030,7 +3030,7 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
 .app-form-editor .ant-input-number-input::placeholder,
 .app-form-editor .ant-picker-input > input::placeholder,
 .app-form-editor input::placeholder,
-.app-form-editor textarea::placeholder {
+.app-form-editor textarea:not([data-borderless] textarea)::placeholder {
   color: var(--app-text-placeholder) !important;
   opacity: 1;
 }
@@ -3043,7 +3043,7 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   border-color: var(--app-border-strong) !important;
 }
 
-.app-form-editor .ant-input:focus,
+.app-form-editor .ant-input:focus:not(.ant-input-affix-wrapper .ant-input),
 .app-form-editor .ant-input-affix-wrapper-focused,
 .app-form-editor .ant-input-number-focused,
 .app-form-editor .ant-select-focused .ant-select-selector,
@@ -3304,14 +3304,8 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   color: var(--app-text-secondary);
 }
 
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-nav-add {
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-nav-add:hover {
-  background: var(--app-surface-hover);
+.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-nav-wrap {
+  flex: 0 1 auto;
 }
 
 .form-editor__pages.ant-tabs > .ant-tabs-nav::before {

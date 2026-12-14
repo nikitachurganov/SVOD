@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { PageTabs } from '@/shared/ui/PageTabs';
+import type { TabsSize } from '@/components/ui/tabs';
+import { sizeControl } from '../sizeControl';
 import { figmaDesignsFor } from '../figma';
 
 const items = [
@@ -9,17 +11,19 @@ const items = [
   { key: 'responses', label: 'Ответы', disabled: true },
 ];
 
-type PageTabArgs = { selected?: string; presentation?: 'plate' | 'line' };
+type PageTabArgs = { size?: TabsSize; selected?: string; presentation?: 'plate' | 'line' };
 
-function PageTabExample({ selected = 'overview', presentation }: PageTabArgs) {
+function PageTabExample({ size, selected = 'overview', presentation }: PageTabArgs) {
   const [active, setActive] = useState(selected);
-  return <PageTabs tabs={items} underlined={presentation === 'line'} value={active} onChange={setActive} aria-label="Разделы теста" />;
+  return <PageTabs size={size} tabs={items} underlined={presentation === 'line'} value={active} onChange={setActive} aria-label="Разделы теста" />;
 }
 
 const meta = {
   title: 'Navigation/PageTabs',
   id: 'navigation-pagetabs',
   tags: ['autodocs'],
+  args: { size: 'middle' },
+  argTypes: { size: sizeControl },
   parameters: {
     design: figmaDesignsFor('navigation-pagetabs--default'),
     docs: { description: { component: 'Переключает раздел страницы. Активным значением управляет вызывающий компонент.' } },

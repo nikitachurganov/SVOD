@@ -230,6 +230,7 @@ export const ToolPanel = ({
         <span style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
         {/* One field with the icon inside: the old search box had its input and its button framed differently */}
         <Input
+          size="small"
           className={IS_CLASSIC ? undefined : 'tool-panel__search'}
           prefix={<SearchOutlined aria-hidden />}
           placeholder="Поиск поля"

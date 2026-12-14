@@ -2,23 +2,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SURVEY_STATUS_LABEL } from '@/pages/surveyStatus';
 import type { SurveyProject } from '../../api/surveys.api';
 import type { ResearchFilters } from '../../utils/surveyCatalog';
+import type { FieldSize } from '../fieldSize';
 import { ResearchSearchField } from './ResearchSearchField';
 
 const ALL_PROJECTS = '__all';
 const FILTER_CONTENT_CLASS = 'w-(--radix-select-trigger-width) min-w-0';
 
 interface Props {
+  size?: FieldSize;
   filters: Pick<ResearchFilters, 'query' | 'project' | 'status'>;
   projects: Pick<SurveyProject, 'id' | 'name'>[];
   onChange: (key: 'q' | 'project' | 'status', value: string) => void;
 }
 
-export function StudiesFilters({ filters, projects, onChange }: Props) {
+export function StudiesFilters({ size, filters, projects, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <ResearchSearchField
         id="studies-filter-query"
-        size="md"
+        size={size === 'large' ? 'lg' : size === 'small' ? 'sm' : 'md'}
         background="gray"
         placeholder="Введите название теста..."
         value={filters.query}
@@ -27,7 +29,7 @@ export function StudiesFilters({ filters, projects, onChange }: Props) {
       />
       <div role="group" aria-label="Фильтры тестов" className="ms-auto grid w-full grid-cols-2 gap-3 sm:max-w-[412px]">
         <Select value={filters.project} onValueChange={(value) => onChange('project', value === ALL_PROJECTS ? '' : value)}>
-          <SelectTrigger id="studies-filter-project" aria-label="Проект" background="gray" className="w-full min-w-0">
+          <SelectTrigger size={size} id="studies-filter-project" aria-label="Проект" background="gray" className="w-full min-w-0">
             <SelectValue placeholder="Проект" />
           </SelectTrigger>
           <SelectContent position="popper" align="start" className={FILTER_CONTENT_CLASS}>
@@ -36,7 +38,7 @@ export function StudiesFilters({ filters, projects, onChange }: Props) {
           </SelectContent>
         </Select>
         <Select value={filters.status === 'all' ? '' : filters.status} onValueChange={(value) => onChange('status', value === 'all' ? '' : value)}>
-          <SelectTrigger id="studies-filter-status" aria-label="Статус" background="gray" className="w-full min-w-0">
+          <SelectTrigger size={size} id="studies-filter-status" aria-label="Статус" background="gray" className="w-full min-w-0">
             <SelectValue placeholder="Статус" />
           </SelectTrigger>
           <SelectContent position="popper" align="end" className={FILTER_CONTENT_CLASS}>

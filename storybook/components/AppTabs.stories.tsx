@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AppTabs } from '@/shared/ui/AppTabs';
+import type { TabsSize } from '@/components/ui/tabs';
+import { sizeControl } from '../sizeControl';
 import { figmaDesignsFor } from '../figma';
 
 const items = [
@@ -12,20 +14,22 @@ const meta = {
   title: 'Navigation/AppTabs',
   id: 'navigation-apptabs',
   tags: ['autodocs'],
+  args: { size: 'middle' },
+  argTypes: { size: sizeControl },
   parameters: {
     design: figmaDesignsFor('navigation-apptabs--default'),
     docs: { description: { component: 'Вкладки панели поддерживают оформление с подложкой и подчёркиванием.' } },
     sourceFiles: ['src/shared/ui/AppTabs.tsx'],
   },
-  render: ({ presentation, selected }) => presentation ? (
-    <AppTabs items={items} variant={presentation} defaultActiveKey={selected} />
+  render: ({ size, presentation, selected }) => presentation ? (
+    <AppTabs size={size} items={items} variant={presentation} defaultActiveKey={selected} />
   ) : (
     <div className="grid gap-8">
-      <AppTabs items={items} variant="plate" />
-      <AppTabs items={items} variant="line" defaultActiveKey="form" />
+      <AppTabs size={size} items={items} variant="plate" />
+      <AppTabs size={size} items={items} variant="line" defaultActiveKey="form" />
     </div>
   ),
-} satisfies Meta<{ presentation?: 'plate' | 'line'; selected?: string }>;
+} satisfies Meta<{ size?: TabsSize; presentation?: 'plate' | 'line'; selected?: string }>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

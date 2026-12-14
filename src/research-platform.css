@@ -181,6 +181,29 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .form-editor__title-input:focus-visible { background: var(--app-surface-hover); box-shadow: 0 0 0 2px var(--app-focus); }
 .form-editor__title-input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--app-text-error); }
 .form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
+.form-editor__title[data-borderless] .form-editor__title-box { margin-block: 0; }
+.form-editor__title[data-borderless] .form-editor__title-box::after,
+.form-editor__title[data-borderless] .form-editor__title-input {
+  padding-block: max(0px, calc((var(--app-control-sm, 36px) - 1lh) / 2));
+  background: transparent;
+  box-shadow: none;
+  cursor: text;
+  caret-color: var(--app-primary);
+}
+.form-editor__title[data-borderless] .form-editor__title-input::placeholder { color: var(--app-text-placeholder); opacity: 1; }
+.form-editor__title[data-borderless] .form-editor__title-input:hover { color: color-mix(in srgb, var(--app-text) 88%, transparent); }
+.form-editor__title[data-borderless] .form-editor__title-input:hover::placeholder { color: color-mix(in srgb, var(--app-text-placeholder) 50%, var(--app-text)); }
+.form-editor__title[data-borderless] .form-editor__title-input:focus::placeholder { color: var(--app-text); }
+.form-editor__title[data-borderless] .form-editor__title-input[aria-invalid='true']::placeholder { color: var(--app-text-error); }
+@media (prefers-reduced-motion: no-preference) {
+  .form-editor__ai-panel { animation: editor-ai-enter 220ms ease-out; }
+  .form-editor__title[data-borderless] .form-editor__title-input,
+  .form-editor__title[data-borderless] .form-editor__title-input::placeholder { transition: color 140ms ease; }
+}
+@keyframes editor-ai-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 .research-save-status, .research-ai-pending { font-size: 12px; color: var(--app-text-secondary); }
 .survey-page__actions > .research-save-status { align-self: center; white-space: nowrap; }
 .app-shell-content:has(> .form-editor-layout) { background: transparent; }

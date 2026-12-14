@@ -3,6 +3,7 @@ import { useId, type ComponentProps } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { figmaDesignsFor } from '../figma';
+import { sizeControl } from '../sizeControl';
 import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 
 type InputArgs = ComponentProps<typeof Input> & { label: string };
@@ -30,8 +31,9 @@ const meta = {
     sourceFiles: ['src/components/ui/input.tsx', 'src/components/ui/label.tsx'],
     design: figmaDesignsFor('form-input--default'),
   },
-  args: { background: 'white', label: 'Электронная почта', placeholder: 'example@mail.ru', type: 'email', disabled: false, 'aria-invalid': false },
+  args: { size: 'middle', background: 'white', label: 'Электронная почта', placeholder: 'example@mail.ru', type: 'email', disabled: false, 'aria-invalid': false },
   argTypes: {
+    size: sizeControl,
     background: { name: 'Фон поля', ...fieldBackgroundControl },
     label: { name: 'Подпись', control: 'text' },
     'aria-invalid': { control: 'boolean' },

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Tabs as AntTabs } from 'antd';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger, type TabsSize } from '@/components/ui/tabs';
 import { IS_CLASSIC } from '../config/design';
 
 export interface AppTabItem {
@@ -12,6 +12,7 @@ export interface AppTabItem {
 }
 
 interface AppTabsProps {
+  size?: TabsSize;
   items: AppTabItem[];
   activeKey?: string;
   defaultActiveKey?: string;
@@ -23,12 +24,13 @@ interface AppTabsProps {
 /**
  * The new design uses shadcn tabs. The classic design uses underlined antd tabs.
  */
-export const AppTabs = ({ items, activeKey, defaultActiveKey, onChange, className, variant }: AppTabsProps) => {
+export const AppTabs = ({ size, items, activeKey, defaultActiveKey, onChange, className, variant }: AppTabsProps) => {
   const [inner, setInner] = useState(defaultActiveKey ?? items[0]?.key ?? '');
 
   if (IS_CLASSIC) {
     return (
       <AntTabs
+        size={size}
         className={className}
         items={items}
         activeKey={activeKey}
@@ -49,7 +51,7 @@ export const AppTabs = ({ items, activeKey, defaultActiveKey, onChange, classNam
       }}
       className={['sv-ui', className].filter(Boolean).join(' ')}
     >
-      <TabsList variant={variant}>
+      <TabsList size={size} variant={variant}>
         {items.map((item) => (
           <TabsTrigger key={item.key} value={item.key} disabled={item.disabled}>
             {item.label}

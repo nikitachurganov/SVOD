@@ -74,8 +74,9 @@ const fieldStates: [string, string][] = [
   ['Наведение', 'Лёгкое изменение фона'],
   ['Фокус', 'Сплошной контур 1 px'],
 ];
+const fieldHeight: [string, string] = ['Высота', 'S · 36 px, M · 44 px, L · 64 px'];
 const fieldSpecs: [string, string][] = [
-  ['Высота', '44 px'], ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Отступ до подписи', '4 px'],
+  fieldHeight, ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Отступ до подписи', '4 px'],
   ...fieldStates,
 ];
 const tabsStyles = [example('С подложкой', { presentation: 'plate' }), example('С линией', { presentation: 'line' })];
@@ -186,7 +187,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'form-phoneinput': {
     usage: ['Используйте для российского номера. Маска подсказывает формат и сохраняется при вставке. Сообщение об ошибке размещайте рядом с полем.'],
-    specs: [['Маска', '+7 (___) ___-__-__'], ...fieldStates],
+    specs: [fieldHeight, ['Маска', '+7 (___) ___-__-__'], ...fieldStates],
     matrices: [{ columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { value: '+79000000000' }), example('Ошибка', { status: 'error' }), disabled] }],
   },
   'form-textarea': {
@@ -196,7 +197,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'form-select': {
     usage: ['Подходит для одного выбора из раскрывающегося списка. Показывайте placeholder до выбора и используйте disabled для недоступных пунктов.'],
-    specs: [['Размер по умолчанию', '44 px'], ['Компактный размер', '36 px'], ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
+    specs: [fieldHeight, ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
     matrices: [{ rows: [normal, hover, focus, frame('Открыто', { initialOpen: true }, 240), example('Выбрано', { defaultValue: 'survey' }), disabled, example('Ошибка', { invalid: true })],
       columns: fieldBackgrounds }],
     theme: frame('Выбор проекта', { defaultValue: 'survey' }, 216),

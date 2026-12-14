@@ -13,7 +13,7 @@ interface Props {
   clearable?: boolean;
   placeholder?: string;
   background?: FieldBackground;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 export const ResearchSearchField = ({
@@ -25,18 +25,19 @@ export const ResearchSearchField = ({
   return (
     <div className={cn('relative min-w-0', className)} role="search" aria-label="Поиск тестов">
       <Search
-        className={cn('pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground', size === 'md' ? 'start-[calc(var(--app-field-padding)+1px)]' : 'left-2.5')}
+        className={cn('pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground', size !== 'sm' ? 'start-[calc(var(--app-field-padding)+1px)]' : 'left-2.5')}
         aria-hidden="true"
       />
       <Input
         ref={inputRef}
+        size={size === 'lg' ? 'large' : undefined}
         id={id}
         aria-label="Поиск теста по названию"
         placeholder={placeholder}
         background={background}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(size === 'md' ? 'ps-[calc(var(--app-field-padding)+1.5rem)]' : 'h-9 rounded-lg pl-8 text-sm', clearable && 'pr-8')}
+        className={cn(size !== 'sm' ? 'ps-[calc(var(--app-field-padding)+1.5rem)]' : 'h-9 rounded-lg pl-8 text-sm', clearable && 'pr-8')}
       />
       {clearable && value && (
         <Button

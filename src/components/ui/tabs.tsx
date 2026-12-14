@@ -5,17 +5,21 @@ import { Tabs as TabsPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 type TabsVariant = "plate" | "compact" | "line"
+export type TabsSize = "small" | "middle" | "large"
+const TabsSizeContext = React.createContext<TabsSize | undefined>(undefined)
+
 type TabsProps<T extends string> = Omit<React.ComponentProps<typeof TabsPrimitive.Root>, "value" | "onValueChange"> & {
   value?: T
   onValueChange?: (value: T) => void
   options?: readonly { value: T; label: React.ReactNode; icon?: React.ReactNode; title?: string; disabled?: boolean }[]
   disabled?: boolean
   block?: boolean
+  size?: TabsSize
   variant?: TabsVariant
 }
 
 function Tabs<T extends string = string>({
-  className, options, onValueChange, variant, disabled, block, children, "aria-label": label, ...props
+  className, options, onValueChange, size, variant, disabled, block, children, "aria-label": label, ...props
 }: TabsProps<T>) {
   return (
     <TabsPrimitive.Root
@@ -26,7 +30,7 @@ function Tabs<T extends string = string>({
       {...props}
     >
       {options && (
-        <TabsList aria-label={label} variant={variant} className={block ? "w-full" : undefined}>
+        <TabsList size={size} aria-label={label} variant={variant} className={block ? "w-full" : undefined}>
           {options.map((option) => (
             <TabsTrigger
               key={option.value}
@@ -36,7 +40,7 @@ function Tabs<T extends string = string>({
               aria-label={option.title}
               className={cn(
                 block && "min-w-0 flex-1 whitespace-normal max-md:px-1",
-                option.icon && !option.label && "size-9 p-0"
+                option.icon && !option.label && (size ? "w-[var(--tab-height)] p-0" : "size-9 p-0")
               )}
             >
               {option.icon}
@@ -45,7 +49,7 @@ function Tabs<T extends string = string>({
           ))}
         </TabsList>
       )}
-      {children}
+      <TabsSizeContext.Provider value={size}>{children}</TabsSizeContext.Provider>
     </TabsPrimitive.Root>
   )
 }
@@ -55,8 +59,11 @@ function TabsList({
   className,
   children,
   variant = "plate",
+  size,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: TabsVariant }) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: TabsVariant; size?: TabsSize }) {
+  const inheritedSize = React.useContext(TabsSizeContext)
+  const resolvedSize = size ?? inheritedSize
   const isLine = variant === "line"
   const listRef = React.useRef<HTMLDivElement>(null)
   const [plate, setPlate] = React.useState<{ offset: number; size: number; vertical: boolean } | null>(null)
@@ -98,9 +105,14 @@ function TabsList({
       ref={listRef}
       data-slot="tabs-list"
       data-variant={variant}
+      data-size={resolvedSize}
       className={cn(
         "group/tabs-list relative inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-fill-hover p-1 text-xs font-normal [scrollbar-width:none] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch",
         variant === "compact" && "gap-0",
+        resolvedSize === "small" && "[--tabs-height:var(--app-control-sm,36px)]",
+        resolvedSize === "middle" && "[--tabs-height:var(--app-control-md,44px)]",
+        resolvedSize === "large" && "[--tabs-height:var(--app-control-lg,64px)]",
+        resolvedSize && (isLine ? "[--tab-height:calc(var(--tabs-height)-1px)]" : "[--tab-height:calc(var(--tabs-height)-0.5rem)]"),
         isLine && "w-full gap-6 rounded-none border-b border-border bg-transparent p-0 data-[orientation=vertical]:gap-1 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-e dark:bg-transparent",
         className
       )}
@@ -135,6 +147,8 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         "relative z-10 inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground dark:data-[state=active]:text-white",
         "group-data-[variant=compact]/tabs-list:py-1 group-data-[variant=compact]/tabs-list:text-xs",
         "group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:py-2.5",
+        "group-data-[size]/tabs-list:min-h-[var(--tab-height)] group-data-[size]/tabs-list:py-0!",
+        "group-data-[size=middle]/tabs-list:text-sm group-data-[size=large]/tabs-list:text-lg",
         className
       )}
       {...props}

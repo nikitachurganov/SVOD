@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Plus } from 'lucide-react';
 import { AppButton, type AppButtonProps, type ButtonType } from '@/shared/ui/AppButton';
+import { sizeControl } from '../sizeControl';
 import { figmaDesignsFor } from '../figma';
 
 type ButtonState = 'default' | 'hover' | 'focus' | 'pressed' | 'disabled' | 'loading';
@@ -20,11 +21,7 @@ const meta = {
   },
   argTypes: {
     children: { name: 'Текст', control: 'text' },
-    size: {
-      name: 'Размер',
-      options: ['small', 'middle', 'large'],
-      control: { type: 'select', labels: { small: 'S · 36 px', middle: 'M · 44 px', large: 'L · 64 px' } },
-    },
+    size: sizeControl,
     type: {
       name: 'Тип',
       options: ['primary', 'contrast', 'outline', 'filled', 'floating', 'dashed', 'text', 'destructive'] satisfies ButtonType[],

@@ -41,6 +41,7 @@ export const Examples = example('pages/SurveyExamplesPage', () => <SurveyExample
 export const ExampleDetail = example('pages/SurveyExamplePage', () => <SurveyExamplePage />, { route: '/surveys/examples/nps-delivery', routePattern: '/surveys/examples/:slug' });
 export const TestingResults = example('pages/SurveyTestingResultsPage', () => <SurveyTestingResultsPage />, { route: '/testing-results' });
 export const Create = example('pages/CreateSurveyPage', () => <CreateSurveyPage />, { route: '/surveys/create', figma: 'screens-research--create' });
+export const CreateManual = example('pages/CreateSurveyPage', () => <CreateSurveyPage />, { route: '/surveys/create?mode=manual' });
 export const ClassicCreate = example('pages/CreateSurveyPage.classic', () => <CreateSurveyPageClassic />, { route: '/surveys/create', classic: true });
 export const Edit = example('pages/EditSurveyPage', () => <EditSurveyPage />, { route: '/surveys/study-one/edit', routePattern: '/surveys/:id/edit' });
 export const ClassicEdit = example('pages/EditSurveyPage.classic', () => <EditSurveyPageClassic />, { route: '/surveys/study-one/edit', routePattern: '/surveys/:id/edit', classic: true });

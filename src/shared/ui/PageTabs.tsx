@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, type TabsSize } from '@/components/ui/tabs';
 import { IS_CLASSIC } from '../config/design';
 
 interface PageTab<T extends string> {
@@ -10,6 +10,7 @@ interface PageTab<T extends string> {
 }
 
 interface Props<T extends string> {
+  size?: TabsSize;
   tabs: PageTab<T>[];
   value: T;
   onChange: (key: T) => void;
@@ -24,7 +25,7 @@ interface Props<T extends string> {
  * The sections of a page (team, settings, admin). The new design shows them as shadcn tabs-buttons,
  * the production design keeps its underlined tabs.
  */
-export function PageTabs<T extends string>({ tabs, value, onChange, renderClassicLabel, underlined, ...props }: Props<T>) {
+export function PageTabs<T extends string>({ size, tabs, value, onChange, renderClassicLabel, underlined, ...props }: Props<T>) {
   if (IS_CLASSIC) {
     return (
       <div className="registry-page__tabs" role="tablist" aria-label={props['aria-label']}>
@@ -34,6 +35,7 @@ export function PageTabs<T extends string>({ tabs, value, onChange, renderClassi
             type="button"
             role="tab"
             aria-selected={value === tab.key}
+            style={size ? { height: { small: 36, middle: 44, large: 64 }[size] } : undefined}
             className={`registry-page__tab${value === tab.key ? ' registry-page__tab--active' : ''}`}
             onClick={() => onChange(tab.key)}
           >
@@ -45,7 +47,7 @@ export function PageTabs<T extends string>({ tabs, value, onChange, renderClassi
   }
   return (
     <Tabs value={value} onValueChange={(next) => onChange(next as T)} className="sv-ui pb-4">
-      <TabsList aria-label={props['aria-label']} variant={underlined ? 'line' : 'plate'}>
+      <TabsList size={size} aria-label={props['aria-label']} variant={underlined ? 'line' : 'plate'}>
         {tabs.map((tab) => (
           <TabsTrigger key={tab.key} value={tab.key}>
             {tab.label}
