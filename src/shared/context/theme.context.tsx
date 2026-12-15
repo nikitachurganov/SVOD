@@ -16,6 +16,13 @@ export type ThemePreference = ThemeMode | 'system';
 
 const STORAGE_KEY = 'app-theme-mode';
 
+// Keep overrides local to controls. Cards and dialogs use a different large radius.
+const controlGeometry = {
+  controlHeightSM: 36, controlHeight: 44, controlHeightLG: 64,
+  borderRadiusSM: 8, borderRadius: 12, borderRadiusLG: 12,
+};
+const controlPadding = { paddingInlineSM: 12, paddingInline: 16, paddingInlineLG: 20 };
+
 /** Mirrors the --app-* tokens in src/brand-tokens.css (antd cannot read CSS variables for its algorithm) */
 const BRAND_ACTION = {
   primary: '#fc8507',
@@ -169,6 +176,8 @@ export const ThemeProvider = ({ children, mode, documentTheme = true }: ThemePro
   // Same palette as the shared СВОД styles.
   const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
   const fieldStates = {
+    ...controlGeometry,
+    ...controlPadding,
     hoverBg: 'var(--app-field-hover-bg)',
     hoverBorderColor: palette.border,
     activeBorderColor: 'var(--app-field-focus-border)',
@@ -219,13 +228,8 @@ export const ThemeProvider = ({ children, mode, documentTheme = true }: ThemePro
     },
     components: {
       Button: {
-        controlHeightLG: 64,
-        borderRadius: 12,
-        borderRadiusSM: 8,
-        borderRadiusLG: 12,
-        paddingInline: 16,
-        paddingInlineSM: 12,
-        paddingInlineLG: 20,
+        ...controlGeometry,
+        ...controlPadding,
         fontWeight: 400,
         primaryShadow: 'none',
         defaultShadow: 'none',
@@ -234,12 +238,9 @@ export const ThemeProvider = ({ children, mode, documentTheme = true }: ThemePro
         defaultBorderColor: palette.border,
         defaultBg: 'transparent',
       },
-      Input: {
-        ...fieldStates,
-        paddingInline: 12,
-      },
+      Input: fieldStates,
       InputNumber: fieldStates,
-      Select: { optionSelectedBg: palette.primaryContainer, optionSelectedColor: palette.onPrimaryContainer },
+      Select: { ...controlGeometry, optionSelectedBg: palette.primaryContainer, optionSelectedColor: palette.onPrimaryContainer },
       Modal: {
         borderRadiusLG: 16,
         contentBg: palette.elevated,

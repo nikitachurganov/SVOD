@@ -3,18 +3,12 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { IS_CLASSIC } from "@/shared/config/design"
+import { controlBox, controlSizes } from "@/shared/ui/fieldSize"
 import { Slot } from "radix-ui"
 
-// Corner radius of the small sizes. In the Figma kit every size has the same 8px (button/radius/* → radius/sm);
-// the classic design keeps the smaller radius it always had.
 const SMALL_RADIUS_10 = IS_CLASSIC ? "rounded-[min(var(--radius-md),10px)]" : "rounded-lg"
 const SMALL_RADIUS_12 = IS_CLASSIC ? "rounded-[min(var(--radius-md),12px)]" : "rounded-lg"
 
-/**
- * Sizes in the Figma kit: XS 24, SM 32, MD 36 (default), LG 48. The home page blocks used to force a 32px
- * button on every size through their own classes; in the new design they follow the kit, in the classic one
- * they keep that look.
- */
 const HOME_BUTTON_CLASS = IS_CLASSIC ? "h-8 rounded-lg px-3.5 text-xs font-semibold" : ""
 const HOME_ICON_BUTTON_CLASS = IS_CLASSIC ? "size-8 rounded-lg" : ""
 const PRESSED_NEUTRAL = IS_CLASSIC
@@ -34,7 +28,7 @@ const buttonVariants = cva(
         // Grey buttons share one fill and one hover with the grey tiles (--fill in shadcn.css)
         outline: IS_CLASSIC
           ? `border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 ${PRESSED_NEUTRAL}`
-          : `border-[color:var(--button-border)] bg-transparent text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
+          : `border-[color:var(--button-border)] bg-card text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
         secondary: IS_CLASSIC
           ? `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${PRESSED_NEUTRAL}`
           : `bg-fill text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
@@ -53,14 +47,14 @@ const buttonVariants = cva(
       size: {
         default: IS_CLASSIC
           ? "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
-          : "h-[var(--app-control-md)] gap-2 rounded-xl px-4 text-base",
+          : `${controlSizes.middle} ${controlBox}`,
         xs: `h-6 gap-1 ${SMALL_RADIUS_10} px-2 text-xs in-data-[slot=button-group]:rounded-lg ${IS_CLASSIC ? "has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5" : ""} [&_svg:not([class*='size-'])]:size-3`,
         sm: IS_CLASSIC
           ? `h-7 gap-1 ${SMALL_RADIUS_12} px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5`
-          : `h-[var(--app-control-sm)] gap-1 ${SMALL_RADIUS_12} px-3 text-sm in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-4`,
+          : `${controlSizes.small} ${controlBox} [&_svg:not([class*='size-'])]:size-4`,
         lg: IS_CLASSIC
           ? "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
-          : "h-[var(--app-control-lg)] gap-2 rounded-xl px-5 text-lg",
+          : `${controlSizes.large} ${controlBox}`,
         icon: IS_CLASSIC ? "size-8" : "size-[var(--app-control-md)] rounded-xl",
         "icon-xs":
           `size-6 ${SMALL_RADIUS_10} in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3`,

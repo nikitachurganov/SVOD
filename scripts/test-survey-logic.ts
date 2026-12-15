@@ -3,10 +3,11 @@
  * (backend/tests/fixtures/survey_logic_cases.json). Run: npm run test:logic (Node ≥ 22.18).
  */
 import { readFileSync } from 'node:fs';
+import { deepStrictEqual } from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { shownFieldIds, surveyPath, type LogicPage } from '../src/shared/survey-logic/surveyLogic.ts';
+import { conditionUsage, shownFieldIds, surveyPath, type LogicPage, type Condition } from '../src/shared/survey-logic/surveyLogic.ts';
 
 interface Case {
   name: string;
@@ -44,3 +45,45 @@ if (failed) {
   process.exit(1);
 }
 console.log(`All ${cases.length} cases passed`);
+
+const sources = [
+  { id: 'a', type: 'yesNo' }, { id: 'b', type: 'yesNo' },
+  { id: 'text', type: 'shortText' }, { id: 'score', type: 'number' },
+];
+const yes: Condition = { fieldId: 'a', operator: 'eq', value: 'yes' };
+const other = { ...yes, fieldId: 'b' };
+const branch = (...conditions: Condition[]) => ({ target: 'page-2', conditions });
+deepStrictEqual([...conditionUsage([
+  branch(yes),
+  { ...branch(yes), target: 'end' },
+  branch({ ...yes, value: 'no' }),
+  branch(other),
+  branch({ ...yes, operator: 'neq' }),
+  branch(yes, other),
+  branch(other, yes),
+  { ...branch(other, yes), match: 'any' },
+  { ...branch(yes), match: 'any' },
+  branch({ ...yes, value: '' }),
+  branch({ ...yes, value: '' }),
+], sources).duplicates], [1, 6, 7, 8]);
+deepStrictEqual([...conditionUsage([
+  branch({ ...yes, fieldId: 'text', value: ' Да ' }),
+  branch({ ...yes, fieldId: 'text', value: 'да' }),
+  branch({ ...yes, fieldId: 'score', value: '3.0' }),
+  branch({ ...yes, fieldId: 'score', value: '3' }),
+  branch({ ...yes, operator: 'empty' }),
+  branch({ ...yes, operator: 'empty', value: '' }),
+], sources).duplicates], [1, 3, 5]);
+
+const no = { ...yes, value: 'no' };
+const pending = { ...yes, value: '' };
+const group = conditionUsage([branch(yes, pending)], sources);
+deepStrictEqual([group.isUsed(yes), group.isUsed(no), group.isUsed(other), group.isUsed(pending)], [true, false, false, false]);
+deepStrictEqual([...conditionUsage([branch(yes, { ...yes })], sources).duplicates], [0]);
+deepStrictEqual([...conditionUsage([{ ...branch(yes, no), match: 'any' }, branch(yes)], sources).duplicates], [1]);
+const shared = { ...yes };
+const combined = conditionUsage([branch(yes), branch(shared, other)], sources);
+deepStrictEqual([...combined.duplicates], []);
+deepStrictEqual(combined.repeated.has(shared), true);
+deepStrictEqual(conditionUsage([branch(no)], sources).isUsed(yes), false);
+console.log('✓ duplicate transition checks');

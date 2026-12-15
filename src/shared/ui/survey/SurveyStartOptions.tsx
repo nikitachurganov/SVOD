@@ -102,7 +102,7 @@ function TemplateFinder({ organizationId, projectId, defaultShowGallery = false 
             fixedRows={4}
             background="white"
             maxLength={2000}
-            className="min-h-[var(--app-field-height)] w-full px-[var(--app-field-padding)] py-2 dark:[--app-field-focus-border:var(--app-border-strong)] [[data-design=classic]_&]:rounded-lg [[data-design=classic]_&]:bg-fill [[data-design=classic]_&]:px-3"
+            className="w-full dark:[--app-field-focus-border:var(--app-border-strong)] [[data-design=classic]_&]:rounded-lg [[data-design=classic]_&]:bg-fill [[data-design=classic]_&]:px-3"
             placeholder="Кого хотите опросить и что узнать?"
             aria-invalid={missingBrief}
             aria-describedby={missingBrief ? errorId : undefined}

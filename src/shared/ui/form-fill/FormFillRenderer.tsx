@@ -10,7 +10,7 @@ import { Spin } from 'antd';
 import { createForm, onFormValuesChange, type Form as FormilyFormType } from '@formily/core';
 
 import type { FormStoreInstance } from '../../hooks/formStore.types';
-import type { FormPageInstance } from '../../types/form-builder.types';
+import type { FormFieldInstance, FormPageInstance } from '../../types/form-builder.types';
 import { collectFieldIds } from '../../formily/collectFieldIds';
 import { LazyFormilyFormRenderer } from '../../formily/lazyFormilyFormRenderer';
 import { pageToFormilySchema } from '../../formily/schemaMapper';
@@ -27,9 +27,23 @@ export interface FormFillRendererHandle {
 export interface FormFillRendererProps {
   pages: FormPageInstance[];
   pageIndex: number;
+  shown?: Set<string>;
   legacyStore: FormStoreInstance;
   /** Called with all current values whenever an answer changes (drives answer-based jumps) */
   onValuesChange?: (values: Record<string, unknown>) => void;
+}
+
+function visibleFields(fields: FormFieldInstance[], shown: Set<string>): FormFieldInstance[] {
+  const visible: FormFieldInstance[] = [];
+  for (const field of fields) {
+    if (field.type === 'group') {
+      const children = visibleFields(field.children ?? [], shown);
+      if (children.length) visible.push({ ...field, children });
+    } else if (shown.has(field.id)) {
+      visible.push(field);
+    }
+  }
+  return visible;
 }
 
 const buildPagesIdentity = (pages: FormPageInstance[]): string =>
@@ -38,9 +52,12 @@ const buildPagesIdentity = (pages: FormPageInstance[]): string =>
     .join('|');
 
 export const FormFillRenderer = forwardRef<FormFillRendererHandle, FormFillRendererProps>(
-  function FormFillRenderer({ pages, pageIndex, legacyStore, onValuesChange }, ref) {
+  function FormFillRenderer({ pages, pageIndex, shown, legacyStore, onValuesChange }, ref) {
     const useFormily = shouldUseFormilyRuntime(pages);
-    const currentPage = pages[pageIndex];
+    const currentPage = useMemo(() => {
+      const page = pages[pageIndex];
+      return page && shown ? { ...page, fields: visibleFields(page.fields, shown) } : page;
+    }, [pages, pageIndex, shown]);
     const currentFields = useMemo(
       () => currentPage?.fields ?? [],
       [currentPage],

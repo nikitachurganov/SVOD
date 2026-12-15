@@ -130,7 +130,7 @@ export const PublicSurveyPage = ({
     if (!currentPage) return;
     try {
       // The author only looks through the pages: nothing has to be filled in to go on
-      if (!preview) await fillRef.current?.validateFields(collectFieldIds(currentPage.fields));
+      if (!preview) await fillRef.current?.validateFields(collectFieldIds(currentPage.fields).filter((id) => nav.shown.has(id)));
     } catch {
       return; // inline validation errors
     }
@@ -164,7 +164,7 @@ export const PublicSurveyPage = ({
     try {
       // Only the pages on the respondent's path: required questions of other branches stay empty
       await fillRef.current?.validateFields(
-        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)),
+        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)).filter((id) => path.shown.has(id)),
       );
     } catch {
       scrollToTop();
@@ -352,6 +352,7 @@ export const PublicSurveyPage = ({
               ref={fillRef}
               pages={pages}
               pageIndex={nav.current}
+              shown={nav.shown}
               legacyStore={formStore}
               onValuesChange={nav.onValuesChange}
             />

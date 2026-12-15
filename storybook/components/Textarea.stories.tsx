@@ -5,16 +5,18 @@ import { FieldLabel } from '@/shared/ui/form-builder/FieldLabel';
 import { figmaDesignsFor } from '../figma';
 import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 import type { FieldBackground } from '@/shared/ui/fieldBackground';
+import type { FieldSize } from '@/shared/ui/fieldSize';
+import { sizeControl } from '../sizeControl';
 
-type TextareaArgs = { label: string; required: boolean; question: boolean; initialValue?: string; disabled?: boolean; invalid?: boolean; background?: FieldBackground; fixedRows?: number };
+type TextareaArgs = { size?: FieldSize; label: string; required: boolean; question: boolean; initialValue?: string; filled?: boolean; disabled?: boolean; invalid?: boolean; background?: FieldBackground; fixedRows?: number };
 
-function TextareaExample({ label, required, question, initialValue = '', disabled, invalid, background, fixedRows }: TextareaArgs) {
+function TextareaExample({ size, label, required, question, initialValue = '', disabled, invalid, background, fixedRows }: TextareaArgs) {
   const [value, setValue] = useState(initialValue);
   const id = useId();
   return <div className="max-w-lg">
     <FieldLabel label={label} htmlFor={id} required={required} question={question} />
     <AutoGrowInput id={id} value={value} onChange={setValue} multiline fixedRows={fixedRows} required={required} disabled={disabled} aria-invalid={invalid} background={background}
-      placeholder="Что можно улучшить?" className="sv-field min-h-[var(--app-field-height)] w-full px-[var(--app-field-padding)] py-2" />
+      size={size} placeholder="Что можно улучшить?" className="w-full" />
   </div>;
 }
 
@@ -27,14 +29,18 @@ const meta = {
     sourceFiles: ['src/shared/ui/form-builder/AutoGrowInput.tsx', 'src/shared/ui/form-builder/FieldLabel.tsx'],
     design: figmaDesignsFor('form-textarea--default'),
   },
-  args: { background: 'white', label: 'Комментарий', required: false, question: false },
+  args: { size: 'middle', background: 'white', label: 'Комментарий', required: false, question: false },
   argTypes: {
+    size: sizeControl,
+    filled: { name: 'Заполнено', control: 'boolean' },
+    invalid: { name: 'Ошибка', control: 'boolean' },
+    disabled: { name: 'Недоступно', control: 'boolean' },
     background: { name: 'Фон поля', ...fieldBackgroundControl },
     label: { name: 'Подпись', control: 'text' },
     required: { name: 'Обязательное поле', control: 'boolean' },
     question: { name: 'Оформление вопроса', control: 'boolean' },
   },
-  render: (args) => <TextareaExample {...args} />,
+  render: (args) => <TextareaExample key={String(args.filled)} initialValue={args.filled ? 'Добавить быстрый поиск по проектам' : undefined} {...args} />,
 } satisfies Meta<TextareaArgs>;
 
 export default meta;

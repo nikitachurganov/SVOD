@@ -4,8 +4,8 @@
  * The same rules live in `backend/app/services/survey_logic.py`; both are checked against
  * `backend/tests/fixtures/survey_logic_cases.json` (`npm run test:logic` and pytest).
  *
- * - On a one-answer question (`radio`, `dropdown`, `yesNo`) `config.jumps` maps an option id to a
- *   page id or to `'end'`.
+ * - config.logic.show controls visibility, config.logic.branches lists destinations.
+ *   Legacy config.jumps maps a single answer option to a page id or 'end'.
  * - `page.next` is where to go after the page when no jump fired (default: the next page).
  * - A page with `ending: true` is an ending screen: shown after the answers are sent, only when a
  *   jump or `next` leads to it. Going in order skips it.
@@ -99,67 +99,202 @@ export const chosenOptionId = (field: LogicField, value: unknown): string | null
   return options.find((o) => String(o.label ?? '').trim().toLowerCase() === lowered)?.id ?? null;
 };
 
-/** Where the page sends the respondent: the first fired jump from the top, else `page.next` */
-export const pageTarget = (page: LogicPage, answers: Record<string, unknown>): string | null => {
-  for (const field of leafFields(page.fields)) {
-    const jumps = jumpsOf(field);
-    if (!field.id || Object.keys(jumps).length === 0) continue;
-    const optionId = chosenOptionId(field, answers[field.id]);
-    if (optionId !== null && optionId in jumps) return jumps[optionId];
-  }
-  return typeof page.next === 'string' && page.next ? page.next : null;
-};
+export type Operator = 'eq' | 'neq' | 'contains' | 'gt' | 'lt' | 'answered' | 'empty';
 
-const resolve = (pages: LogicPage[], current: number, target: string | null): Step => {
-  if (target === END_TARGET) return { kind: 'end', ending: null };
-  if (target !== null) {
-    const index = pages.findIndex((p) => p.id === target);
-    if (index > current) {
-      return isEnding(pages[index]) ? { kind: 'end', ending: index } : { kind: 'page', index };
+export interface Condition {
+  fieldId: string;
+  operator: Operator;
+  value: string;
+}
+
+export interface Rule {
+  conditions: Condition[];
+  match?: 'all' | 'any';
+}
+
+export interface Branch extends Rule {
+  target: string;
+}
+
+export interface QuestionLogic {
+  show: Rule[];
+  branches: Branch[];
+  fallback?: string;
+}
+
+/** Index one action type at a time. A shared part of distinct AND rules is a warning only. */
+export function conditionUsage(rules: Rule[], sources: LogicField[]) {
+  const duplicates = new Set<number>();
+  const repeated = new Set<Condition>();
+  const used = new Set<string>();
+  const alternatives = new Set<string>();
+  const byId = new Map(sources.map((source) => [source.id, source]));
+  const seen = new Set<string>();
+  function keyOf({ fieldId, operator, value }: Condition) {
+    const source = byId.get(fieldId);
+    if (!source) return;
+    const unary = operator === 'empty' || operator === 'answered';
+    if (!unary && !value.trim()) return;
+    let expected: string | number = '';
+    if (!unary) {
+      if (source.type === 'number' || source.type === 'rating') expected = Number(value);
+      else expected = fieldOptions(source).length ? value : value.trim().toLowerCase();
     }
+    return JSON.stringify([fieldId, operator, expected]);
   }
-  let k = current + 1;
-  while (k < pages.length && isEnding(pages[k])) k += 1;
-  return k < pages.length ? { kind: 'page', index: k } : { kind: 'end', ending: null };
-};
+  rules.forEach(({ conditions, match }, index) => {
+    const parts = new Set<string>();
+    for (const condition of conditions) {
+      const key = keyOf(condition);
+      if (!key) continue;
+      if (used.has(key)) repeated.add(condition);
+      used.add(key);
+      if (parts.has(key)) duplicates.add(index);
+      if (conditions.length === 1 || match === 'any') {
+        if (alternatives.has(key)) duplicates.add(index);
+        alternatives.add(key);
+      }
+      parts.add(key);
+    }
+    if (parts.size !== conditions.length) return;
+    const key = JSON.stringify([parts.size > 1 && match === 'any', [...parts].sort()]);
+    if (seen.has(key)) duplicates.add(index);
+    seen.add(key);
+  });
+  return {
+    duplicates,
+    repeated,
+    isUsed: (condition: Condition) => used.has(keyOf(condition) ?? ''),
+  };
+}
 
-const hasContent = (page: LogicPage): boolean => (page.fields?.length ?? 0) > 0;
+const isRule = (rule: Rule): boolean =>
+  Array.isArray(rule?.conditions) && rule.conditions.length > 0 &&
+  rule.conditions.every((c) => typeof c?.fieldId === 'string' && typeof c.value === 'string');
 
-/** From page `current` (or -1 for the start), the next page that is shown, or the end */
-export const nextStep = (
-  pages: LogicPage[],
-  current: number,
-  answers: Record<string, unknown>,
-): Step => {
-  let step = resolve(pages, current, current >= 0 ? pageTarget(pages[current], answers) : null);
-  while (step.kind === 'page' && !hasContent(pages[step.index])) {
-    step = resolve(pages, step.index, pageTarget(pages[step.index], answers));
+/** Read existing option jumps as rules, without rewriting the saved survey. */
+export function questionLogic(field: LogicField): QuestionLogic {
+  const raw = field.config?.logic as Partial<QuestionLogic> | undefined;
+  if (raw && typeof raw === 'object') {
+    return {
+      show: Array.isArray(raw.show) ? raw.show.filter(isRule) : [],
+      branches: Array.isArray(raw.branches)
+        ? raw.branches.filter((rule) => isRule(rule) && typeof rule.target === 'string')
+        : [],
+      fallback: typeof raw.fallback === 'string' ? raw.fallback : undefined,
+    };
   }
-  return step;
-};
+  return {
+    show: [],
+    branches: Object.entries(jumpsOf(field)).map(([value, target]) => ({
+      target,
+      conditions: [{ fieldId: field.id ?? '', operator: 'eq', value }],
+    })),
+  };
+}
+
+type Answers = Record<string, unknown>;
+
+function matchesCondition(condition: Condition, source: LogicField, answer: unknown): boolean {
+  const { operator, value } = condition;
+  let raw = answer;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    if ('selected' in raw) raw = raw.selected;
+    else if ('value' in raw) raw = raw.value;
+  }
+  const values = Array.isArray(raw) ? raw : [raw];
+  const filled = values.filter((item) => item != null && String(item).trim() !== '');
+  if (operator === 'empty') return !filled.length;
+  if (operator === 'answered') return !!filled.length;
+  if (!filled.length) return false;
+  const text = String(filled[0]).trim().toLowerCase();
+  const expected = value.trim().toLowerCase();
+  if (operator === 'gt') return Number(text) > Number(expected);
+  if (operator === 'lt') return Number(text) < Number(expected);
+  if (operator === 'contains') return text.includes(expected);
+  let equal = text === expected;
+  if (source.type === 'number' || source.type === 'rating') {
+    equal = Number(text) === Number(expected);
+  } else if (fieldOptions(source).length) {
+    equal = filled.some((item) => chosenOptionId(source, item) === value);
+  }
+  return operator === 'neq' ? !equal : operator === 'eq' && equal;
+}
 
 export interface SurveyPath {
   pages: number[];
   ending: number | null;
+  shown: Set<string>;
 }
 
-export const surveyPath = (pages: LogicPage[], answers: Record<string, unknown>): SurveyPath => {
-  const path: number[] = [];
-  let step = nextStep(pages, -1, answers);
-  while (step.kind === 'page') {
-    path.push(step.index);
-    step = nextStep(pages, step.index, answers);
-  }
-  return { pages: path, ending: step.ending };
-};
+/** Resolve visibility in question order. Skipped answers cannot trigger later rules. */
+export function surveyPath(pages: LogicPage[], answers: Answers): SurveyPath {
+  const path: SurveyPath = { pages: [], ending: null, shown: new Set() };
+  const pageIndex = new Map(pages.map((page, index) => [page.id, index]));
+  const sources = new Map<string, LogicField>();
+  const pending = new Set<number>();
+  const matches = (rule: Rule) => {
+    const test = (condition: Condition) => {
+      const source = sources.get(condition.fieldId);
+      return !!source && matchesCondition(condition, source, answers[condition.fieldId]);
+    };
+    return rule.match === 'any' ? rule.conditions.some(test) : rule.conditions.every(test);
+  };
 
-export const shownFieldIds = (pages: LogicPage[], answers: Record<string, unknown>): Set<string> => {
-  const ids = new Set<string>();
-  for (const index of surveyPath(pages, answers).pages) {
-    for (const field of leafFields(pages[index].fields)) if (field.id) ids.add(field.id);
+  for (let index = 0; index < pages.length; index++) {
+    const page = pages[index];
+    if (isEnding(page) || (pending.size && !pending.has(index))) continue;
+    pending.delete(index);
+    const targets: string[] = [];
+    let visible = false;
+    for (const field of leafFields(page.fields)) {
+      const logic = questionLogic(field);
+      if (logic.show.length && !logic.show.some(matches)) continue;
+      visible = true;
+      if (!field.id) continue;
+      path.shown.add(field.id);
+      sources.set(field.id, field);
+      const fired = logic.branches.filter(matches);
+      if (fired.length) targets.push(...fired.map((branch) => branch.target));
+      else if (logic.fallback) targets.push(logic.fallback);
+    }
+    if (visible) path.pages.push(index);
+    if (!targets.length && !pending.size && page.next) targets.push(page.next);
+
+    // All forward destinations are visited once, in survey order. An ending only
+    // wins if no question pages remain. Prefer a named ending to the default.
+    let finish = false;
+    let ending: number | null = null;
+    for (const target of targets) {
+      if (target === END_TARGET) {
+        finish = true;
+        continue;
+      }
+      const to = pageIndex.get(target);
+      if (to === undefined || to <= index) continue;
+      if (isEnding(pages[to])) {
+        finish = true;
+        ending ??= to;
+      } else {
+        pending.add(to);
+      }
+    }
+    if (finish && !pending.size) {
+      path.ending = ending;
+      break;
+    }
   }
-  return ids;
-};
+  return path;
+}
+
+export function nextStep(pages: LogicPage[], current: number, answers: Answers): Step {
+  const path = surveyPath(pages, answers);
+  const next = path.pages.find((index) => index > current);
+  return next === undefined ? { kind: 'end', ending: path.ending } : { kind: 'page', index: next };
+}
+
+export const shownFieldIds = (pages: LogicPage[], answers: Answers): Set<string> =>
+  surveyPath(pages, answers).shown;
 
 /** Answers only for the questions on the respondent's path: a branch left behind is not sent */
 export const pruneAnswers = (
@@ -176,5 +311,5 @@ export const hasLogic = (pages: LogicPage[]): boolean =>
     (page) =>
       isEnding(page) ||
       Boolean(page.next) ||
-      leafFields(page.fields).some((f) => Object.keys(jumpsOf(f)).length > 0),
+      leafFields(page.fields).some((f) => Boolean(f.config?.logic) || Object.keys(jumpsOf(f)).length > 0),
   );

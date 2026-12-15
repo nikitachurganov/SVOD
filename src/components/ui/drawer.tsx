@@ -4,12 +4,13 @@ import type { CSSProperties } from 'react';
 
 type Props = Omit<DrawerProps, 'placement' | 'styles' | 'classNames' | 'closable' | 'mask' | 'width'> & {
   bodyStyle?: CSSProperties;
+  footerBackground?: 'muted' | 'surface';
   closeLabel?: string;
   closable?: boolean;
 };
 
 /** Floating side panel. The same gutter limits the width even for a full-width chat. */
-export function Drawer({ closeLabel = 'Закрыть', closable = true, bodyStyle, size = 400, ...props }: Props) {
+export function Drawer({ closeLabel = 'Закрыть', closable = true, bodyStyle, footerBackground = 'muted', size = 400, ...props }: Props) {
   return (
     <AntDrawer
       {...props}
@@ -23,7 +24,7 @@ export function Drawer({ closeLabel = 'Закрыть', closable = true, bodySty
         title: 'min-w-0 text-base leading-6 font-medium break-words text-foreground',
         close: 'size-8 rounded-lg text-foreground hover:bg-fill-hover',
         body: 'p-4',
-        footer: 'border-t-border bg-muted p-4',
+        footer: `border-t-border p-4 ${footerBackground === 'surface' ? 'bg-card' : 'bg-muted'}`,
       }}
       styles={{
         wrapper: { insetBlock: 16, insetInlineEnd: 16, maxWidth: 'calc(100% - 32px)', height: 'auto', boxShadow: 'none' },

@@ -3,9 +3,11 @@
 import * as React from "react"
 import { Tabs as TabsPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
+import { IS_CLASSIC } from "@/shared/config/design"
+import { controlSizes, type FieldSize } from "@/shared/ui/fieldSize"
 
 type TabsVariant = "plate" | "compact" | "line"
-export type TabsSize = "small" | "middle" | "large"
+export type TabsSize = FieldSize
 const TabsSizeContext = React.createContext<TabsSize | undefined>(undefined)
 
 type TabsProps<T extends string> = Omit<React.ComponentProps<typeof TabsPrimitive.Root>, "value" | "onValueChange"> & {
@@ -39,8 +41,8 @@ function Tabs<T extends string = string>({
               title={option.title}
               aria-label={option.title}
               className={cn(
-                block && "min-w-0 flex-1 whitespace-normal max-md:px-1",
-                option.icon && !option.label && (size ? "w-[var(--tab-height)] p-0" : "size-9 p-0")
+                block && "min-w-0 flex-1 whitespace-normal",
+                option.icon && !option.label && "w-[var(--tab-height,2.25rem)] p-0"
               )}
             >
               {option.icon}
@@ -63,8 +65,9 @@ function TabsList({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: TabsVariant; size?: TabsSize }) {
   const inheritedSize = React.useContext(TabsSizeContext)
-  const resolvedSize = size ?? inheritedSize
   const isLine = variant === "line"
+  const segmented = !IS_CLASSIC && !isLine
+  const resolvedSize = size ?? inheritedSize ?? (segmented ? (variant === "compact" ? "small" : "middle") : undefined)
   const listRef = React.useRef<HTMLDivElement>(null)
   const [plate, setPlate] = React.useState<{ offset: number; size: number; vertical: boolean } | null>(null)
 
@@ -109,9 +112,10 @@ function TabsList({
       className={cn(
         "group/tabs-list relative inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-fill-hover p-1 text-xs font-normal [scrollbar-width:none] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch",
         variant === "compact" && "gap-0",
-        resolvedSize === "small" && "[--tabs-height:var(--app-control-sm,36px)]",
-        resolvedSize === "middle" && "[--tabs-height:var(--app-control-md,44px)]",
-        resolvedSize === "large" && "[--tabs-height:var(--app-control-lg,64px)]",
+        segmented && resolvedSize && [controlSizes[resolvedSize], "rounded-[var(--app-field-radius)] [--tabs-height:var(--app-field-height)] [--tab-radius:calc(var(--app-field-radius)-0.25rem)] [--tab-padding:var(--app-field-padding)]"],
+        !segmented && resolvedSize === "small" && "[--tabs-height:var(--app-control-sm,36px)]",
+        !segmented && resolvedSize === "middle" && "[--tabs-height:var(--app-control-md,44px)]",
+        !segmented && resolvedSize === "large" && "[--tabs-height:var(--app-control-lg,64px)]",
         resolvedSize && (isLine ? "[--tab-height:calc(var(--tabs-height)-1px)]" : "[--tab-height:calc(var(--tabs-height)-0.5rem)]"),
         isLine && "w-full gap-6 rounded-none border-b border-border bg-transparent p-0 data-[orientation=vertical]:gap-1 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-e dark:bg-transparent",
         className
@@ -123,7 +127,7 @@ function TabsList({
           aria-hidden="true"
           data-slot="tabs-plate"
           className={cn(
-            "pointer-events-none absolute rounded-sm bg-white duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]",
+            "pointer-events-none absolute rounded-[var(--tab-radius,4px)] bg-white duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]",
             plate.vertical ? "top-0 transition-[transform,height]" : "left-0 transition-[transform,width]",
             isLine && "rounded-none bg-primary dark:bg-primary",
             plate.vertical && (isLine ? "end-0 w-0.5" : "inset-x-1"),
@@ -144,11 +148,12 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative z-10 inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground dark:data-[state=active]:text-white",
-        "group-data-[variant=compact]/tabs-list:py-1 group-data-[variant=compact]/tabs-list:text-xs",
+        "relative z-10 inline-flex items-center justify-center gap-[var(--control-gap,0.375rem)] rounded-[var(--tab-radius,4px)] px-[var(--tab-padding,0.75rem)] py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground dark:data-[state=active]:text-white",
+        IS_CLASSIC && "group-data-[variant=compact]/tabs-list:py-1 group-data-[variant=compact]/tabs-list:text-xs",
         "group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:py-2.5",
         "group-data-[size]/tabs-list:min-h-[var(--tab-height)] group-data-[size]/tabs-list:py-0!",
-        "group-data-[size=middle]/tabs-list:text-sm group-data-[size=large]/tabs-list:text-lg",
+        "group-data-[size=large]/tabs-list:text-lg",
+        !IS_CLASSIC && "group-[[data-size=middle]:not([data-variant=line])]/tabs-list:text-base",
         className
       )}
       {...props}

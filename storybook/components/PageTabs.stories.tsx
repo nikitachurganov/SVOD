@@ -23,13 +23,17 @@ const meta = {
   id: 'navigation-pagetabs',
   tags: ['autodocs'],
   args: { size: 'middle' },
-  argTypes: { size: sizeControl },
+  argTypes: {
+    size: sizeControl,
+    selected: { name: 'Выбор', options: ['overview', 'form'], control: 'select' },
+    presentation: { name: 'Оформление', options: ['plate', 'line'], control: 'select' },
+  },
   parameters: {
     design: figmaDesignsFor('navigation-pagetabs--default'),
     docs: { description: { component: 'Переключает раздел страницы. Активным значением управляет вызывающий компонент.' } },
     sourceFiles: ['src/shared/ui/PageTabs.tsx'],
   },
-  render: (args) => <PageTabExample {...args} />,
+  render: (args) => <PageTabExample key={args.selected} {...args} />,
 } satisfies Meta<PageTabArgs>;
 
 export default meta;

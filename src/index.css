@@ -2862,7 +2862,7 @@ html[data-theme='dark'] .app-form-fill__logo {
   border-radius: var(--app-field-radius);
   background: var(--field-background, var(--app-input-bg));
   transition: border-color 0.15s, background-color 0.15s;
-  min-height: 36px;
+  height: var(--app-field-height);
 }
 
 .app-phone-input:hover:not(:focus-within, :has(:disabled)) {

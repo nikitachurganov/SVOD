@@ -1,6 +1,8 @@
 """Answer-based jumps between survey pages (pure functions).
 
-A survey is a list of pages. By default the respondent goes through them in order. On a question
+A survey is a list of pages. Rules in config.logic.show control question visibility. Matching
+branches visit forward destinations in page order, preferring question pages over endings.
+By default the respondent goes through pages in order. On a legacy question
 with one answer (``radio``, ``dropdown``, ``yesNo``) ``config.jumps`` maps an option id to the page
 the respondent goes to next (a page id) or to ``"end"``. ``page.next`` sets where to go after the
 page when no jump fired. A page with ``ending: true`` is an ending screen: it is shown only after the
@@ -92,61 +94,141 @@ def chosen_option_id(field: dict[str, Any], value: Any) -> str | None:
     return None
 
 
-def page_target(page: dict[str, Any], answers: dict[str, Any]) -> str | None:
-    """Where the page sends the respondent: the first fired jump from the top, else ``page.next``."""
-    for field in _leaves(_fields(page)):
-        jumps = jumps_of(field)
-        if not jumps or not isinstance(field.get("id"), str):
+def _logic(field: dict[str, Any]) -> dict[str, Any]:
+    config = field.get("config")
+    logic = config.get("logic") if isinstance(config, dict) else None
+    return logic if isinstance(logic, dict) else {}
+
+
+def _rules(logic: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    rules = logic.get(key)
+    if not isinstance(rules, list):
+        return []
+    return [
+        rule for rule in rules if isinstance(rule, dict)
+        and isinstance(rule.get("conditions"), list) and rule["conditions"]
+        and all(isinstance(c, dict) and isinstance(c.get("fieldId"), str)
+                and isinstance(c.get("value"), str) for c in rule["conditions"])
+        and (key != "branches" or isinstance(rule.get("target"), str))
+    ]
+
+
+def _matches_condition(condition: dict[str, Any], field: dict[str, Any], answer: Any) -> bool:
+    operator = condition.get("operator")
+    value = condition["value"]
+    if isinstance(answer, dict):
+        answer = answer.get("selected", answer.get("value", answer))
+    values = answer if isinstance(answer, list) else [answer]
+    filled = [item for item in values if item is not None and str(item).strip()]
+    if operator == "empty":
+        return not filled
+    if operator == "answered":
+        return bool(filled)
+    if not filled:
+        return False
+    text = str(filled[0]).strip().lower()
+    expected = value.strip().lower()
+    if operator in ("gt", "lt"):
+        try:
+            return float(text) > float(expected) if operator == "gt" else float(text) < float(expected)
+        except ValueError:
+            return False
+    if operator == "contains":
+        return expected in text
+    if field.get("type") in ("number", "rating"):
+        try:
+            equal = float(text) == float(expected)
+        except ValueError:
+            equal = False
+    elif field_options(field):
+        equal = any(chosen_option_id(field, item) == value for item in filled)
+    else:
+        equal = text == expected
+    return not equal if operator == "neq" else operator == "eq" and equal
+
+
+def _evaluate(pages: Any, answers: dict[str, Any]) -> tuple[list[int], int | None, set[str]]:
+    items = _page_list(pages)
+    indexes = {page["id"]: i for i, page in enumerate(items) if isinstance(page.get("id"), str)}
+    sources: dict[str, dict[str, Any]] = {}
+    pending: set[int] = set()
+    path: list[int] = []
+
+    def matches(rule: dict[str, Any]) -> bool:
+        combine = any if rule.get("match") == "any" else all
+        return combine(
+            c["fieldId"] in sources
+            and _matches_condition(c, sources[c["fieldId"]], answers.get(c["fieldId"]))
+            for c in rule["conditions"]
+        )
+
+    for index, page in enumerate(items):
+        if is_ending(page) or (pending and index not in pending):
             continue
-        option_id = chosen_option_id(field, answers.get(field["id"]))
-        if option_id is not None and option_id in jumps:
-            return jumps[option_id]
-    nxt = page.get("next")
-    return nxt if isinstance(nxt, str) and nxt else None
+        pending.discard(index)
+        targets: list[str] = []
+        visible = False
+        for field in _leaves(_fields(page)):
+            logic = _logic(field)
+            show = _rules(logic, "show")
+            if show and not any(map(matches, show)):
+                continue
+            visible = True
+            fid = field.get("id")
+            if not isinstance(fid, str):
+                continue
+            sources[fid] = field
+            if logic:
+                fired = [rule["target"] for rule in _rules(logic, "branches") if matches(rule)]
+                if fired:
+                    targets.extend(fired)
+                elif isinstance(logic.get("fallback"), str) and logic["fallback"]:
+                    targets.append(logic["fallback"])
+            else:
+                jumps = jumps_of(field)
+                if jumps:
+                    option = chosen_option_id(field, answers.get(fid))
+                    if option in jumps:
+                        targets.append(jumps[option])
 
+        if visible:
+            path.append(index)
+        if not targets and not pending and isinstance(page.get("next"), str):
+            targets.append(page["next"])
 
-def _resolve(pages: list[dict[str, Any]], current: int, target: str | None) -> tuple[str, int | None]:
-    """("page", index) or ("end", ending page index or None) for leaving page ``current``."""
-    if target == END:
-        return ("end", None)
-    if target is not None:
-        index = next((i for i, p in enumerate(pages) if p.get("id") == target), None)
-        if index is not None and index > current:
-            return ("end", index) if is_ending(pages[index]) else ("page", index)
-    k = current + 1
-    while k < len(pages) and is_ending(pages[k]):
-        k += 1
-    return ("page", k) if k < len(pages) else ("end", None)
+        finish = False
+        ending = None
+        for target in targets:
+            if target == END:
+                finish = True
+                continue
+            to = indexes.get(target)
+            if to is None or to <= index:
+                continue
+            if is_ending(items[to]):
+                finish = True
+                if ending is None:
+                    ending = to
+            else:
+                pending.add(to)
+        if finish and not pending:
+            return path, ending, set(sources)
+    return path, None, set(sources)
 
 
 def survey_path(pages: Any, answers: dict[str, Any]) -> tuple[list[int], int | None]:
-    """Indexes of the pages the respondent sees, in order, and the ending page index (or None)."""
-    items = _page_list(pages)
-    path: list[int] = []
-    kind, index = _resolve(items, -1, None)
-    while kind == "page" and index is not None:
-        page = items[index]
-        if _fields(page):
-            path.append(index)
-        kind, index = _resolve(items, index, page_target(page, answers))
-    return path, index
+    path, ending, _ = _evaluate(pages, answers)
+    return path, ending
 
 
 def shown_field_ids(pages: Any, answers: dict[str, Any]) -> set[str]:
-    items = _page_list(pages)
-    path, _ = survey_path(items, answers)
-    return {
-        f["id"]
-        for i in path
-        for f in _leaves(_fields(items[i]))
-        if isinstance(f.get("id"), str)
-    }
+    return _evaluate(pages, answers)[2]
 
 
 def has_logic(pages: Any) -> bool:
     for page in _page_list(pages):
         if is_ending(page) or (isinstance(page.get("next"), str) and page.get("next")):
             return True
-        if any(jumps_of(f) for f in _leaves(_fields(page))):
+        if any(_logic(f) or jumps_of(f) for f in _leaves(_fields(page))):
             return True
     return False

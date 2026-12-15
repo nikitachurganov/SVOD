@@ -1,6 +1,6 @@
 "use client"
 
-import { fieldSizes, type FieldSize } from "@/shared/ui/fieldSize"
+import { controlBox, controlSizes, classicFieldSizes, type FieldSize } from "@/shared/ui/fieldSize"
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { IS_CLASSIC } from "@/shared/config/design"
@@ -32,10 +32,7 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
-// Preserve the original trigger sizes for existing callers.
-const TRIGGER_SIZES = IS_CLASSIC
-  ? "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]"
-  : "data-[size=default]:h-[var(--app-field-height)] data-[size=sm]:h-[var(--app-control-sm)]"
+const TRIGGER_SIZES = "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]"
 
 function SelectTrigger({
   className,
@@ -56,8 +53,8 @@ function SelectTrigger({
         "flex w-fit items-center justify-between py-2 text-sm whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         IS_CLASSIC
           ? "gap-1.5 rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
-          : "sv-field gap-2 px-[var(--app-field-padding)] data-[size=default]:text-base *:data-[slot=select-value]:truncate",
-        size === "sm" || size === "default" ? TRIGGER_SIZES : fieldSizes[size],
+          : ["sv-field *:data-[slot=select-value]:truncate", controlBox, controlSizes[size === "sm" ? "small" : size === "default" ? "middle" : size]],
+        IS_CLASSIC && (size === "sm" || size === "default" ? TRIGGER_SIZES : classicFieldSizes[size]),
         className
       )}
       {...props}

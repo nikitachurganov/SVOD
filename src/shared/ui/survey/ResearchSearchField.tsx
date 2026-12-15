@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { FieldBackground } from '../fieldBackground';
+import { controlSizes } from '../fieldSize';
 
 interface Props {
   id?: string;
@@ -21,23 +22,24 @@ export const ResearchSearchField = ({
   placeholder = 'Поиск по названию', background, size = 'sm',
 }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const fieldSize = size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'middle';
 
   return (
-    <div className={cn('relative min-w-0', className)} role="search" aria-label="Поиск тестов">
+    <div className={cn('relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label="Поиск тестов">
       <Search
-        className={cn('pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground', size !== 'sm' ? 'start-[calc(var(--app-field-padding)+1px)]' : 'left-2.5')}
+        className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground start-[calc(var(--app-field-padding)+1px)]"
         aria-hidden="true"
       />
       <Input
         ref={inputRef}
-        size={size === 'lg' ? 'large' : undefined}
+        size={fieldSize}
         id={id}
         aria-label="Поиск теста по названию"
         placeholder={placeholder}
         background={background}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(size !== 'sm' ? 'ps-[calc(var(--app-field-padding)+1.5rem)]' : 'h-9 rounded-lg pl-8 text-sm', clearable && 'pr-8')}
+        className={cn('ps-[calc(var(--app-field-padding)+1rem+var(--control-gap))]', clearable && 'pr-8')}
       />
       {clearable && value && (
         <Button

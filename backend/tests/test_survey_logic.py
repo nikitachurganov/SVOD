@@ -59,6 +59,22 @@ class SharedCasesTests(unittest.TestCase):
 
 
 class BranchedSurveyTests(unittest.TestCase):
+    def test_hidden_required_question_is_skipped_and_its_stale_answer_is_dropped(self) -> None:
+        pages = [{"id": "p1", "fields": [
+            {"id": "used", "type": "yesNo"},
+            {"id": "detail", "type": "shortText", "required": True, "config": {"logic": {
+                "show": [{"conditions": [{"fieldId": "used", "operator": "eq", "value": "yes"}]}],
+            }}},
+        ]}]
+        self.assertEqual(survey_answers.validate_answers(pages, {"used": "no"}), {"used": "no"})
+        self.assertEqual(
+            survey_answers.validate_answers(pages, {"used": "no", "detail": "старый ответ"}),
+            {"used": "no"},
+        )
+        with self.assertRaises(survey_answers.AnswersError) as exc:
+            survey_answers.validate_answers(pages, {"used": "yes"})
+        self.assertEqual(exc.exception.missing, ["detail"])
+
     def test_required_only_on_the_path_and_other_branch_dropped(self) -> None:
         cleaned = survey_answers.validate_answers(
             BRANCHED, {"role": "Да", "client_q": "Скорость", "why": "осталось от другой ветки"}

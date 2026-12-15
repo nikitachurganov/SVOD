@@ -1,4 +1,6 @@
-import { Select, Switch, Tag, Tooltip } from 'antd';
+import { Switch, Tag, Tooltip } from 'antd';
+import { useId } from 'react';
+import { IS_CLASSIC } from '@/shared/config/design';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 
 import type { FormPageInstance } from '../../types/form-builder.types';
@@ -10,8 +12,7 @@ import {
   type LogicProblem,
 } from '../../survey-logic/surveyLogicEditor';
 import { CANVAS_CARD_BACKGROUND, CANVAS_CARD_BORDER } from './canvasStyle';
-
-const NEXT_IN_ORDER = '';
+import { TransitionSelect } from './TransitionSelect';
 
 interface PageLogicBarProps {
   pages: FormPageInstance[];
@@ -22,22 +23,17 @@ interface PageLogicBarProps {
 
 /** Above the questions of a survey page: where it leads, what leads here, ending screen switch */
 export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogicBarProps) => {
+  const nextId = useId();
   const page = pages[pageIndex];
   if (!page) return null;
   const ending = isEnding(page);
   const incoming = incomingJumps(pages, page.id);
-  const targets = [
-    { value: NEXT_IN_ORDER, label: 'Следующая по порядку' },
-    ...targetOptions(pages, pageIndex),
-  ];
-  const known = new Set(targets.map((t) => t.value));
-  const next = page.next ?? NEXT_IN_ORDER;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
       <div
         style={{
-          display: 'flex',
+          display: ending && !IS_CLASSIC && incoming.length === 0 ? 'none' : 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           gap: '8px 16px',
@@ -49,35 +45,37 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
         }}
       >
         {!ending && (
-          <label
+          <div
             style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 260px', minWidth: 0 }}
           >
-            <span style={{ whiteSpace: 'nowrap', color: 'var(--app-text-secondary)' }}>
+            <label htmlFor={nextId} style={{ whiteSpace: 'nowrap', color: 'var(--app-text-secondary)' }}>
               После этой страницы
-            </span>
-            <Select
-              size="small"
-              value={known.has(next) ? next : NEXT_IN_ORDER}
-              status={known.has(next) ? undefined : 'warning'}
-              options={targets}
-              popupMatchSelectWidth={false}
-              style={{ flex: 1, minWidth: 0 }}
-              onChange={(value: string) => onChange({ next: value || undefined })}
+            </label>
+            <TransitionSelect
+              id={nextId}
+              size="middle"
+              flex={1}
+              targets={targetOptions(pages, pageIndex)}
+              defaultLabel="Следующая по порядку"
+              value={page.next}
+              onChange={(next) => onChange({ next })}
             />
-          </label>
+          </div>
         )}
-        <Tooltip title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Switch
-              size="small"
-              checked={ending}
-              onChange={(checked) =>
-                onChange(checked ? { ending: true, next: undefined } : { ending: undefined })
-              }
-            />
-            Экран завершения
-          </label>
-        </Tooltip>
+        {IS_CLASSIC && (
+          <Tooltip title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Switch
+                size="small"
+                checked={ending}
+                onChange={(checked) =>
+                  onChange(checked ? { ending: true, next: undefined } : { ending: undefined })
+                }
+              />
+              Экран завершения
+            </label>
+          </Tooltip>
+        )}
         {incoming.length > 0 && (
           <div
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, flexBasis: '100%' }}

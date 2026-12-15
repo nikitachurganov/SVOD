@@ -2,6 +2,62 @@
   "_comment": "Shared cases for survey jumps: checked by backend/tests/test_survey_logic.py and scripts/test-survey-logic.ts. Each case: pages + answers -> visible page ids, ending page id (null = default end), shown field ids.",
   "cases": [
     {
+      "name": "multiple destinations skip gaps",
+      "pages": [{"id":"p1","fields":[{"id":"a","type":"yesNo","config":{"logic":{"branches":[{"target":"bye","conditions":[{"fieldId":"a","operator":"eq","value":"yes"}]},{"target":"p5","conditions":[{"fieldId":"a","operator":"eq","value":"no"}]}]}}},{"id":"b","type":"yesNo","config":{"logic":{"branches":[{"target":"p3","conditions":[{"fieldId":"b","operator":"eq","value":"yes"}]},{"target":"end","conditions":[{"fieldId":"b","operator":"eq","value":"no"}]}]}}}]},{"id":"p2","fields":[{"id":"p2q","type":"yesNo"}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]},{"id":"p4","fields":[{"id":"p4q","type":"yesNo"}]},{"id":"p5","fields":[{"id":"p5q","type":"yesNo"}]},{"id":"bye","fields":[{"id":"thanks","type":"textBlock"}],"ending":true}],
+      "answers": {"a":"no","b":"yes"},
+      "path": ["p1","p3","p5"],
+      "ending": null,
+      "shown": ["a","b","p3q","p5q"]
+    },
+    {
+      "name": "regular destination takes precedence over custom ending",
+      "pages": [{"id":"p1","fields":[{"id":"a","type":"yesNo","config":{"logic":{"branches":[{"target":"bye","conditions":[{"fieldId":"a","operator":"eq","value":"yes"}]},{"target":"p5","conditions":[{"fieldId":"a","operator":"eq","value":"no"}]}]}}},{"id":"b","type":"yesNo","config":{"logic":{"branches":[{"target":"p3","conditions":[{"fieldId":"b","operator":"eq","value":"yes"}]},{"target":"end","conditions":[{"fieldId":"b","operator":"eq","value":"no"}]}]}}}]},{"id":"p2","fields":[{"id":"p2q","type":"yesNo"}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]},{"id":"p4","fields":[{"id":"p4q","type":"yesNo"}]},{"id":"p5","fields":[{"id":"p5q","type":"yesNo"}]},{"id":"bye","fields":[{"id":"thanks","type":"textBlock"}],"ending":true}],
+      "answers": {"a":"yes","b":"yes"},
+      "path": ["p1","p3","p4","p5"],
+      "ending": null,
+      "shown": ["a","b","p3q","p4q","p5q"]
+    },
+    {
+      "name": "only endings use selected closing page",
+      "pages": [{"id":"p1","fields":[{"id":"a","type":"yesNo","config":{"logic":{"branches":[{"target":"bye","conditions":[{"fieldId":"a","operator":"eq","value":"yes"}]},{"target":"p5","conditions":[{"fieldId":"a","operator":"eq","value":"no"}]}]}}},{"id":"b","type":"yesNo","config":{"logic":{"branches":[{"target":"p3","conditions":[{"fieldId":"b","operator":"eq","value":"yes"}]},{"target":"end","conditions":[{"fieldId":"b","operator":"eq","value":"no"}]}]}}}]},{"id":"p2","fields":[{"id":"p2q","type":"yesNo"}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]},{"id":"p4","fields":[{"id":"p4q","type":"yesNo"}]},{"id":"p5","fields":[{"id":"p5q","type":"yesNo"}]},{"id":"bye","fields":[{"id":"thanks","type":"textBlock"}],"ending":true}],
+      "answers": {"a":"yes","b":"no"},
+      "path": ["p1"],
+      "ending": "bye",
+      "shown": ["a","b"]
+    },
+    {
+      "name": "hidden answers neither branch nor reveal dependent questions",
+      "pages": [{"id":"p1","fields":[{"id":"a","type":"yesNo"},{"id":"b","type":"yesNo","config":{"logic":{"show":[{"conditions":[{"fieldId":"a","operator":"eq","value":"yes"}]}],"branches":[{"target":"end","conditions":[{"fieldId":"b","operator":"eq","value":"yes"}]}]}}}]},{"id":"p2","fields":[{"id":"detail","type":"yesNo","config":{"logic":{"show":[{"conditions":[{"fieldId":"b","operator":"eq","value":"no"}]}]}}}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]}],
+      "answers": {"a":"no","b":"yes","detail":"yes"},
+      "path": ["p1","p3"],
+      "ending": null,
+      "shown": ["a","p3q"]
+    },
+    {
+      "name": "conditional question on same page and next page",
+      "pages": [{"id":"p1","fields":[{"id":"a","type":"yesNo"},{"id":"b","type":"yesNo","config":{"logic":{"show":[{"conditions":[{"fieldId":"a","operator":"eq","value":"yes"}]}],"branches":[{"target":"end","conditions":[{"fieldId":"b","operator":"eq","value":"yes"}]}]}}}]},{"id":"p2","fields":[{"id":"detail","type":"yesNo","config":{"logic":{"show":[{"conditions":[{"fieldId":"b","operator":"eq","value":"no"}]}]}}}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]}],
+      "answers": {"a":"yes","b":"no"},
+      "path": ["p1","p2","p3"],
+      "ending": null,
+      "shown": ["a","b","detail","p3q"]
+    },
+    {
+      "name": "match all with stored checkbox and rating",
+      "pages": [{"id":"p1","fields":[{"id":"choice","type":"checkbox","options":[{"id":"x","label":"Икс"}]},{"id":"score","type":"rating","config":{"logic":{"branches":[{"target":"p3","conditions":[{"fieldId":"score","operator":"gt","value":"2"},{"fieldId":"choice","operator":"eq","value":"x"}]}],"fallback":"end"}}}]},{"id":"p2","fields":[{"id":"p2q","type":"yesNo"}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]}],
+      "answers": {"choice":["Икс"],"score":{"value":3}},
+      "path": ["p1","p3"],
+      "ending": null,
+      "shown": ["choice","score","p3q"]
+    },
+    {
+      "name": "fallback when not all conditions hold",
+      "pages": [{"id":"p1","fields":[{"id":"choice","type":"checkbox","options":[{"id":"x","label":"Икс"}]},{"id":"score","type":"rating","config":{"logic":{"branches":[{"target":"p3","conditions":[{"fieldId":"score","operator":"gt","value":"2"},{"fieldId":"choice","operator":"eq","value":"x"}]}],"fallback":"end"}}}]},{"id":"p2","fields":[{"id":"p2q","type":"yesNo"}]},{"id":"p3","fields":[{"id":"p3q","type":"yesNo"}]}],
+      "answers": {"choice":{"selected":["x"]},"score":1},
+      "path": ["p1"],
+      "ending": null,
+      "shown": ["choice","score"]
+    },
+    {
       "name": "no logic: all pages in order",
       "pages": [
         {"id": "p1", "fields": [{"id": "q1", "type": "shortText"}]},
@@ -98,7 +154,7 @@
       "shown": ["q1", "r", "q3"]
     },
     {
-      "name": "first fired jump from the top wins, group children count",
+      "name": "all fired jumps in page order, group children count",
       "pages": [
         {"id": "p1", "next": "p4", "fields": [
           {"id": "g", "type": "group", "children": [
@@ -111,9 +167,9 @@
         {"id": "p4", "fields": [{"id": "q4", "type": "shortText"}]}
       ],
       "answers": {"a1": "o2", "a2": "z"},
-      "path": ["p1", "p3", "p4"],
+      "path": ["p1", "p2", "p3", "p4"],
       "ending": null,
-      "shown": ["a1", "a2", "q3", "q4"]
+      "shown": ["a1", "a2", "q2", "q3", "q4"]
     },
     {
       "name": "page next used when no jump fired",

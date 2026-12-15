@@ -138,6 +138,34 @@ html[data-design='classic'] {
   --field-background-hover: var(--primitive-background-hover);
 }
 
+.sv-control-sm,
+html[data-design='new'] .ant-select-single.ant-select-sm {
+  --app-field-height: var(--app-control-sm);
+  --app-field-radius: var(--app-radius-xs);
+  --app-field-padding: var(--app-space-4);
+  --control-gap: var(--app-space-2);
+}
+
+.sv-control-md,
+.sv-control-lg,
+html[data-design='new'] .ant-select-single:not(.ant-select-sm) {
+  --app-field-height: var(--app-control-md);
+  --app-field-radius: var(--app-radius-sm);
+  --app-field-padding: var(--app-space-5);
+  --control-gap: var(--app-space-3);
+}
+
+.sv-control-lg,
+html[data-design='new'] .ant-select-single.ant-select-lg {
+  --app-field-height: var(--app-control-lg);
+  --app-field-padding: 1.25rem;
+}
+
+/* Ant Select subtracts the border from its padding and shares M and L by default. */
+html[data-design='new'] .ant-select.ant-select-single {
+  --ant-select-padding-horizontal: var(--app-field-padding);
+}
+
 html[data-design='new'] :where(.sv-field) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-field-radius);

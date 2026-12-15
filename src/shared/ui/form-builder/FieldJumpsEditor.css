@@ -1,0 +1,86 @@
+.conditions-drawer { container-type: inline-size; }
+.conditions-footer, .condition-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conditions-footer { justify-content: flex-end; }
+.conditions-layout {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--app-text);
+  font-size: 14px;
+}
+.logic-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.logic-group + .logic-group { margin-top: 24px; }
+.logic-group > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.logic-group > header > svg { color: var(--app-text-secondary); }
+.logic-group strong { font-weight: 500; }
+.logic-group > header p { grid-column: 2 / -1; margin: 0; color: var(--app-text-secondary); font-size: 13px; }
+.condition-card {
+  min-width: 0;
+  scroll-margin-block: 12px;
+  padding: 0 4px 4px 14px;
+  border-left: 4px solid var(--app-border-secondary);
+}
+.condition-summary {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--app-text-secondary);
+  cursor: pointer;
+}
+.condition-summary:hover { color: var(--app-text); }
+.condition-body, .condition-row, .condition-action, .condition-destination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.condition-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 4px;
+}
+.condition-collapse[inert] {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+}
+.condition-body {
+  min-height: 0;
+  align-content: start;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .condition-collapse {
+    transition: grid-template-rows 220ms ease, margin-top 220ms ease, opacity 160ms ease;
+  }
+}
+.condition-row { grid-template-columns: minmax(0, 1fr) 36px; align-items: center; }
+.condition-row > button:last-child:not(:first-child) { grid-area: 1 / 2; }
+.condition-comparison { grid-area: 2 / 1; display: grid; gap: 8px; grid-template-columns: 134px minmax(0, 1fr); }
+.condition-divider { justify-self: start; }
+.condition-card > .condition-action { margin-top: 14px; }
+.logic-group [data-slot="select-trigger"] { justify-content: flex-start; gap: 8px; }
+.logic-group [data-slot="select-trigger"] > svg:last-child { margin-left: auto; flex: none; }
+@container (max-width: 490px) {
+  .condition-comparison { grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; }
+  .condition-row[data-multiple="false"] > :first-child { grid-column: 1 / -1; }
+  .logic-clear-label { display: none; }
+}

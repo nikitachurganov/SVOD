@@ -6,16 +6,16 @@ import { figmaDesignsFor } from '../figma';
 import { sizeControl } from '../sizeControl';
 import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 
-type InputArgs = ComponentProps<typeof Input> & { label: string };
+type InputArgs = ComponentProps<typeof Input> & { label: string; filled?: boolean };
 
-function LabeledInput({ label, id, ...props }: InputArgs) {
+function LabeledInput({ label, id, filled, ...props }: InputArgs) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const error = props['aria-invalid'] === true;
   return (
     <div className="grid max-w-sm gap-1">
       <Label htmlFor={inputId}>{label}</Label>
-      <Input {...props} id={inputId} aria-describedby={props['aria-describedby'] ?? (error ? inputId + '-error' : undefined)} />
+      <Input key={String(filled)} defaultValue={filled ? 'anna@example.com' : error ? 'example' : ''} {...props} id={inputId} aria-describedby={props['aria-describedby'] ?? (error ? inputId + '-error' : undefined)} />
       {error && <span id={inputId + '-error'} className="text-xs text-destructive">Введите корректный адрес</span>}
     </div>
   );
@@ -33,7 +33,9 @@ const meta = {
   },
   args: { size: 'middle', background: 'white', label: 'Электронная почта', placeholder: 'example@mail.ru', type: 'email', disabled: false, 'aria-invalid': false },
   argTypes: {
-    size: sizeControl,
+    // The native HTML size is numeric, but Figma links use the control size names.
+    size: { ...sizeControl, type: 'string' },
+    filled: { name: 'Заполнено', control: 'boolean' },
     background: { name: 'Фон поля', ...fieldBackgroundControl },
     label: { name: 'Подпись', control: 'text' },
     'aria-invalid': { control: 'boolean' },

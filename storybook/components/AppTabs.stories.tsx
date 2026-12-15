@@ -15,14 +15,18 @@ const meta = {
   id: 'navigation-apptabs',
   tags: ['autodocs'],
   args: { size: 'middle' },
-  argTypes: { size: sizeControl },
+  argTypes: {
+    size: sizeControl,
+    selected: { name: 'Выбор', options: ['overview', 'form'], control: 'select' },
+    presentation: { name: 'Оформление', options: ['plate', 'line'], control: 'select' },
+  },
   parameters: {
     design: figmaDesignsFor('navigation-apptabs--default'),
     docs: { description: { component: 'Вкладки панели поддерживают оформление с подложкой и подчёркиванием.' } },
     sourceFiles: ['src/shared/ui/AppTabs.tsx'],
   },
   render: ({ size, presentation, selected }) => presentation ? (
-    <AppTabs size={size} items={items} variant={presentation} defaultActiveKey={selected} />
+    <AppTabs key={selected} size={size} items={items} variant={presentation} defaultActiveKey={selected} />
   ) : (
     <div className="grid gap-8">
       <AppTabs size={size} items={items} variant="plate" />

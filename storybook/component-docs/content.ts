@@ -74,11 +74,12 @@ const fieldStates: [string, string][] = [
   ['Наведение', 'Лёгкое изменение фона'],
   ['Фокус', 'Сплошной контур 1 px'],
 ];
-const fieldHeight: [string, string] = ['Высота', 'S · 36 px, M · 44 px, L · 64 px'];
-const fieldSpecs: [string, string][] = [
-  fieldHeight, ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Отступ до подписи', '4 px'],
-  ...fieldStates,
+const controlSpecs: [string, string][] = [
+  ['Высота S / M / L', '36 / 44 / 64 px'], ['Скругление S / M / L', '8 / 12 / 12 px'],
+  ['Отступы слева и справа', '12 / 16 / 20 px'], ['Зазор до иконки', '4 / 8 / 8 px'],
 ];
+const sizeMatrix = { title: 'Размеры', rows: buttonSizes };
+const fieldSpecs: [string, string][] = [...controlSpecs, ['Отступ до подписи', '4 px'], ...fieldStates];
 const tabsStyles = [example('С подложкой', { presentation: 'plate' }), example('С линией', { presentation: 'line' })];
 const navStates = (first: string, second: string) => [
   example('Первая вкладка', { selected: first }), example('Вторая вкладка', { selected: second }), hover, focus,
@@ -123,7 +124,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
       'Tab переводит фокус на кнопку: кольцо #FC8507 толщиной 2 px с прозрачным отступом 2 px. Enter и пробел запускают действие. При нажатии меняется фон, положение кнопки сохраняется.',
       'Загрузка блокирует повторное нажатие. Индикатор занимает слот иконки.',
     ],
-    specs: [['Высота S / M / L', '36 / 44 / 64 px'], ['Скругление S / M / L', '8 / 12 / 12 px'], ['Отступы слева и справа', '12 / 16 / 20 px'], ['Зазор до иконки', '4 / 8 / 8 px'], ['Начертание текста', 'Regular (400)']],
+    specs: [...controlSpecs, ['Начертание текста', 'Regular (400)']],
     matrices: [...buttonMatrices, { title: 'Слот иконки', rows: [
       example('Без иконки', { iconSlot: 'absent' }),
       example('Иконка слева', { iconSlot: 'present', iconPlacement: 'start' }),
@@ -183,22 +184,22 @@ export const componentDocs: Record<string, ComponentDoc> = {
   'form-input': {
     usage: ['Подпись остаётся видимой после ввода. Placeholder подсказывает формат. Сообщение об ошибке показывайте рядом с полем и передавайте aria-invalid.'],
     specs: fieldSpecs,
-    matrices: [{ columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { defaultValue: 'anna@example.com' }), example('Ошибка', { 'aria-invalid': true, defaultValue: 'example' }), disabled] }],
+    matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { defaultValue: 'anna@example.com' }), example('Ошибка', { 'aria-invalid': true, defaultValue: 'example' }), disabled] }],
   },
   'form-phoneinput': {
     usage: ['Используйте для российского номера. Маска подсказывает формат и сохраняется при вставке. Сообщение об ошибке размещайте рядом с полем.'],
-    specs: [fieldHeight, ['Маска', '+7 (___) ___-__-__'], ...fieldStates],
-    matrices: [{ columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { value: '+79000000000' }), example('Ошибка', { status: 'error' }), disabled] }],
+    specs: [...controlSpecs, ['Маска', '+7 (___) ___-__-__'], ...fieldStates],
+    matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { value: '+79000000000' }), example('Ошибка', { status: 'error' }), disabled] }],
   },
   'form-textarea': {
     usage: ['Используйте для развёрнутых ответов. Поле растёт по мере ввода. Для обязательного вопроса передавайте required.'],
-    specs: [['Минимальная высота примера', '44 px'], ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ...fieldStates],
-    matrices: [{ columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { initialValue: 'Добавить быстрый поиск по проектам' }), example('Ошибка', { invalid: true }), disabled, example('Обязательный вопрос', { required: true, question: true })] }],
+    specs: [...fieldSpecs, ['Высота', 'Минимальная для одной строки. При fixedRows зависит от числа строк.']],
+    matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { initialValue: 'Добавить быстрый поиск по проектам' }), example('Ошибка', { invalid: true }), disabled, example('Обязательный вопрос', { required: true, question: true })] }],
   },
   'form-select': {
     usage: ['Подходит для одного выбора из раскрывающегося списка. Показывайте placeholder до выбора и используйте disabled для недоступных пунктов.'],
-    specs: [fieldHeight, ['Скругление', '12 px'], ['Отступы слева и справа', '12 px'], ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
-    matrices: [{ rows: [normal, hover, focus, frame('Открыто', { initialOpen: true }, 240), example('Выбрано', { defaultValue: 'survey' }), disabled, example('Ошибка', { invalid: true })],
+    specs: [...controlSpecs, ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
+    matrices: [sizeMatrix, { rows: [normal, hover, focus, frame('Открыто', { initialOpen: true }, 240), example('Выбрано', { defaultValue: 'survey' }), disabled, example('Ошибка', { invalid: true })],
       columns: fieldBackgrounds }],
     theme: frame('Выбор проекта', { defaultValue: 'survey' }, 216),
   },
@@ -223,8 +224,9 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'navigation-tabs': {
     usage: ['Переключайте разделы страницы, фильтры и период оплаты. Для короткого списка вариантов передайте options и доступное название группы.'],
-    specs: [['Активная вкладка', 'defaultValue или value'], ['Высота', 'Plate — 44 px, Compact — 32 px'], ['Скругления', 'Контейнер — 8 px, подложка и фокус — 4 px'], ['Подложка', 'Перемещение и изменение ширины за 300 мс. При ограничении движения переключается сразу.']],
+    specs: [...controlSpecs, ['Активная вкладка', 'defaultValue или value'], ['По умолчанию', 'Plate — M, Compact — S'], ['Подложка внутри группы', 'Отступ 4 px, радиус 4 / 8 / 8 px'], ['Подложка', 'Перемещение и изменение ширины за 300 мс. При ограничении движения переключается сразу.']],
     matrices: [
+      sizeMatrix,
       { rows: navStates('form', 'responses') },
       { title: 'Фильтр', rows: [example('Все', { selected: 'all' }), example('Активные', { selected: 'active' }), example('Недоступно', { selected: 'all', disabled: true })] },
       { title: 'Период оплаты', rows: [example('Месяц', { selected: 'month' }), example('Год', { selected: 'year' })] },
@@ -232,12 +234,12 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'navigation-apptabs': {
     usage: ['Используйте вкладки с подложкой или подчёркиванием для переключения контента. Недоступные разделы могут оставаться видимыми.'],
-    specs: [['Оформление', 'plate / line'], ['Выбор', 'defaultActiveKey или activeKey']],
+    specs: [...controlSpecs, ['Оформление', 'Размеры сегментов относятся к plate. У line есть только подчёркивание.'], ['Выбор', 'defaultActiveKey или activeKey']],
     matrices: [{ rows: navStates('overview', 'form'), columns: tabsStyles }],
   },
   'navigation-pagetabs': {
     usage: ['Используйте для переключения разделов страницы. Выбранной вкладкой управляет экран.'],
-    specs: [['Оформление', 'С подложкой или подчёркиванием'], ['Выбор', 'value и onChange']],
+    specs: [...controlSpecs, ['Оформление', 'Размеры сегментов относятся к варианту с подложкой. Для линии задайте underlined.'], ['Выбор', 'value и onChange']],
     matrices: [{ rows: navStates('overview', 'form'), columns: tabsStyles }],
   },
   'navigation-pagination': {

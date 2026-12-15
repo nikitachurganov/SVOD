@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef, type CSSProperties, type TextareaHTMLAttributes } from 'react';
+import { useLayoutEffect, useState, type CSSProperties, type TextareaHTMLAttributes } from 'react';
+import { useElementWidth } from '../../hooks/useElementWidth';
 import type { FieldBackground } from '../fieldBackground';
+import { controlSizes, type FieldSize } from '../fieldSize';
+import { cn } from '@/lib/utils';
 
 interface AutoGrowInputProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'rows'> {
@@ -11,6 +14,7 @@ interface AutoGrowInputProps
   /** Show a fixed number of rows and scroll longer text inside the field. */
   fixedRows?: number;
   background?: FieldBackground;
+  size?: FieldSize;
 }
 
 /**
@@ -25,24 +29,27 @@ export const AutoGrowInput = ({
   multiline = false,
   fixedRows,
   background,
+  size = 'middle',
   className,
   ...rest
 }: AutoGrowInputProps) => {
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const [element, setElement] = useState<HTMLTextAreaElement | null>(null);
+  const width = useElementWidth(fixedRows === undefined ? element : null);
 
   useLayoutEffect(() => {
-    const element = ref.current;
     if (!element || fixedRows !== undefined) return;
-    element.style.height = 'auto';
-    element.style.height = `${element.scrollHeight}px`;
-  }, [value, fixedRows]);
+    element.style.setProperty('height', 'auto');
+    const border = background ? element.offsetHeight - element.clientHeight : 0;
+    element.style.setProperty('height', `${element.scrollHeight + border}px`);
+  }, [element, value, fixedRows, width, background, size]);
 
   return (
     <textarea
       {...rest}
-      className={background ? ['sv-field', className].filter(Boolean).join(' ') : className}
+      className={background ? cn('sv-field min-h-[var(--app-field-height)] px-[var(--app-field-padding)] py-[max(0px,calc((var(--app-field-height)-1lh-2px)/2))]', controlSizes[size], className) : className}
+      data-size={background ? size : undefined}
       data-field-background={background}
-      ref={ref}
+      ref={setElement}
       rows={fixedRows ?? 1}
       value={value}
       onChange={(event) =>
@@ -59,7 +66,7 @@ export const AutoGrowInput = ({
         overflowX: 'hidden',
         overflowY: fixedRows !== undefined ? 'auto' : 'hidden',
         fontFamily: 'inherit',
-        lineHeight: 'inherit',
+        lineHeight: background ? undefined : 'inherit',
         ...style,
       }}
     />

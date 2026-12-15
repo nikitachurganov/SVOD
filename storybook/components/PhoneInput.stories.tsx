@@ -5,11 +5,12 @@ import { figmaDesignsFor } from '../figma';
 import { sizeControl } from '../sizeControl';
 import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 
-function PhoneExample(args: React.ComponentProps<typeof PhoneInput>) {
+type PhoneArgs = React.ComponentProps<typeof PhoneInput> & { filled?: boolean };
+function PhoneExample({ filled, ...args }: PhoneArgs) {
   const id = useId();
   return <div className="max-w-sm">
     <label htmlFor={id}>Телефон</label>
-    <PhoneInput id={id} {...args} />
+    <PhoneInput id={id} value={filled ? '+79000000000' : undefined} {...args} />
   </div>;
 }
 
@@ -23,13 +24,14 @@ const meta = {
     docs: { description: { component: 'Поле форматирует номер при вводе и поддерживает вставку из буфера обмена.' } },
     sourceFiles: ['src/shared/ui/PhoneInput.tsx'],
   },
-  args: { size: 'small', background: 'white', disabled: false },
+  args: { size: 'middle', background: 'white', disabled: false },
   argTypes: {
     size: sizeControl,
+    filled: { name: 'Заполнено', control: 'boolean' },
     background: { name: 'Фон поля', ...fieldBackgroundControl },
   },
-  render: (args) => <PhoneExample {...args} />,
-} satisfies Meta<typeof PhoneInput>;
+  render: (args: PhoneArgs) => <PhoneExample {...args} />,
+} satisfies Meta<PhoneArgs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

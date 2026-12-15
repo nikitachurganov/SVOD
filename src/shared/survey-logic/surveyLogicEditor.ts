@@ -5,10 +5,13 @@
 import type { FormFieldInstance, FormPageInstance } from '../types/form-builder.types';
 import {
   END_TARGET,
-  JUMP_FIELD_TYPES,
+  conditionUsage,
+  questionLogic,
+  type QuestionLogic,
+  type Condition,
+  type Operator,
   fieldOptions,
   isEnding,
-  jumpsOf,
   leafFields,
 } from './surveyLogic';
 
@@ -39,22 +42,49 @@ export const targetOptions = (pages: FormPageInstance[], fromIndex: number): Tar
   { value: END_TARGET, label: 'Завершить опрос' },
 ];
 
-export const canHaveJumps = (field: FormFieldInstance): boolean => JUMP_FIELD_TYPES.has(field.type);
-
-/** New config with the jump of one option set (target) or removed (null) */
-export const withJump = (
-  field: FormFieldInstance,
-  optionId: string,
-  target: string | null,
-): Record<string, unknown> => {
-  const jumps = { ...jumpsOf(field) };
-  if (target) jumps[optionId] = target;
-  else delete jumps[optionId];
-  const config = { ...(field.config ?? {}) };
-  if (Object.keys(jumps).length) config.jumps = jumps;
-  else delete config.jumps;
+export function withQuestionLogic(field: FormFieldInstance, logic: QuestionLogic) {
+  const config = { ...field.config };
+  delete config.jumps;
+  if (logic.show.length || logic.branches.length || logic.fallback) config.logic = logic;
+  else delete config.logic;
   return config;
-};
+}
+
+export const questionList = (pages: FormPageInstance[]) =>
+  pages.flatMap((page) => isEnding(page) ? [] : leafFields(page.fields))
+    .filter((field) => field.type !== 'textBlock');
+
+export function operatorsFor(field: FormFieldInstance): Operator[] {
+  const basic: Operator[] = ['answered', 'empty'];
+  if (fieldOptions(field).length) return ['eq', 'neq', ...basic];
+  if (field.type === 'number' || field.type === 'rating') return ['eq', 'neq', 'gt', 'lt', ...basic];
+  if (['shortText', 'longText', 'email', 'phone', 'fullName'].includes(field.type)) {
+    return ['eq', 'neq', 'contains', ...basic];
+  }
+  return basic;
+}
+
+export function newCondition(source: FormFieldInstance): Condition {
+  return { fieldId: source.id, operator: operatorsFor(source)[0], value: '' };
+}
+
+export function validCondition(condition: Condition, sources: FormFieldInstance[]): boolean {
+  const source = sources.find((field) => field.id === condition.fieldId);
+  if (!source || !operatorsFor(source).includes(condition.operator)) return false;
+  if (condition.operator === 'answered' || condition.operator === 'empty') return true;
+  if (!condition.value.trim()) return false;
+  const options = fieldOptions(source);
+  if (options.length) return options.some((option) => option.id === condition.value);
+  if (source.type === 'number' || source.type === 'rating') return Number.isFinite(Number(condition.value));
+  return true;
+}
+
+function destinations(field: FormFieldInstance) {
+  const { branches, fallback } = questionLogic(field);
+  const targets = branches.map((branch) => branch.target);
+  if (fallback) targets.push(fallback);
+  return new Set(targets);
+}
 
 const mapFields = (
   fields: FormFieldInstance[],
@@ -73,13 +103,11 @@ export const removePageReferences = (
     const kept: FormPageInstance = { ...page };
     if (kept.next === pageId) delete kept.next;
     kept.fields = mapFields(page.fields, (field) => {
-      const jumps = jumpsOf(field);
-      if (!Object.values(jumps).includes(pageId)) return field;
-      let current = field;
-      for (const [optionId, target] of Object.entries(jumps)) {
-        if (target === pageId) current = { ...current, config: withJump(current, optionId, null) };
-      }
-      return current;
+      if (!destinations(field).has(pageId)) return field;
+      const logic = questionLogic(field);
+      logic.branches = logic.branches.filter((rule) => rule.target !== pageId);
+      if (logic.fallback === pageId) delete logic.fallback;
+      return { ...field, config: withQuestionLogic(field, logic) };
     });
     return kept;
   });
@@ -89,19 +117,13 @@ export interface IncomingJump {
   text: string;
 }
 
-/** What leads to the page: «Страница 1: «Вы клиент?» → Нет» */
+/** Questions and page defaults leading to this page. */
 export const incomingJumps = (pages: FormPageInstance[], pageId: string): IncomingJump[] => {
   const out: IncomingJump[] = [];
   pages.forEach((page, index) => {
     for (const field of leafFields(page.fields)) {
-      const jumps = jumpsOf(field);
-      for (const option of fieldOptions(field)) {
-        if (jumps[option.id] === pageId) {
-          out.push({
-            fromPage: index,
-            text: `«${clip(field.label || 'Без названия', 30)}» → ${clip(option.label, 24)}`,
-          });
-        }
+      if (destinations(field).has(pageId)) {
+        out.push({ fromPage: index, text: `«${clip(field.label || 'Без названия', 30)}»` });
       }
     }
     if (page.next === pageId) out.push({ fromPage: index, text: 'после страницы' });
@@ -112,6 +134,7 @@ export const incomingJumps = (pages: FormPageInstance[], pageId: string): Incomi
 export interface LogicProblem {
   pageIndex: number;
   message: string;
+  blocking?: boolean;
 }
 
 const pageIndexOf = (pages: FormPageInstance[], id: string): number =>
@@ -123,6 +146,7 @@ export const logicProblems = (pages: FormPageInstance[]): LogicProblem[] => {
   const isForward = (from: number, target: string) =>
     target === END_TARGET || pageIndexOf(pages, target) > from;
 
+  const sources: FormFieldInstance[] = [];
   pages.forEach((page, index) => {
     const n = index + 1;
     if (isEnding(page)) {
@@ -141,18 +165,27 @@ export const logicProblems = (pages: FormPageInstance[]): LogicProblem[] => {
       });
     }
     for (const field of leafFields(page.fields)) {
-      const jumps = jumpsOf(field);
-      if (!Object.keys(jumps).length) continue;
-      const options = fieldOptions(field);
-      for (const option of options) {
-        const target = jumps[option.id];
-        if (target && !isForward(index, target)) {
-          problems.push({
-            pageIndex: index,
-            message: `Страница ${n}, «${clip(field.label || 'Без названия', 30)}»: ответ «${clip(option.label, 24)}» ведёт на страницу выше. Переход назад не работает.`,
-          });
-        }
+      if (field.type === 'textBlock') continue;
+      const logic = questionLogic(field);
+      const badDisplay = logic.show.some((rule) => rule.conditions.some((c) => !validCondition(c, sources)));
+      sources.push(field);
+      if ((logic.branches.length && conditionUsage(logic.branches, sources).duplicates.size) ||
+          (logic.show.length && conditionUsage(logic.show, sources).duplicates.size)) {
+        problems.push({
+          pageIndex: index,
+          blocking: true,
+          message: `Страница ${n}, «${clip(field.label || 'Без названия', 30)}» — условия повторяются. Измените их или удалите повтор.`,
+        });
       }
+      const badJump = logic.branches.some((rule) => rule.conditions.some((c) => !validCondition(c, sources)));
+      if (badDisplay || badJump || [...destinations(field)].some((target) => !isForward(index, target))) {
+        problems.push({
+          pageIndex: index,
+          message: `«${clip(field.label || 'Без названия', 30)}» — проверьте условия. Вопрос, ответ или страница больше недоступны.`,
+        });
+      }
+      if (!logic.branches.length && !logic.show.length) continue;
+      const options = fieldOptions(field);
       const labels = options.map((o) => o.label.trim().toLowerCase());
       if (new Set(labels).size !== labels.length) {
         problems.push({
@@ -178,7 +211,7 @@ export const logicProblems = (pages: FormPageInstance[]): LogicProblem[] => {
     const page = pages[index];
     if (isEnding(page)) continue;
     for (const field of leafFields(page.fields)) {
-      for (const target of Object.values(jumpsOf(field))) {
+      for (const target of destinations(field)) {
         const t = pageIndexOf(pages, target);
         if (t > index) queue.push(t);
       }

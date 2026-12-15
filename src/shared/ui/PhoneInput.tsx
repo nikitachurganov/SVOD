@@ -23,7 +23,8 @@ import {
   parsePhoneValueToNationalDigits,
   removeDigitAt,
 } from '../utils/phoneMask';
-import { fieldSizes, type FieldSize } from './fieldSize';
+import { IS_CLASSIC } from '../config/design';
+import { controlSizes, classicFieldSizes, type FieldSize } from './fieldSize';
 import type { FieldBackground } from './fieldBackground';
 
 export interface PhoneInputProps {
@@ -56,7 +57,7 @@ const renderStyledMask = (display: string) =>
   ));
 
 export const PhoneInput = ({
-  size,
+  size = IS_CLASSIC ? undefined : 'middle',
   background = 'white',
   id,
   value = '',
@@ -240,7 +241,7 @@ export const PhoneInput = ({
       data-field-background={background}
       className={[
         'app-phone-input',
-        size && fieldSizes[size],
+        size && (IS_CLASSIC ? classicFieldSizes[size] : controlSizes[size]),
         size && 'flex items-stretch *:[font-size:inherit]',
         focused ? 'app-phone-input--focused' : '',
         showMaskPlaceholder ? 'app-phone-input--placeholder' : '',

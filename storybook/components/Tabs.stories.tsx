@@ -39,7 +39,10 @@ const meta = {
   id: 'navigation-tabs',
   tags: ['autodocs'],
   args: { size: 'middle' },
-  argTypes: { size: sizeControl },
+  argTypes: {
+    size: sizeControl,
+    selected: { name: 'Выбор', options: ['form', 'responses', 'all', 'active', 'month', 'year'], control: 'select' },
+  },
   parameters: {
     docs: { description: { component: 'Переключает раздел, фильтр или период. Фон плавно перемещается к выбранной вкладке.' } },
     sourceFiles: ['src/components/ui/tabs.tsx'],

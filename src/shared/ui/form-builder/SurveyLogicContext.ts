@@ -6,6 +6,7 @@ export interface SurveyLogicContextValue {
   pages: FormPageInstance[];
   /** Index of the page being edited: jumps can lead only below it */
   pageIndex: number;
+  addEndings: (endings: FormPageInstance[]) => void;
 }
 
 /** Present only in the survey builder: forms of requests have no answer jumps */

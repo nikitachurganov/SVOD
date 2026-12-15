@@ -427,7 +427,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
     const path = surveyPath(pages, raw);
     try {
       await fillRef.current?.validateFields(
-        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)),
+        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)).filter((id) => path.shown.has(id)),
       );
       setIsSubmitting(true);
       await new Promise<void>((resolve) => setTimeout(resolve, 500));
@@ -442,7 +442,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
 
   const handleNext = async () => {
     if (!currentPage) return;
-    const ids = collectFieldIds(currentPage.fields);
+    const ids = collectFieldIds(currentPage.fields).filter((id) => nav.shown.has(id));
     try {
       await fillRef.current?.validateFields(ids);
     } catch {
@@ -507,6 +507,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
               ref={fillRef}
               pages={pages}
               pageIndex={nav.current}
+              shown={nav.shown}
               legacyStore={store}
               onValuesChange={nav.onValuesChange}
             />
@@ -684,7 +685,11 @@ export const FormEditor = ({
   // ── Answer jumps (surveys only) ──
   const activePageIndex = Math.max(0, pages.findIndex((p) => p.id === activePage?.id));
   const surveyLogic = useMemo(
-    () => (isSurvey ? { pages, pageIndex: activePageIndex } : null),
+    () => (isSurvey ? {
+      pages,
+      pageIndex: activePageIndex,
+      addEndings: (endings: FormPageInstance[]) => setPages((prev) => [...prev, ...endings]),
+    } : null),
     [isSurvey, pages, activePageIndex],
   );
   const allProblems = useMemo(() => (isSurvey ? logicProblems(pages) : []), [isSurvey, pages]);
@@ -1111,6 +1116,12 @@ export const FormEditor = ({
 
     setTitleError(null);
 
+    const conflict = allProblems.find((problem) => problem.blocking);
+    if (conflict) {
+      setSaveError(conflict.message);
+      return;
+    }
+
     const totalFields = pages.reduce((count, page) => {
       return count + page.fields.reduce((c, field) => {
         if (field.type === 'group') return c + (field.children?.length ?? 0);
@@ -1140,7 +1151,7 @@ export const FormEditor = ({
       savingNavigation.current = false;
       setIsSaving(false);
     }
-  }, [formTitle, pages, onSave, isSurvey, methodology, entityName, aiEntries, aiHistoryStorageKey]);
+  }, [formTitle, pages, onSave, isSurvey, methodology, entityName, aiEntries, aiHistoryStorageKey, allProblems]);
 
   // ── AI builder ───────────────────────────────────────────────────────────────
   const replaceFormState = useCallback(
@@ -1163,12 +1174,15 @@ export const FormEditor = ({
   );
 
   const handleAddPage = () => {
+    // Keep trailing endings available as forward targets for the new page.
+    let insertAt = pages.length;
+    while (insertAt > 0 && pages[insertAt - 1].ending) insertAt--;
     const newPage: FormPageInstance = {
       id: crypto.randomUUID(),
-      title: `Страница ${pages.length + 1}`,
+      title: `Страница ${insertAt + 1}`,
       fields: [],
     };
-    setPages((prev) => [...prev, newPage]);
+    setPages((prev) => [...prev.slice(0, insertAt), newPage, ...prev.slice(insertAt)]);
     setActivePageId(newPage.id);
   };
 
@@ -1605,12 +1619,12 @@ export const FormEditor = ({
                     // New design: the side fields come from the container (form-editor__body)
                     padding: IS_CLASSIC ? '8px 12px calc(8px + env(safe-area-inset-bottom))' : '8px 0 calc(8px + env(safe-area-inset-bottom))',
                     background: 'var(--app-surface)',
-                    borderTop: '1px solid var(--app-border-secondary)',
+                    borderTop: IS_CLASSIC ? '1px solid var(--app-border-secondary)' : undefined,
                   }}
                 >
                   <Button
                     block
-                    size="large"
+                    size={IS_CLASSIC ? 'large' : 'middle'}
                     type="primary"
                     icon={<PlusOutlined />}
                     onClick={() => {
