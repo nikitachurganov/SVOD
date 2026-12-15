@@ -8,6 +8,7 @@
 - [docs/DEPLOYMENT_VPS.md](docs/DEPLOYMENT_VPS.md) — первичная установка на VPS
 - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — обзор продукта и стека
 - [Подключение через MCP](docs/MCP.md) — настройка Claude, Cursor и ChatGPT
+- [Скиллы Codex и Claude Code](.codex/README.md) — работа с проектом на другом компьютере
 
 ## Сервис «Опросы»
 

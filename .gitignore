@@ -18,6 +18,7 @@ dist-surveys/
 storybook-static/
 artifacts/home-refactor/
 artifacts/mcp-release/
+artifacts/product-hunt/.tools/
 dist-ssr/
 *.local
 
@@ -86,8 +87,21 @@ docker-compose.yml
 # Misc
 # =====================
 coverage/
+/sdms-tasks.zip
 # VLESS proxy config contains secrets
 deploy/xray/config.json
-# Local editor/agent settings
+# Project skills travel with the repository. Keep personal agent state local.
+/.codex/*
+!/.codex/README.md
+!/.codex/agents/
+!/.codex/skills/
+!/.codex/rules/
+!/.agents/
+!/.agents/skills/
+!/.claude/
+!/.claude/skills/
+.claude/worktrees/
+.claude/projects/
+.claude/logs/
 .claude/settings.local.json
 docs/.obsidian/
