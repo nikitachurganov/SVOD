@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from 'antd';
 import { useSearchParams } from 'react-router-dom';
@@ -5,16 +6,23 @@ import { AdminRequestsTab } from '../components/admin/AdminRequestsTab';
 import { AdminStatsTab } from '../components/admin/AdminStatsTab';
 import { AdminUserDrawer } from '../components/admin/AdminUserDrawer';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
-import { listPlanRequests } from '../shared/api/admin.api';
+import type { Support } from '@/types/support';
+import { SupportDesk } from '@/components/support/SupportDesk';
+import { supportInfo, listPlanRequests } from '../shared/api/admin.api';
 import { PageTabs } from '../shared/ui/PageTabs';
 import './AdminPage.css';
 
-type AdminTabKey = 'users' | 'requests' | 'stats';
+type AdminTabKey = 'users' | 'requests' | 'stats' | 'payments' | 'refunds' | 'audit' | 'deliveries' | 'telegram';
 
 const TAB_LABELS: Record<AdminTabKey, string> = {
   users: 'Пользователи',
   requests: 'Заявки на тариф',
   stats: 'Сводка',
+  payments: 'Платежи',
+  refunds: 'Возвраты',
+  audit: 'Журнал действий',
+  deliveries: 'Доставка',
+  telegram: 'Telegram',
 };
 
 const TAB_KEYS = Object.keys(TAB_LABELS) as AdminTabKey[];
@@ -27,7 +35,15 @@ export const AdminPage = () => {
   const requested = params.get('tab');
   const activeTab: AdminTabKey = isTab(requested) ? requested : 'users';
 
-  const [openUserId, setOpenUserId] = useState<string | null>(null);
+  const [support, setSupport] = useState<Support>();
+  const [openUserId, setOpenUserId] = useState<string | null>(() =>
+    activeTab === 'users' ? params.get('user_id') : null,
+  );
+  const keys = TAB_KEYS.filter(
+    (key) =>
+      ['users', 'requests', 'stats'].includes(key) ||
+      (support && (key === 'payments' ? support.payments : key === 'telegram' ? support.telegram : true)),
+  );
   const [pending, setPending] = useState(0);
   // Bumped when something is saved, so every list behind it loads again
   const [refreshKey, setRefreshKey] = useState(0);
@@ -46,6 +62,26 @@ export const AdminPage = () => {
     };
   }, [refreshKey]);
 
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      if (!document.hidden)
+        supportInfo()
+          .then((s) => {
+            if (active) setSupport(s);
+          })
+          .catch((e) => {
+            if (active && isAxiosError(e) && [401, 403].includes(e.response?.status ?? 0)) setSupport(undefined);
+          });
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [refreshKey]);
+
   const changed = useCallback(() => setRefreshKey((key) => key + 1), []);
 
   return (
@@ -59,7 +95,11 @@ export const AdminPage = () => {
           aria-label="Разделы администрирования"
           value={activeTab}
           onChange={(key) => setParams(key === 'users' ? {} : { tab: key }, { replace: true })}
-          tabs={TAB_KEYS.map((key) => ({ key, label: TAB_LABELS[key], count: key === 'requests' ? pending : undefined }))}
+          tabs={keys.map((key) => ({
+            key,
+            label: TAB_LABELS[key],
+            count: key === 'requests' ? pending : key === 'refunds' ? support?.new : undefined,
+          }))}
           renderClassicLabel={(tab) =>
             tab.count ? (
               <Badge count={tab.count} size="small" offset={[8, -2]}>
@@ -76,13 +116,34 @@ export const AdminPage = () => {
         {activeTab === 'users' ? (
           <AdminUsersTab onOpenUser={setOpenUserId} refreshKey={refreshKey} />
         ) : activeTab === 'requests' ? (
-          <AdminRequestsTab onOpenUser={setOpenUserId} onDecided={changed} refreshKey={refreshKey} />
-        ) : (
+          <AdminRequestsTab
+            support={support}
+            requestId={params.get('request_id') ?? undefined}
+            onOpenUser={setOpenUserId}
+            onDecided={changed}
+            refreshKey={refreshKey}
+          />
+        ) : activeTab === 'stats' ? (
           <AdminStatsTab refreshKey={refreshKey} />
+        ) : support && keys.includes(activeTab) ? (
+          <SupportDesk
+            key={activeTab}
+            tab={activeTab}
+            support={support}
+            openUser={setOpenUserId}
+            changed={changed}
+          />
+        ) : (
+          <p>Проверяем доступ к разделу. Если раздел не появился, обратитесь к администратору.</p>
         )}
       </div>
 
-      <AdminUserDrawer userId={openUserId} onClose={() => setOpenUserId(null)} onChanged={changed} />
+      <AdminUserDrawer
+        support={support}
+        userId={openUserId}
+        onClose={() => setOpenUserId(null)}
+        onChanged={changed}
+      />
     </div>
   );
 };

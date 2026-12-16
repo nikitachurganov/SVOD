@@ -153,6 +153,7 @@ class AdminAiLogRow(BaseModel):
 
 
 class AdminPlanRequest(BaseModel):
+    assignee_id: uuid.UUID | None = None
     id: uuid.UUID
     user_id: uuid.UUID
     user_email: str

@@ -17,6 +17,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (window.location.pathname === '/support-view') {
+    const path = config.url ?? '';
+    const read = config.method === 'get' && /^\/admin\/support-view\/(surveys|session|survey|results|profile)$/.test(path);
+    const command = config.method === 'post' && /^\/admin\/(users\/[a-f0-9-]+\/support-sessions|support-sessions\/[a-f0-9-]+\/end)$/.test(path);
+    if (!read && !command) throw new Error('В просмотре доступно только чтение');
+  }
   const token = localStorage.getItem('access_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -42,7 +48,7 @@ api.interceptors.response.use(
   (error) => {
     // A wrong password on the sign-in form is not an expired session: let the form show the error
     const isCredentialsRequest = /^\/auth\/(login|register)$/.test(error.config?.url ?? '');
-    if (axios.isAxiosError(error) && error.response?.status === 401 && !isCredentialsRequest) {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && !isCredentialsRequest && window.location.pathname !== '/support-view') {
       localStorage.removeItem('access_token');
       window.location.href = '/auth';
     }

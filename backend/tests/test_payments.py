@@ -1332,14 +1332,15 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
         person = user()
         with patch.object(
             billing_routes.payment_repository, "list_for_user", AsyncMock(return_value=["row"])
-        ) as listing:
+        ) as listing, patch.object(billing_routes.refund_service, "history", AsyncMock(return_value=["row"])) as enrich:
             result = await billing_routes.list_payments(self.session, person)
 
         self.assertEqual(result, ["row"])
+        enrich.assert_awaited_once_with(self.session, person, ["row"], billing_routes.PaymentInfo)
         listing.assert_awaited_once_with(
             self.session,
             person.id,
-            limit=billing_routes.PAYMENT_HISTORY_LIMIT,
+            limit=billing_routes.PAYMENT_HISTORY_LIMIT, offset=0,
             exclude_statuses=(PAYMENT_NEW, PAYMENT_FAILED),
         )
 

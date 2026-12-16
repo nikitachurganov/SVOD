@@ -46,8 +46,13 @@ export const Subscription = example('components/billing/SubscriptionHowItWorks',
 export const Payments = example('components/billing/PaymentHistory', () => <PaymentHistory reloadKey={0} />);
 export const History = example('components/billing/SubscriptionHistory', () => <SubscriptionHistory reloadKey={0} />);
 export const TeamHistory = example('components/billing/TeamPlansPanel', () => <TeamPaymentHistory organizationId={organization.id} />);
-export const TeamPlans = example('components/billing/TeamPlansPanel', () => <TeamPlansPanel summary={teamBilling} />);
+export const TeamPlans = example('components/billing/TeamPlansPanel', () => <TeamPlansPanel summary={{ ...teamBilling, can_buy: true }} />);
+export const TeamPlansReader = example('components/billing/TeamPlansPanel', () => <TeamPlansPanel summary={{ ...teamBilling, can_buy: false }} />);
 export const PublicTeamPlans = example('components/billing/TeamPlansPanel', () => <>
   <TeamPublicCatalog offers={teamBilling.offers} freeTokens={teamBilling.free.quota} signedIn={false} />
   <TeamPlansFaq offers={teamBilling.offers} freeTokens={teamBilling.free.quota} />
 </>);
+
+import {RefundExample,ReplyExample} from './supportExamples'
+export const RefundRequest = example('components/support/Refund', () => <RefundExample/>);
+export const RefundReply = example('components/support/Refund', () => <ReplyExample/>);

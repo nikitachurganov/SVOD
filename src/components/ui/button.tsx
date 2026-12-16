@@ -30,7 +30,7 @@ const buttonVariants = cva(
           : `border-[color:var(--button-border)] bg-card text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
         secondary: IS_CLASSIC
           ? `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${PRESSED_NEUTRAL}`
-          : "bg-[var(--control-gray)] text-foreground hover:bg-[var(--control-gray-hover)] aria-expanded:bg-[var(--control-gray-hover)] active:bg-[var(--control-gray-pressed)]",
+          : "border-border bg-secondary text-secondary-foreground hover:bg-[var(--control-gray-hover)] aria-expanded:bg-[var(--control-gray-hover)] active:bg-[var(--control-gray-pressed)]",
         floating: "bg-popover text-popover-foreground shadow-[0_2px_8px_var(--app-shadow)] hover:bg-[var(--button-floating-hover)] active:bg-[var(--button-floating-pressed)]",
         ghost: IS_CLASSIC
           ? `hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 ${PRESSED_NEUTRAL}`
@@ -41,7 +41,7 @@ const buttonVariants = cva(
           : "bg-destructive-solid text-destructive-foreground hover:bg-destructive-solid-hover active:bg-destructive-solid-hover",
         link: IS_CLASSIC
           ? "text-primary underline-offset-4 hover:underline active:bg-primary/10"
-          : "bg-transparent text-[color:var(--button-link)] hover:text-[color:var(--primitive-background-brand-hover)] disabled:opacity-100 aria-disabled:opacity-100 disabled:text-[color:var(--primitive-text-disabled)] aria-disabled:text-[color:var(--primitive-text-disabled)]",
+          : "bg-transparent text-[color:var(--button-link)] hover:text-[color:var(--primitive-background-brand-hover)] disabled:opacity-100 aria-disabled:opacity-100 disabled:text-[color:var(--app-text-disabled)] aria-disabled:text-[color:var(--app-text-disabled)]",
       },
       size: {
         default: IS_CLASSIC

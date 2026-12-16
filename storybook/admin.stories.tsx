@@ -15,3 +15,9 @@ export const Requests = example('components/admin/AdminRequestsTab', () => <Admi
 export const Stats = example(['components/admin/AdminStatsTab', 'components/admin/AdminUserCharts'], () => <AdminStatsTab refreshKey={0} />);
 export const GrantPlan = example('components/admin/GrantPlanModal', () => <GrantPlanModal open userId={profile.id} overrides={null} onClose={noop} onGranted={noop} />);
 export const User = example(['components/admin/AdminUserDrawer', 'components/admin/AdminUserSurveys'], () => <AdminUserDrawer userId={profile.id} onClose={noop} onChanged={noop} />);
+
+import {SupportExample} from './supportExamples'
+export const Payments = example('components/support/SupportDesk', () => <SupportExample/>);
+export const NoPayments = example('components/support/SupportDesk', () => <SupportExample state="empty"/>);
+export const LoadingPayments = example('components/support/SupportDesk', () => <SupportExample state="loading"/>);
+export const PaymentError = example('components/support/SupportDesk', () => <SupportExample state="error"/>);

@@ -1,3 +1,5 @@
+import {LaunchView} from '../support/SupportView'
+import type {Support} from '@/types/support'
 import { Drawer } from '@/components/ui/drawer';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -280,13 +282,14 @@ const RequestList = ({ requests }: { requests: AdminPlanRequest[] }) =>
   );
 
 interface Props {
+  support?: Support;
   userId: string | null;
   onClose: () => void;
   /** Something was saved: the lists behind the drawer should reload */
   onChanged: () => void;
 }
 
-export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
+export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) => {
   const { user: me } = useAuth();
   const [detail, setDetail] = useState<AdminUserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -329,6 +332,12 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
   const overview = detail && user && subscription && usage && (
     <>
       <AdminDiagnostics
+        actions={support && <div className="support-row" style={{marginBottom:12}}>
+          {support.view && !isSelf && user.role!=='admin' && user.is_active && !user.deletion_requested_at &&
+            <LaunchView key={user.id} id={user.id} name={personName(user)} email={user.email}/>}
+          {support.payments && <a href={'/admin?tab=payments&mode=all&user_id='+user.id}>Журнал платежей</a>}
+          <span>Код #{user.id.slice(0,8).toUpperCase()}</span>
+        </div>}
         key={user.id}
         userId={user.id}
         onEvent={(event) => setDetail((current) => current?.user.id === user.id

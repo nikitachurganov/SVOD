@@ -2876,14 +2876,19 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 .app-phone-input[data-field-background='gray'] {
-  border-color: transparent;
+  border-color: var(--app-border-secondary);
 }
 
 .app-phone-input:hover:not(:focus-within, :has(:disabled)) {
   background-color: var(--field-background-hover, var(--app-field-hover-bg));
 }
 
+.app-phone-input[data-field-background='white']:hover:not(:focus-within, :has(:disabled), .app-phone-input--error) {
+  border-color: var(--app-field-hover-border);
+}
+
 .app-phone-input.app-phone-input--focused {
+  background-color: var(--app-input-bg);
   border-color: var(--app-field-focus-border);
 }
 
@@ -2892,7 +2897,7 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 .app-phone-input:has(:disabled) {
-  background: var(--field-background-disabled, var(--field-background-hover, var(--app-field-disabled-bg)));
+  background: var(--app-field-disabled-bg);
 }
 
 .app-phone-input__mirror {
@@ -2910,6 +2915,10 @@ html[data-theme='dark'] .app-form-fill__logo {
 
 .app-phone-input__char--placeholder {
   color: var(--app-text-placeholder);
+}
+
+.app-phone-input:has(:disabled) :is(.app-phone-input__mirror, .app-phone-input__char--placeholder) {
+  color: var(--app-text-disabled);
 }
 
 .app-phone-input__field {

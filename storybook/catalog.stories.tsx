@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { expect } from 'storybook/test';
 import { Input as AntInput, InputNumber, Select as AntSelect } from 'antd';
 import { Input } from '../src/components/ui/input';
+import { IconButton } from '@/components/ui/icon-button';
+import { Plus } from 'lucide-react';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Tabs } from '@/components/ui/tabs';
 import { AppButton } from '@/shared/ui/AppButton';
@@ -126,6 +128,46 @@ function FigmaTable() {
 }
 
 export const FigmaMap = { name: 'Figma ↔ React', render: () => <FigmaTable /> };
+
+function GrayControls({ disabled = false }: { disabled?: boolean }) {
+  const [comment, setComment] = useState('');
+  return (
+    <div className="grid items-start gap-3 md:grid-cols-3">
+      <div className="flex gap-2">
+        <AppButton type="filled" disabled={disabled}>Добавить</AppButton>
+        <IconButton variant="filled" size="md" disabled={disabled} aria-label="Добавить строку"><Plus /></IconButton>
+      </div>
+      <Input background="gray" disabled={disabled} aria-label="Имя" placeholder="Имя" />
+      <Select disabled={disabled}>
+        <SelectTrigger background="gray" aria-label="Проект" className="w-full"><SelectValue placeholder="Проект" /></SelectTrigger>
+        <SelectContent><SelectItem value="survey">Опрос</SelectItem></SelectContent>
+      </Select>
+      <PhoneInput size="middle" background="gray" disabled={disabled} />
+      <AutoGrowInput background="gray" multiline disabled={disabled} aria-label="Комментарий" placeholder="Комментарий" value={comment} onChange={setComment} />
+      <Input background="white" disabled={disabled} aria-label="Поле с рамкой" placeholder="Поле с рамкой" />
+    </div>
+  );
+}
+
+export const ControlColors = {
+  name: 'Цвета кнопок и полей',
+  render: () => (
+    <main className="mx-auto grid max-w-6xl gap-5 p-6 text-foreground">
+      <h1 className="text-2xl font-semibold">Цвета кнопок и полей</h1>
+      {[
+        ['Страница', 'bg-[var(--app-bg)]'],
+        ['Карточка', 'bg-card'],
+        ['Диалог', 'bg-popover'],
+      ].map(([title, surface]) => (
+        <section key={title} className={'grid gap-4 rounded-xl border border-border p-5 ' + surface}>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <GrayControls />
+          <GrayControls disabled />
+        </section>
+      ))}
+    </main>
+  ),
+};
 
 const sizes = [
   ['small', 'S', 36, 8, 12, 4],

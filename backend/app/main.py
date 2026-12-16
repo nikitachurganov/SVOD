@@ -24,9 +24,19 @@ app.include_router(api_router)
 
 @app.middleware("http")
 async def remember_calling_service(request, call_next):
+    if "X-Support-Session" in request.headers:
+        import re
+        path=request.url.path
+        read=request.method=="GET" and re.fullmatch(r"/admin/support-view/[^/]+", path)
+        end=request.method=="POST" and re.fullmatch(r"/admin/support-sessions/[0-9a-f-]+/end",path)
+        if not (read or end):
+            return Response(status_code=403,headers={"Cache-Control":"no-store"})
     # Links in answers and emails lead to the front end the request came from
     request_service.set_service(request.headers.get(request_service.SERVICE_HEADER))
-    return await call_next(request)
+    response=await call_next(request)
+    if "X-Support-Session" in request.headers:
+        response.headers["Cache-Control"]="private, no-store"
+    return response
 
 
 @app.get("/health")

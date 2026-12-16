@@ -5,7 +5,6 @@ import { ScrollArea } from 'radix-ui';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
 import { ResearchSearchField } from './survey/ResearchSearchField';
 import { IS_CLASSIC } from '../config/design';
-import { useThemeMode } from '../context/theme.context';
 import type { FieldBackground } from './fieldBackground';
 import './ToolPanel.css';
 
@@ -129,15 +128,13 @@ interface ToolPanelProps {
 }
 
 export const ToolPanel = ({
-  searchBackground,
+  searchBackground = 'gray',
   isCompact = false,
   onFieldAdd,
   tapToAdd = false,
   allowTextBlock = false,
 }: ToolPanelProps) => {
   const [search, setSearch] = useState('');
-  const { themeMode } = useThemeMode();
-  const searchFill = searchBackground ?? (themeMode === 'dark' ? 'white' : 'gray');
 
   const groupedByCategory = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -236,7 +233,7 @@ export const ToolPanel = ({
             placeholder="Поиск поля" aria-label="Поиск по полям формы"
             value={search} onChange={(event) => setSearch(event.target.value)} />
         ) : (
-          <ResearchSearchField background={searchFill} clearable
+          <ResearchSearchField background={searchBackground} clearable
             placeholder="Поиск поля" aria-label="Поиск по полям формы"
             value={search} onChange={setSearch} />
         )}

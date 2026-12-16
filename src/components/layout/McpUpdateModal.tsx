@@ -8,6 +8,7 @@ import mcpUpdateImage from '../../assets/mcp-update.jpg';
 import { getMcpConnections } from '../../shared/api/mcp.api';
 import { MCP_PROFILE_PATH } from '../../shared/config/mcp';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
+import {RefundUpdateModal} from './RefundUpdateModal';
 import { useTour } from '../tour/useTour';
 
 const ANNOUNCEMENT_KEY = 'svod.release-announcement-seen:mcp-2026-12-11';
@@ -74,6 +75,8 @@ export function McpUpdateModal({ userId, onboardingOpen }: { userId: string; onb
   );
 
   return (
+    <>
+    <RefundUpdateModal userId={userId} blocked={open||onboardingOpen}/>
     <Dialog open={open} onOpenChange={setOpen}>
       {isPhone ? (
         <BottomSheetContent close={close} onOpenAutoFocus={focusTitle}>
@@ -88,5 +91,6 @@ export function McpUpdateModal({ userId, onboardingOpen }: { userId: string; onb
         </DialogContent>
       )}
     </Dialog>
+    </>
   );
 }

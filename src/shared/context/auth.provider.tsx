@@ -1,3 +1,4 @@
+import api from '../lib/api';
 import {
   useCallback,
   useEffect,
@@ -109,10 +110,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const signOut = useCallback(async () => {
+    if (profile?.role === 'admin') {
+      await api.post('/admin/support-sessions/sign-out', {}, {timeout: 3000}).catch(() => undefined);
+    }
     await signOutRequest();
     setUser(null);
     setProfile(null);
-  }, []);
+  }, [profile?.role]);
 
   const refreshProfile = useCallback(async () => {
     // A refresh that cannot reach the server changes nothing: what is on screen stays

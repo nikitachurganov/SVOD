@@ -108,6 +108,8 @@ async def create_request(
         },
         actor_user_id=user.id,
     )
+    from app.services.support_common import notify
+    notify(session, "plan", request.id, plan_id=str(request.id))
     return request
 
 

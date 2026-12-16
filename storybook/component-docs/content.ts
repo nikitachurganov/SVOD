@@ -71,8 +71,9 @@ const researchStatuses = [
   example('В архиве', { status: 'archived' }),
 ];
 const fieldStates: [string, string][] = [
-  ['Наведение', 'Лёгкое изменение фона'],
-  ['Фокус', 'Сплошной контур 1 px'],
+  ['Gray', 'Общий фон с Filled и тонкая граница для отделения от страницы'],
+  ['Наведение', 'Фон как у Filled при наведении'],
+  ['Фокус', 'Фон белого варианта и сплошной контур 1 px'],
 ];
 const controlSpecs: [string, string][] = [
   ['Высота S / M / L', '36 / 44 / 64 px'], ['Скругление S / M / L', '8 / 12 / 12 px'],
@@ -119,6 +120,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'actions-button': {
     usage: [
+      'Filled и серые поля используют общий непрозрачный фон. В обеих темах цвет совпадает в обычном состоянии, при наведении и при блокировке.',
       'Основная кнопка запускает главное действие. Контрастный вариант используется для входа. Для отмены подходит кнопка с контуром, для удаления — деструктивная.',
       'Floating размещается поверх содержимого. Непрозрачный фон и тень отделяют кнопку от карточек.',
       'Tab переводит фокус на кнопку: кольцо #FC8507 толщиной 2 px с прозрачным отступом 2 px. Enter и пробел запускают действие. При нажатии меняется фон, положение кнопки сохраняется.',
@@ -182,6 +184,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
     matrices: [{ rows: researchStatuses }],
   },
   'form-input': {
+    theme: example('Серое поле', { background: 'gray', placeholder: 'Имя' }),
     usage: ['Подпись остаётся видимой после ввода. Placeholder подсказывает формат. Сообщение об ошибке показывайте рядом с полем и передавайте aria-invalid.'],
     specs: fieldSpecs,
     matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { defaultValue: 'anna@example.com' }), example('Ошибка', { 'aria-invalid': true, defaultValue: 'example' }), disabled] }],

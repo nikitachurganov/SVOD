@@ -187,5 +187,28 @@ async def get_payment(provider_payment_id: str) -> ProviderPayment:
     return _read_payment(await _send("GET", f"/payments/{provider_payment_id}"))
 
 
+@dataclass(frozen=True)
+class ProviderRefund:
+    id: str
+    payment_id: str
+    amount_kopecks: int
+    currency: str
+    status: str
+
+
+async def get_refund(refund_id: str) -> ProviderRefund:
+    import re
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", refund_id):
+        raise ProviderError("Invalid refund id")
+    body = await _send("GET", f"/refunds/{refund_id}")
+    try:
+        return ProviderRefund(
+            body["id"], body["payment_id"], parse_amount(body["amount"]["value"]),
+            body["amount"]["currency"], body["status"]
+        )
+    except (KeyError, TypeError) as exc:
+        raise ProviderError("Unexpected refund shape") from exc
+
+
 def new_idempotence_key() -> str:
     return uuid.uuid4().hex

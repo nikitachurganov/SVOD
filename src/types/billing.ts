@@ -1,3 +1,4 @@
+import type { RefundAvailability } from './support';
 /** Shapes of the billing API (backend/app/schemas/billing.py); the server speaks snake_case */
 
 // ─── The team model (docs/MONETIZATION_TEAM_SPEC.md) ─────────────────────────
@@ -22,7 +23,7 @@ export interface TeamOfferInfo {
   features?: string[];
 }
 
-export interface TeamPaymentInfo {
+export interface TeamPaymentInfo extends RefundAvailability {
   id: string;
   /** team_pack, plus or pro */
   plan_code: string;
@@ -77,6 +78,7 @@ export interface PlanInfo {
 }
 
 export interface PlansResponse {
+  refunds_enabled?: boolean;
   plans: PlanInfo[];
   /** True: the person can pay online; false: only a request for an invoice is offered */
   payments_enabled: boolean;
@@ -207,7 +209,7 @@ export interface CheckoutResponse {
 
 export type PaymentStatus = 'new' | 'pending' | 'succeeded' | 'canceled' | 'failed' | 'mismatch';
 
-export interface PaymentInfo {
+export interface PaymentInfo extends RefundAvailability {
   id: string;
   plan_code: PlanCode;
   /** month, year, one_off, seats_add or addon */

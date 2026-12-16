@@ -51,25 +51,69 @@
   --app-space-6: 1.5rem;
 }
 
+/* DNS UI neutrals. Keep SVOD's Figma primitives intact and map by role here.
+   Primary-surface is shared by gray fields and filled buttons on every backdrop. */
+:root {
+  --dns-background-primary: #f7f7f7;
+  --dns-background-secondary: #fff;
+  --dns-background-primary-surface: #f7f7f7;
+  --dns-background-secondary-surface: #fff;
+  --dns-background-neutral-light: #eee;
+  --dns-background-disabled: #eae8e8;
+  --dns-text-primary: #333;
+  --dns-text-secondary: #4e4e4e;
+  --dns-text-tertiary: #7d7c7c;
+  --dns-text-disabled: #bbb;
+  --dns-stroke-border: #d2d1d1;
+  --dns-stroke-border-light: #eee;
+  --dns-stroke-border-dark: #434242;
+  --dns-stroke-border-hover: #a7a5a5;
+  --dns-controls-transparency-gray: #00000026;
+  --dns-controls-hover-gray: #eae8e8;
+}
+
+html[data-theme='dark'] {
+  --dns-background-primary: #1f2020;
+  --dns-background-secondary: #181717;
+  --dns-background-primary-surface: #333;
+  --dns-background-secondary-surface: #353535;
+  --dns-background-neutral-light: #434242;
+  --dns-background-disabled: #434242;
+  --dns-text-primary: #fff;
+  --dns-text-secondary: #eee;
+  --dns-text-tertiary: #a7a5a5;
+  --dns-text-disabled: #696868;
+  --dns-stroke-border: #4e4e4e;
+  --dns-stroke-border-light: #494848;
+  --dns-stroke-border-dark: #696868;
+  --dns-stroke-border-hover: #7d7c7c;
+  --dns-controls-transparency-gray: #ffffff3d;
+  --dns-controls-hover-gray: #7d7c7c;
+}
+
 /* ── Light ─────────────────────────────────────────────────────────────── */
 :root,
 html[data-theme='light'] {
   --app-neutral-ink: var(--core-black-default);
   /* Canvas (page, header, side panel) and the white content panel on it */
-  --app-bg: var(--primitive-background-canvas);
+  --app-bg: var(--dns-background-primary);
   --app-bg-hover: var(--primitive-background-hover);
-  --app-surface: var(--primitive-background-surface);
-  --app-surface-elevated: var(--primitive-background-elevated);
+  --app-surface: var(--dns-background-secondary);
+  --app-surface-elevated: var(--dns-background-secondary-surface);
   /* Tiles, filled controls and their hover states */
   --app-surface-accent: var(--primitive-background-subtle);
   --app-surface-hover: var(--primitive-background-hover);
   --app-surface-selected: var(--primitive-background-selected);
   --app-surface-selected-hover: var(--primitive-background-selected-hover);
   --app-highlight: var(--primitive-background-highlight);
-  --app-input-bg: var(--app-surface);
-  --app-field-disabled-bg: var(--primitive-background-subtle);
-  --app-field-hover-bg: color-mix(in srgb, var(--app-neutral-ink) 4%, var(--app-input-bg));
-  --app-field-focus-border: var(--app-neutral-ink);
+  --app-input-bg: var(--dns-background-secondary-surface);
+  --control-gray: var(--dns-background-primary-surface);
+  --control-gray-hover: var(--dns-background-neutral-light);
+  --control-gray-pressed: color-mix(in srgb, var(--app-neutral-ink) 6%, var(--control-gray-hover));
+  --app-field-disabled-bg: var(--dns-background-disabled);
+  --app-field-hover-bg: var(--control-gray-hover);
+  --app-field-hover-border: var(--dns-stroke-border-hover);
+  --app-field-focus-border: var(--dns-stroke-border-dark);
   --app-action-hover: var(--primitive-background-brand-hover);
   --app-action-pressed: var(--primitive-background-brand-pressed);
   --app-contrast-action: var(--primitive-background-contrast);
@@ -81,13 +125,14 @@ html[data-theme='light'] {
   /* Workspace surface behind cards */
   --app-surface-dim: #f1f3f4;
 
-  --app-border: var(--primitive-border-default);
-  --app-border-secondary: var(--primitive-border-subtle);
+  --app-border: var(--dns-stroke-border);
+  --app-border-secondary: var(--dns-stroke-border-light);
   --app-border-strong: var(--primitive-border-strong);
 
-  --app-text: var(--primitive-text-primary);
-  --app-text-secondary: var(--primitive-text-secondary);
-  --app-text-placeholder: var(--primitive-text-placeholder);
+  --app-text: var(--dns-text-primary);
+  --app-text-secondary: var(--dns-text-secondary);
+  --app-text-placeholder: var(--dns-text-tertiary);
+  --app-text-disabled: var(--dns-text-disabled);
   --app-text-helper: var(--app-text-secondary);
   --app-text-error: var(--primitive-text-error);
   --app-text-on-brand: var(--primitive-text-on-brand);

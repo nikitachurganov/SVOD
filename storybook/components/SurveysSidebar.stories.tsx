@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { expect, userEvent, within } from 'storybook/test';
 import { SurveysSidebar } from '@/components/layout/SurveysSidebar';
+import '@/survey-home.css';
 import { AuthContext } from '@/shared/context/auth.context';
 import { OrganizationContext } from '@/shared/context/organization.context';
 import { done, noop } from '../callbacks';
@@ -54,7 +55,11 @@ export const Collapse: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const toggle = (name: string) => canvas.getByRole('button', { name });
+    const team = () => toggle('Рабочее пространство');
+    await expect(getComputedStyle(team()).borderWidth).toBe('0px');
+    await expect(getComputedStyle(team().closest('.workspace-switcher')!).borderWidth).toBe('0px');
     await userEvent.click(toggle('Свернуть навигацию'));
+    await expect(getComputedStyle(team()).borderWidth).toBe('0px');
     await userEvent.click(toggle('Развернуть навигацию'));
     await expect(toggle('Свернуть навигацию')).toBeVisible();
   },

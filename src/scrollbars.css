@@ -1,7 +1,7 @@
 /* Shared by native scroll containers and the Radix scroll areas. */
 :root {
-  --app-scrollbar-thumb: color-mix(in srgb, var(--app-text) 28%, transparent);
-  --app-scrollbar-hover: var(--app-text-secondary);
+  --app-scrollbar-thumb: var(--dns-controls-transparency-gray, color-mix(in srgb, var(--app-text) 28%, transparent));
+  --app-scrollbar-hover: var(--dns-controls-hover-gray, var(--app-text-secondary));
   --app-scrollbar-width: 16px;
   --app-scrollbar-inset: 6px;
   --app-scrollbar-end: 16px;

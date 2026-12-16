@@ -1,5 +1,9 @@
 /* Administrator pages: the user table, plan requests and the summary */
 
+.registry-page--wide .registry-page__content {
+  color: var(--app-text);
+}
+
 /* The tables take the whole width: the surveys shell centres its pages in a 1024px column. The new
    design scopes that rule with html[data-design], hence the longer selector to outweigh it. */
 html .app-surveys-shell .registry-page.registry-page--wide .registry-page__header,

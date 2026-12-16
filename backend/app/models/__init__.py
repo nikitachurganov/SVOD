@@ -21,6 +21,7 @@ from app.models.notification import Notification
 from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.landing_demo_draft import LandingDemoDraft
 from app.models.mcp import McpGrant, SurveyExternalAnalysis
+from app.models import support  # noqa: F401
 
 __all__ = [
     "User",
@@ -35,6 +36,8 @@ __all__ = [
     "AIUsageLog",
     "PlanRequest",
     "Payment",
+    "TokenGrant",
+    "TeamBilling",
     "Organization",
     "OrganizationMember",
     "OrganizationInvitation",

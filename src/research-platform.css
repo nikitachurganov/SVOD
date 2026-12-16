@@ -53,6 +53,11 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 /* The section tabs; the AI button is in the header actions, like in the editor */
 .research-workspace .survey-page__tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; }
 .research-workspace .survey-page__tabs-row .survey-page__section-tabs[data-slot='tabs'] { flex: 1; min-width: 0; padding-bottom: 0; }
+@layer utilities {
+  .research-workspace .survey-page__tabs-row [data-slot='tabs-list'],
+  .research-workspace .survey-page__tabs-row .sk-tabs { gap: 0 !important; }
+  .research-workspace .survey-page__tabs-row [data-slot='tabs-trigger'] { padding-inline: 8px !important; }
+}
 /* The form outline is the page content itself, not a card on it */
 .research-workspace .ant-card:has(.survey-form-outline) { border: 0; background: transparent; box-shadow: none; }
 .research-workspace .ant-card:has(.survey-form-outline) > .ant-card-body { padding: 0 !important; }
@@ -78,8 +83,6 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .research-workspace .survey-page__tabs-row { padding-bottom: var(--block-gutter, 24px); }
   /* Match the 32px tabs and 1px divider in the loaded and skeleton headers. */
   @layer utilities {
-    .research-workspace .survey-page__tabs-row [data-slot='tabs-list'],
-    .research-workspace .survey-page__tabs-row .sk-tabs { gap: 8px !important; }
     .research-workspace .survey-page__tabs-row [data-slot='tabs-trigger'] { padding-block: 6px !important; }
     .research-workspace .survey-page__tabs-row .sk-tabs { height: 33px !important; }
   }
@@ -233,6 +236,12 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .survey-page__actions > .research-save-status { align-self: center; white-space: nowrap; }
 .app-shell-content:has(> .form-editor-layout) { background: transparent; }
 .survey-page.form-editor-layout { flex-direction: row; gap: 12px; }
+html[data-theme='dark'] .form-editor-layout {
+  --app-surface: #262626;
+  --app-surface-dim: #181818;
+  --background: var(--app-surface);
+  --card: var(--app-surface);
+}
 .form-editor__header { flex-shrink: 0; }
 /* The editor body owns the gap below the header, with or without tabs. */
 .form-editor-layout .survey-page__tabs-row { padding-bottom: 0; }

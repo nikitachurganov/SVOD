@@ -1,3 +1,4 @@
+import {MyRefunds} from '../support/Refund'
 import { useCallback, useEffect, useState } from 'react';
 import { Tag } from 'antd';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
@@ -43,7 +44,7 @@ const TeamSubscriptionView = ({ team }: { team: TeamBillingSummary }) => {
 export const ProfileSubscriptionTab = () => {
   const { team, isLoading } = useSubscription();
   if (isLoading) return <AccountSkeleton section="subscription" />;
-  return team ? <TeamSubscriptionView team={team} /> : <PersonSubscriptionTab />;
+  return <>{team ? <TeamSubscriptionView team={team} /> : <PersonSubscriptionTab />}<MyRefunds/></>;
 };
 
 /** The person's plan, what is used of it and what can be done: try, pay, ask for an invoice */

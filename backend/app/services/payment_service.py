@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import HTTPException, status
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants.billing_plans import (
@@ -41,6 +42,7 @@ from app.constants.billing_plans import (
 )
 from app.constants import team_roles
 from app.core.config import settings
+from app.services.support_common import audit, notify
 from app.core.metrics import PAYMENTS
 from app.models.payment import (
     OPEN_STATUSES,
@@ -134,7 +136,7 @@ async def _take_back(
 ) -> str:
     """The payment was refunded: take away what it gave. ``whole_period`` is for a refund of a part,
     which ends the paid period instead of subtracting the days of this payment."""
-    if payment.organization_id is not None:
+    if payment.organization_id is not None or payment.purchase_model in ('team','unknown'):
         return EFFECT_TEAM_MANUAL
     if payment.term == TERM_ADDON:
         # What was spent from the pack stays spent
@@ -231,7 +233,7 @@ async def _journal(
 def _journal_owner(payment: Payment) -> uuid.UUID | None:
     """Whose subscription journal a payment is written to: a team's payment has none (the payments
     table is its history), so it must not create a subscription of the person who paid."""
-    return None if payment.organization_id is not None else payment.user_id
+    return None if payment.organization_id is not None or payment.purchase_model in ('team','unknown') else payment.user_id
 
 
 # ─── Starting a payment ───────────────────────────────────────────────────────
@@ -490,6 +492,8 @@ async def _open_payment(
         Payment(
             user_id=user.id,
             organization_id=organization_id,
+            purchase_model="team" if organization_id else "personal",
+            payer_name=getattr(user, "full_name", None),
             payer_email=user.email,
             provider=PROVIDER_YOOKASSA,
             idempotence_key=yookassa_client.new_idempotence_key(),
@@ -568,8 +572,10 @@ async def _apply(
         await user_repository.get_by_id(session, payment.user_id) if payment.user_id else None
     )
 
-    if provider.amount_kopecks != payment.amount_kopecks or provider.currency != payment.currency:
-        if payment.status != PAYMENT_MISMATCH and payment.applied_at is None:
+    if (provider.amount_kopecks != payment.amount_kopecks or provider.currency != payment.currency
+            or not 0 <= provider.refunded_kopecks <= payment.amount_kopecks):
+        payment.check_error = "amount_mismatch"
+        if payment.status not in (PAYMENT_MISMATCH, PAYMENT_SUCCEEDED) and payment.applied_at is None:
             logger.error(
                 "Payment %s: the provider has %s %s, we asked for %s kopecks",
                 payment.id,
@@ -595,15 +601,20 @@ async def _apply(
             payment.status = PAYMENT_SUCCEEDED
             payment.paid_at = payment.paid_at or now
             payment.is_test = provider.is_test
+            if max(provider.refunded_kopecks, payment.refunded_kopecks) > 0:
+                if provider.refunded_kopecks > payment.refunded_kopecks:
+                    payment.refunded_at = now
+                    payment.refunded_kopecks = provider.refunded_kopecks
+                payment.failure_reason = ("refunded_before_grant" if payment.refunded_kopecks == payment.amount_kopecks
+                                          else "partial_before_grant")
+                return Settlement(OUTCOME_UNCHANGED, payment, user)
+            if payment.purchase_model == "unknown" or (payment.purchase_model == "team" and not payment.organization_id):
+                payment.failure_reason = "ownership_review"
+                return Settlement(OUTCOME_UNCHANGED, payment, user)
+            payment.failure_reason = None
             if payment.organization_id is not None:
                 # The team model: the balances and rights of the team, not of the person who paid
-                try:
-                    await team_billing_service.apply_payment(session, payment, now)
-                except ValueError as exc:
-                    payment.failure_reason = "grant_failed"
-                    logger.error("Team payment %s succeeded but could not be applied: %s", payment.id, exc)
-                    PAYMENTS.labels("succeeded").inc()
-                    return Settlement(OUTCOME_UNCHANGED, payment, user)
+                await team_billing_service.apply_payment(session, payment, now)
                 payment.applied_at = now
                 PAYMENTS.labels("succeeded").inc()
                 return Settlement(OUTCOME_APPLIED, payment, user)
@@ -642,29 +653,21 @@ async def _apply(
                 )
                 PAYMENTS.labels("succeeded").inc()
                 return Settlement(OUTCOME_APPLIED, payment, user)
-            try:
-                if payment.term == TERM_SEATS_ADD:
-                    sub = await lifecycle.add_seats(
-                        session, user.id, payment.seats, note=f"Оплата {payment.id}", now=now
-                    )
-                else:
-                    sub = await lifecycle.grant(
-                        session,
-                        user.id,
-                        payment.plan_code,
-                        days=payment.days,
-                        interval=payment.term,
-                        seats=payment.seats if payment.plan_code == PLAN_RESEARCHER else None,
-                        note=f"Оплата {payment.id}",
-                        now=now,
-                    )
-            except ValueError as exc:
-                # Paid, but the plan cannot be given (e.g. a pack bought while a subscription
-                # started in the meantime): the money has to go back by hand
-                payment.failure_reason = "grant_failed"
-                logger.error("Payment %s succeeded but could not be applied: %s", payment.id, exc)
-                PAYMENTS.labels("succeeded").inc()
-                return Settlement(OUTCOME_UNCHANGED, payment, user)
+            if payment.term == TERM_SEATS_ADD:
+                sub = await lifecycle.add_seats(
+                    session, user.id, payment.seats, note=f"Оплата {payment.id}", now=now
+                )
+            else:
+                sub = await lifecycle.grant(
+                    session,
+                    user.id,
+                    payment.plan_code,
+                    days=payment.days,
+                    interval=payment.term,
+                    seats=payment.seats if payment.plan_code == PLAN_RESEARCHER else None,
+                    note=f"Оплата {payment.id}",
+                    now=now,
+                )
             payment.applied_at = now
             await _journal(
                 session,
@@ -736,7 +739,51 @@ async def settle(
     if payment is None:
         logger.warning("YooKassa payment %s is not in our records, ignored", provider.id)
         return None
-    return await _apply(session, payment, provider, now or _now())
+    previous = payment.status
+    refunded = payment.refunded_kopecks
+    error = payment.check_error
+    payment.check_error = None
+    checked = now or _now()
+    granting = (
+        provider.status == yookassa_client.STATUS_SUCCEEDED and provider.paid
+        and payment.applied_at is None and not (provider.refunded_kopecks or refunded)
+        and provider.amount_kopecks == payment.amount_kopecks and provider.currency == payment.currency
+    )
+    if granting:
+        # Keep the verified receipt even if granting rolls back (including a partial DB write).
+        payment.status = PAYMENT_SUCCEEDED
+        payment.paid_at = payment.paid_at or checked
+        payment.is_test = provider.is_test
+        try:
+            async with session.begin_nested():
+                result = await _apply(session, payment, provider, checked)
+        except Exception as exc:
+            if inspect(payment).expired_attributes:
+                await session.refresh(payment)
+            payment.failure_reason = "grant_failed"
+            payment.applied_at = None
+            logger.error("Grant failed for payment %s (%s)", payment.id, type(exc).__name__)
+            PAYMENTS.labels("succeeded").inc()
+            result = Settlement(OUTCOME_UNCHANGED, payment)
+    else:
+        result = await _apply(session, payment, provider, checked)
+    if previous == PAYMENT_SUCCEEDED and (not provider.paid or provider.status != PAYMENT_SUCCEEDED):
+        payment.check_error = "status_mismatch"
+    if provider.refunded_kopecks < refunded:
+        payment.check_error = "refund_total_mismatch"
+    audit(session, "payment.check", payment.id, customer=payment.user_id,
+          channel="provider", result=payment.check_error or payment.failure_reason or result.outcome)
+    if payment.refunded_kopecks > refunded and payment.purchase_model == "team":
+        payment.team_review_by = payment.team_review_note = None
+    if not (provider.is_test or payment.is_test):
+        if previous != PAYMENT_SUCCEEDED and payment.status == PAYMENT_SUCCEEDED:
+            audit(session, "payment.received", payment.id, customer=payment.user_id, channel="provider")
+            notify(session, "paid" if payment.applied_at else "grant_failed", payment.id, payment_id=str(payment.id))
+        elif payment.check_error and not error:
+            notify(session, "mismatch", uuid.uuid4(), payment_id=str(payment.id))
+        if payment.refunded_kopecks > refunded:
+            notify(session, "refunded", f"{payment.id}:{payment.refunded_kopecks}", payment_id=str(payment.id))
+    return result
 
 
 _PAYMENT_EVENTS = ("payment.succeeded", "payment.canceled")
@@ -758,13 +805,20 @@ async def handle_notification(
         return None
     if event in _PAYMENT_EVENTS:
         provider_id = obj.get("id")
-    elif event == "refund.succeeded":
+    elif event == "refund.succeeded":  # verify both operations below
         provider_id = obj.get("payment_id")
     else:
         return None
     if not isinstance(provider_id, str) or not provider_id:
         return None
-    return await settle(session, await yookassa_client.get_payment(provider_id), now)
+    provider = await yookassa_client.get_payment(provider_id)
+    if provider.id != provider_id:
+        raise yookassa_client.ProviderError("Wrong payment id")
+    settlement = await settle(session, provider, now)
+    if event == "refund.succeeded" and provider.refunded_kopecks and settlement and isinstance(obj.get("id"), str):
+        from app.services.refund_service import record_external
+        await record_external(session, settlement.payment, obj["id"])
+    return settlement
 
 
 async def refresh_for_user(

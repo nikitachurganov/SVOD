@@ -61,7 +61,7 @@ services:
       - svod_internal
     command: alembic upgrade head
 
-  worker:
+  worker: &worker
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -76,6 +76,15 @@ services:
     networks:
       - svod_internal
     command: python -m app.worker
+
+  support:
+    <<: *worker
+    command: python -m app.support_worker
+
+  support-bot:
+    <<: *worker
+    profiles: ["support-bot"]
+    command: python -m app.support_bot
 
   frontend:
     build:

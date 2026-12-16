@@ -12,12 +12,15 @@
   cursor: text;
 }
 .message-input[data-field-background="white"] { border-color: var(--app-border); }
-.message-input[data-disabled="true"] { opacity: 0.6; cursor: default; }
+.message-input:where([data-field-background="gray"]) { border-color: var(--app-border-secondary); }
+.message-input[data-disabled="true"] { background: var(--app-field-disabled-bg, var(--field-background)); cursor: default; }
+.message-input[data-disabled="true"] textarea,
+.message-input[data-disabled="true"] textarea::placeholder { color: var(--app-text-disabled, var(--app-text-secondary)); }
 .message-input[data-disabled="false"]:hover {
   background: var(--field-background-hover, var(--app-surface-hover));
 }
 .message-input[data-focused="true"][data-disabled="false"] {
-  background: var(--app-surface);
+  background: var(--app-input-bg);
   border-color: var(--app-field-focus-border, var(--app-text));
 }
 

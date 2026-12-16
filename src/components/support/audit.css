@@ -1,0 +1,179 @@
+.audit-log {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.audit-grid {
+  display: grid;
+  grid-template-columns: 134px 1.6fr 1.15fr 1.15fr 103px 1fr 18px;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 18px;
+}
+.audit-entry {
+  border-top: 1px solid var(--app-border-secondary);
+}
+.audit-heading,
+.audit-entry dl {
+  color: var(--app-text-secondary);
+  background: var(--app-bg);
+  font-size: 13px;
+}
+.audit-heading {
+  font-weight: 500;
+}
+.audit-entry summary {
+  min-height: 54px;
+  list-style: none;
+  cursor: pointer;
+}
+.audit-entry summary::-webkit-details-marker {
+  display: none;
+}
+.audit-entry summary:hover,
+.audit-entry[open] summary {
+  background: var(--app-surface-hover);
+}
+.audit-entry summary:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-primary));
+  outline-offset: -3px;
+}
+.audit-entry time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-secondary);
+}
+.audit-actor > span,
+.audit-customer > span {
+  display: none;
+}
+.audit-action {
+  font-weight: 500;
+}
+.audit-action small {
+  font-weight: 400;
+}
+.audit-channel,
+.audit-result {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.audit-channel svg,
+.audit-chevron {
+  color: var(--app-text-secondary);
+  flex: none;
+}
+.audit-entry[open] .audit-chevron {
+  transform: rotate(180deg);
+}
+.audit-result::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--app-text-placeholder);
+  flex: none;
+}
+.audit-result[data-tone='success']::before {
+  background: var(--app-success);
+}
+.audit-result[data-tone='error']::before {
+  background: var(--app-error);
+}
+.audit-entry dl {
+  margin: 0;
+  padding: 16px 18px 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px 24px;
+}
+.audit-entry dd {
+  margin: 3px 0 0;
+  color: var(--app-text);
+  white-space: pre-wrap;
+}
+.audit-entry dd button {
+  vertical-align: middle;
+  display: inline-flex;
+  padding: 5px;
+  margin-left: 4px;
+  border: 0;
+  color: var(--app-text-secondary);
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.audit-entry dd button:hover {
+  background: var(--app-surface-hover);
+  color: var(--app-text);
+}
+.audit-extra {
+  grid-column: 1/-1;
+}
+@media (min-width: 1100px) {
+  .support-stack .audit-filters {
+    grid-template-columns: minmax(162px, 1.25fr) minmax(166px, 1.4fr) minmax(122px, 0.9fr) repeat(
+        2,
+        minmax(148px, 1fr)
+      );
+  }
+}
+@media (max-width: 660px) {
+  .audit-filters > label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:900px) {
+  .audit-heading {
+    display: none;
+  }
+  .audit-entry:first-of-type {
+    border-top: none;
+  }
+  .audit-entry summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
+    gap: 10px 8px;
+    padding: 16px;
+    grid-template-areas: 'action action icon' 'time channel channel' 'actor customer customer' 'result result result';
+  }
+  .audit-entry time {
+    grid-area: time;
+  }
+  .audit-action {
+    grid-area: action;
+    font-size: 15px;
+  }
+  .audit-chevron {
+    grid-area: icon;
+  }
+  .audit-channel {
+    grid-area: channel;
+  }
+  .audit-result {
+    grid-area: result;
+  }
+  .audit-actor {
+    grid-area: actor;
+    align-self: start;
+  }
+  .audit-customer {
+    grid-area: customer;
+    align-self: start;
+  }
+  .audit-actor > span,
+  .audit-customer > span {
+    display: block;
+    color: var(--app-text-secondary);
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+}

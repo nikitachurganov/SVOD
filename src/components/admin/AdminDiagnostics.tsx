@@ -20,7 +20,7 @@ const states = {
 };
 const muted = { color: 'var(--app-text-secondary)', fontSize: 13 };
 
-type Props = { userId: string; onEvent: (event: AdminEvent) => void };
+type Props = { actions?: React.ReactNode; userId: string; onEvent: (event: AdminEvent) => void };
 
 function DiagnosticPanel({ userId, onEvent }: Props) {
   const [query, setQuery] = useState('');
@@ -144,6 +144,8 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
 
 export function AdminDiagnostics(props: Props) {
   return (
+    <>
+    {props.actions}
     <Collapse
       size="small"
       style={{ marginBottom: 16 }}
@@ -155,5 +157,6 @@ export function AdminDiagnostics(props: Props) {
         children: <DiagnosticPanel key={props.userId} {...props} />,
       }]}
     />
+    </>
   );
 }

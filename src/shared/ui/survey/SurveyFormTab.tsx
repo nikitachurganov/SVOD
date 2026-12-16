@@ -118,7 +118,7 @@ const OutlineRows = ({ items }: { items: OutlineItem[] }) => (
 );
 
 interface SurveyFormTabProps {
-  survey: SurveyDetail;
+  survey: Pick<SurveyDetail, 'pages' | 'questions_count' | 'responses_count' | 'status' | 'category_id' | 'category_name' | 'methodology_summary'>;
   onEdit: () => void;
   /** A reader sees the questions but cannot change them */
   readOnly?: boolean;

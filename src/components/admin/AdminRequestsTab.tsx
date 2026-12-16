@@ -7,7 +7,7 @@ import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  adminErrorText,
+  adminAction, adminErrorText,
   approvePlanRequest,
   listPlanRequests,
   rejectPlanRequest,
@@ -40,14 +40,16 @@ const STATE_TAGS: Record<PlanRequestStatus, { label: string; color: string }> = 
 const muted = { color: 'var(--app-text-secondary)' } as const;
 
 interface Props {
+  support?: import('@/types/support').Support;
+  requestId?:string;
   onOpenUser: (userId: string) => void;
   /** A decision was made: the counters and the user table change */
   onDecided: () => void;
   refreshKey: number;
 }
 
-export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) => {
-  const [filter, setFilter] = useState<Filter>('pending');
+export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,requestId }: Props) => {
+  const [filter, setFilter] = useState<Filter>(requestId?'all':'pending');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<AdminPlanRequest> | null>(null);
   const [loading, setLoading] = useState(false);
@@ -64,6 +66,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) =
     try {
       setData(
         await listPlanRequests({
+          request_id:requestId,
           status: filter === 'all' ? undefined : filter,
           page,
           page_size: PAGE_SIZE,
@@ -74,7 +77,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) =
     } finally {
       setLoading(false);
     }
-  }, [filter, page]);
+  }, [filter, page,requestId]);
 
   useEffect(() => {
     void load();
@@ -159,6 +162,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey }: Props) =
       render: (_, row) => (
         <div>
           <Tag color={STATE_TAGS[row.status].color}>{STATE_TAGS[row.status].label}</Tag>
+          {row.assignee_id?<small>{support?.admins.find(a=>a.id===row.assignee_id)?.name??'Назначен сотрудник'}</small>:support&&row.status==='pending'&&<Button size="small" loading={saving} onClick={()=>decide(()=>adminAction('plan-requests/'+row.id+'/claim',{key:crypto.randomUUID()}),'Заявка назначена',()=>{})}>Взять в работу</Button>}
           {row.processed_at ? (
             <div style={{ fontSize: 12, ...muted }}>{formatDateTime(row.processed_at)}</div>
           ) : null}

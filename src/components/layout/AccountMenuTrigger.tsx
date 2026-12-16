@@ -38,7 +38,7 @@ export function AccountMenuTrigger({
       data-account-trigger={variant}
       className={cn(
         'group/account-menu gap-2 text-sm font-semibold tracking-tight',
-        isTeam && 'bg-background bg-clip-border',
+        isTeam && 'border-0 bg-background',
         compact ? 'justify-center p-0' : 'min-w-0 justify-start pl-1 pr-2',
         isTeam && !compact && 'w-full',
         className,

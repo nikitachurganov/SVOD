@@ -79,9 +79,11 @@ function PageButton({ page, index, active, problem, single, inDrawer, onSelect, 
         variant="ghost" size="xs"
         type="button" aria-current={active ? 'page' : undefined}
         className={cn(
-          'h-full min-w-0 flex-auto shrink cursor-pointer justify-start border-solid border-border px-9 text-sm',
+          'h-full min-w-0 flex-auto shrink cursor-pointer justify-start px-9 text-sm',
+          inDrawer || IS_CLASSIC ? 'border-solid border-border' : 'border-0',
           inDrawer && 'dark:hover:bg-[var(--core-black-hover)] dark:active:bg-[var(--core-black-default)]',
           highlighted && 'bg-[var(--core-black-default)] text-white hover:bg-[var(--core-black-hover)] hover:text-white active:bg-[var(--core-black-pressed)] dark:hover:bg-[var(--core-black-hover)]',
+          highlighted && !IS_CLASSIC && 'dark:bg-[var(--control-gray-hover)] dark:hover:bg-[var(--control-gray-pressed)]',
         )}
         title={title} onClick={onSelect}
       >

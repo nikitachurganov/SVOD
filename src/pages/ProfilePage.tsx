@@ -1,3 +1,4 @@
+import {SupportContact} from '@/components/support/Refund'
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Form, Input } from 'antd';
@@ -229,6 +230,7 @@ export const ProfilePage = () => {
               ) : null}
             </div>
 
+            <SupportContact/>
             <section className="profile-page__section profile-page__section--danger" aria-labelledby="profile-delete-title">
               <div className="profile-page__row-label">
                 <h3 id="profile-delete-title">Удаление аккаунта</h3>
