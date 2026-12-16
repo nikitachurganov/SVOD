@@ -3,9 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import axios from 'axios';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { AppButton as Button } from '../shared/ui/AppButton';
-import { ArrowLeftOutlined, EyeOutlined } from '../shared/ui/materialIcons';
-import { IconDefaultButton } from '../shared/ui/IconDefaultButton';
+import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
+import { SurveyBuilderHeader } from '../shared/ui/form-builder/SurveyBuilderHeader';
 
 import { getSurveyById, updateSurvey, type SurveyDetail } from '../shared/api/surveys.api';
 import { mapPagesToPayload, pagesPayloadToInstances } from '../shared/api/forms.api';
@@ -13,25 +12,12 @@ import { FormEditor } from '../shared/ui/form-builder/FormEditor';
 import type { FormPageInstance } from '../shared/types/form-builder.types';
 import type { ChatEntry, MethodologyState } from '../shared/ui/form-builder/AiFormBuilderPanel';
 import { useOrganization } from '../shared/hooks/organization.hooks';
-import { ResearchNavigation, SurveyCardLoading, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
+import { ResearchNavigation, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 import { surveyHeaderPreview, type ResearchLocationState } from '../shared/utils/researchNavigation';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
-import { FormEditorSkeleton } from '../shared/ui/skeletons/PageSkeletons';
-
-/** The editor's actions, inactive until it loads: the header row keeps its height and does not jump */
-const EditorActionsPlaceholder = () => {
-  const size = useMediaQuery('(max-width: 767px)') ? 'large' : 'middle';
-  return (
-    <>
-      <span className="research-save-status">Сохранено</span>
-      <IconDefaultButton size={size} icon={<EyeOutlined />} disabled />
-      <AiButton size={size} disabled>ИИ-конструктор</AiButton>
-      <Button size={size} type="primary" disabled>Сохранить</Button>
-    </>
-  );
-};
+import { Bone, FormEditorBodySkeleton, PageTabsSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 
 /** The server refuses edits that would change the meaning of answers already collected */
 const structureLockMessage = (err: unknown): string | null => {
@@ -44,6 +30,8 @@ const structureLockMessage = (err: unknown): string | null => {
 
 export const EditSurveyPage = () => {
   const navigate = useNavigate();
+  const compact = useMediaQuery('(max-width: 767px)');
+  const narrow = useMediaQuery('(max-width: 1055px)');
   const { id } = useParams<{ id: string }>();
   const state = useLocation().state as ResearchLocationState | null;
   const preview = state?.surveyPreview;
@@ -86,7 +74,7 @@ export const EditSurveyPage = () => {
   }, [id]);
 
   // Until the survey loads, the breadcrumbs take the name and project from the screen it was opened from
-  const known = survey ?? (preview?.id === id ? preview : null);
+  const known = survey ? surveyHeaderPreview(survey) : (preview?.id === id ? preview : null);
   useEffect(() => {
     setEntityTitle(known?.name ?? null);
   }, [known?.name, setEntityTitle]);
@@ -120,18 +108,37 @@ export const EditSurveyPage = () => {
   }, [userId, organizationId, id]);
 
   if (loading) {
-    // The survey page hands over what it knows, so the header of the card stays while only the content below loads
-    return preview && preview.id === id
-      ? <SurveyCardLoading
-          survey={preview}
-          view="form"
-          actions={<EditorActionsPlaceholder />}
-          backButton={<Button type="text" className="survey-page__back-link" icon={<ArrowLeftOutlined />} aria-label="Вернуться к опросу" title="Вернуться к опросу" onClick={() => navigate(`/surveys/${id}/form`, { state })} />}
-        />
-      : <FormEditorSkeleton />;
+    return (
+      <div className="survey-page research-workspace form-editor-layout" aria-busy="true">
+        <ContentBlock className="app-form-editor flex-1">
+          <div className="form-editor__header">
+            <ContentBlockHeader className="survey-page__header px-0 pb-0">
+              <SurveyBuilderHeader
+                mode="edit"
+                loading
+                compact={compact}
+                backLabel="Вернуться к опросу"
+                onBack={() => navigate(`/surveys/${id}/form`, { state })}
+                title={known?.name ?? ''}
+                titleSkeleton={!known ? <Bone w={240} h={28} /> : undefined}
+                badge={known && <SurveyStatusTag survey={known} className="survey-page__status" />}
+                saveStatus={narrow || !known ? undefined : 'Сохранено'}
+                aiAction={<AiButton size="small" aria-label="Спросить ИИ" disabled>{narrow ? null : 'Спросить ИИ'}</AiButton>}
+              />
+              <div className="survey-page__container">
+                <div className="survey-page__tabs-row">
+                  {known ? <ResearchNavigation survey={known} /> : <PageTabsSkeleton />}
+                </div>
+              </div>
+            </ContentBlockHeader>
+          </div>
+          <FormEditorBodySkeleton />
+        </ContentBlock>
+      </div>
+    );
   }
 
-  if (error || !survey || !id) {
+  if (error || !survey || !known || !id) {
     return (
       <div style={{ padding: 24 }}>
         <Alert type="error" showIcon message={error ?? 'Опрос не найден'} />
@@ -145,8 +152,9 @@ export const EditSurveyPage = () => {
     pages: FormPageInstance[],
     methodology?: MethodologyState,
   ) => {
+    let updated: SurveyDetail;
     try {
-      await updateSurvey(id, {
+      updated = await updateSurvey(id, {
         name: title,
         description: survey.description,
         pages: mapPagesToPayload(pages),
@@ -158,13 +166,14 @@ export const EditSurveyPage = () => {
       throw new Error(structureLockMessage(err) ?? (err instanceof Error ? err.message : 'Не удалось сохранить опрос.'));
     }
     // The survey page draws its header from this while it loads, with the name just saved
-    navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey, title.trim() || survey.name) } });
+    navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: surveyHeaderPreview(updated) } });
   };
 
   return (
     <FormEditor
       key={survey.id}
       mode="survey"
+      headerMode="edit"
       pageTitle="Редактирование опроса"
       saveButtonLabel="Сохранить"
       initialTitle={survey.name}
@@ -172,10 +181,10 @@ export const EditSurveyPage = () => {
       initialMethodology={initialMethodology}
       initialAiEntries={initialAiEntries}
       aiHistoryStorageKey={`survey-preparation:${userId}:${organizationId}:${id}`}
-      headerContent={<ResearchNavigation survey={survey} />}
+      headerContent={<ResearchNavigation survey={known} />}
       titleBadge={<SurveyStatusTag survey={survey} className={`survey-page__status survey-page__status--${survey.status}`} />}
       onSave={handleSave}
-      onBack={() => navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey) } })}
+      onBack={() => navigate(`/surveys/${id}/form`, { state: { ...state, surveyPreview: known } })}
     />
   );
 };

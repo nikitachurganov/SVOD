@@ -35,7 +35,8 @@ npm run dev                   # http://localhost:5173
 
 | Команда | Что делает |
 |---------|------------|
-| `npm run dev` | Dev-сервер Vite с hot reload (порт 5173, при занятом порте Vite берёт следующий) |
+| `npm run dev` | Vite с hot reload на [localhost:5173](http://localhost:5173). При занятом порте запуск завершается с ошибкой. |
+| `npm run dev:surveys` | Второй экземпляр Vite на [localhost:5174](http://localhost:5174). |
 | `npm run build` | `tsc -b && vite build`: проверка типов и production-сборка в `dist/` |
 | `npm run lint` | ESLint по всему проекту |
 | `npm run preview` | Локальный просмотр production-сборки |
@@ -43,6 +44,8 @@ npm run dev                   # http://localhost:5173
 Скрипта `npm test` нет: у frontend нет автотестов, типы проверяются в `build`.
 
 <!-- /AUTO-GENERATED: scripts -->
+
+Vite слушает локальный IPv4-адрес. Если на Windows имя `localhost` открывается только через IPv6, используйте [127.0.0.1:5173](http://127.0.0.1:5173). Для работы приложения оставьте терминал с запущенным Vite открытым.
 
 ## Тесты backend
 

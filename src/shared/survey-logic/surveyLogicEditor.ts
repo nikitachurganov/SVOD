@@ -18,11 +18,11 @@ import {
 const clip = (text: string, max = 40): string =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
-/** «Страница 3 — Почему вы ушли?»: the number as on the tabs plus the first text on the page */
+/** Keep the same page name as in the editor even when the pages change order. */
 export const pageLabel = (pages: FormPageInstance[], index: number): string => {
   const page = pages[index];
   if (!page) return 'Удалённая страница';
-  const base = isEnding(page) ? `Завершение (стр. ${index + 1})` : `Страница ${index + 1}`;
+  const base = isEnding(page) ? `Завершение (стр. ${index + 1})` : clip(page.title || `Страница ${index + 1}`);
   const first = leafFields(page.fields).find((f) => f.label.trim() || f.description.trim());
   const hint = first ? first.label.trim() || first.description.trim() : '';
   return hint ? `${base} — ${clip(hint)}` : base;

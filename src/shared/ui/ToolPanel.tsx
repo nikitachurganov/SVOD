@@ -3,7 +3,9 @@ import { Input } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { ScrollArea } from 'radix-ui';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
+import { ResearchSearchField } from './survey/ResearchSearchField';
 import { IS_CLASSIC } from '../config/design';
+import { useThemeMode } from '../context/theme.context';
 import type { FieldBackground } from './fieldBackground';
 import './ToolPanel.css';
 
@@ -106,7 +108,6 @@ const ALL_FIELDS: FieldTypeItem[] = [
   { key: 'phone', label: 'Номер телефона', iconName: 'material-symbols:phone-enabled-rounded', category: 'Контактная информация' },
   { key: 'email', label: 'Электронная почта', iconName: 'material-symbols:mail-rounded', category: 'Контактная информация' },
   { key: 'location', label: 'Страна и город', iconName: 'material-symbols:public-rounded', category: 'Контактная информация' },
-  { key: 'address', label: 'Адрес', iconName: 'material-symbols:location-on-rounded', category: 'Контактная информация' },
   { key: 'date', label: 'Дата', iconName: 'material-symbols:calendar-today-rounded', category: 'Дата и время' },
   { key: 'dateTime', label: 'Дата и время', iconName: 'material-symbols:event-rounded', category: 'Дата и время' },
   { key: 'time', label: 'Время', iconName: 'material-symbols:schedule-rounded', category: 'Дата и время' },
@@ -128,13 +129,15 @@ interface ToolPanelProps {
 }
 
 export const ToolPanel = ({
-  searchBackground = 'white',
+  searchBackground,
   isCompact = false,
   onFieldAdd,
   tapToAdd = false,
   allowTextBlock = false,
 }: ToolPanelProps) => {
   const [search, setSearch] = useState('');
+  const { themeMode } = useThemeMode();
+  const searchFill = searchBackground ?? (themeMode === 'dark' ? 'white' : 'gray');
 
   const groupedByCategory = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -214,7 +217,6 @@ export const ToolPanel = ({
       }}
     >
       <div
-        data-field-background={searchBackground}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -222,23 +224,22 @@ export const ToolPanel = ({
           alignSelf: 'stretch',
           ...(pinHeader ? {
             flexShrink: 0,
-            paddingBlockStart: padding,
+            paddingBlockStart: IS_CLASSIC ? padding : 0,
             paddingInline: inlinePadding,
           } : null),
         }}
       >
-        <span style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
-        {/* One field with the icon inside: the old search box had its input and its button framed differently */}
-        <Input
-          size="small"
-          className={IS_CLASSIC ? undefined : 'tool-panel__search'}
-          prefix={<SearchOutlined aria-hidden />}
-          placeholder="Поиск поля"
-          allowClear
-          aria-label="Поиск по полям формы"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <span className={pinHeader && !IS_CLASSIC ? 'flex h-9 items-center' : undefined}
+          style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
+        {IS_CLASSIC ? (
+          <Input size="small" prefix={<SearchOutlined aria-hidden />} allowClear
+            placeholder="Поиск поля" aria-label="Поиск по полям формы"
+            value={search} onChange={(event) => setSearch(event.target.value)} />
+        ) : (
+          <ResearchSearchField background={searchFill} clearable
+            placeholder="Поиск поля" aria-label="Поиск по полям формы"
+            value={search} onChange={setSearch} />
+        )}
       </div>
 
       {pinHeader ? (
@@ -257,8 +258,8 @@ export const ToolPanel = ({
               {fieldGroups}
             </ScrollArea.Content>
           </ScrollArea.Viewport>
-          <ScrollArea.Scrollbar className="tool-panel__scrollbar" orientation="vertical">
-            <ScrollArea.Thumb className="tool-panel__scroll-thumb" />
+          <ScrollArea.Scrollbar className="app-scrollbar" orientation="vertical">
+            <ScrollArea.Thumb className="app-scrollbar__thumb" />
           </ScrollArea.Scrollbar>
         </ScrollArea.Root>
       ) : <div className="tool-panel__groups">{fieldGroups}</div>}

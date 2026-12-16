@@ -10,8 +10,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}) });
 const platform = process.env.RESEARCH_APP_MODE === 'platform';
-const origin = process.env.RESEARCH_TEST_URL || 'http://127.0.0.1:5177';
-const server = process.env.RESEARCH_TEST_URL ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', platform ? 'dist' : 'dist-surveys', '--host', '127.0.0.1', '--port', '5177', '--strictPort'], { stdio: 'ignore', windowsHide: true });
+const port = process.env.RESEARCH_TEST_PORT || '5177';
+const origin = process.env.RESEARCH_TEST_URL || `http://127.0.0.1:${port}`;
+const outDir = process.env.RESEARCH_TEST_OUT_DIR || (platform ? 'dist' : 'dist-surveys');
+const server = process.env.RESEARCH_TEST_URL ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', outDir, '--host', '127.0.0.1', '--port', port, '--strictPort'], { stdio: 'ignore', windowsHide: true });
 if (server) {
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -31,7 +33,6 @@ let survey = { id: 'study-one', name: 'Опыт доставки', description: 
 const templates = [['usability', 'Юзабилити-тестирование нового продукта', 5], ['insights', 'Сбор инсайтов о функциях', 4], ['cta', 'Тестирование расположения CTA', 4], ['nps', 'Лояльность клиентов — NPS', 2], ['csat', 'Удовлетворённость клиентов — CSAT', 2], ['ces', 'Простота взаимодействия — CES', 2], ['sus', 'Удобство продукта — SUS', 10], ['ueq', 'Впечатление от продукта — UEQ', 26], ['needs', 'Потребности клиентов', 5], ['purchase', 'Обратная связь после покупки', 5], ['brand', 'Узнаваемость бренда', 4], ['event', 'Отзыв о мероприятии', 6], ['employee', 'Вовлечённость сотрудников', 6], ['course', 'Оценка обучения', 5], ['price', 'Восприятие цены', 4]].map(([id, name, questions_count]) => ({ id, name, questions_count, description: 'Готовая анкета', methodology_id: id }));
 const question = { field_id: 'q-one', label: 'Удобна ли доставка?', type: 'radio', methodology: null, kind: 'choice', answered: 2, shown: 2, options: [{ label: 'Да', count: 1, percent: 50 }, { label: 'Нет', count: 1, percent: 50 }], mean: null, median: null, mode: null, std: null, distribution: [], samples: [] };
 const results = { total: 2, used: 2, excluded: 0, exclude_flagged: true, median_duration_seconds: 20, mean_duration_seconds: 20, completion_rate: 100, first_response_at: timestamp, last_response_at: timestamp, responses_by_day: [{ date: '2026-11-10', count: 2 }], metrics: [], questions: [question] };
-let readonly = false;
 let failResults = false;
 let failPublish = false;
 let aiCalls = 0;
@@ -48,8 +49,8 @@ let projectList = [project];
 let delayCatalog = false;
 let oldCatalogPending = false;
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
-// The research card with six tabs is the new design; DesignGuard keeps it only for an application administrator
-await context.addInitScript(() => { localStorage.setItem('access_token', 'fixture-only'); localStorage.setItem('active_organization_id', 'team-one'); localStorage.setItem('svod.design', 'new'); localStorage.setItem('svod.design-update-seen:v1:tester', '1'); });
+// Start with an isolated account in the new design.
+await context.addInitScript(() => { localStorage.setItem('access_token', 'fixture-only'); localStorage.setItem('active_organization_id', 'team-one'); localStorage.setItem('svod.design', 'new'); });
 await context.route('**/*', async (route) => {
   const request = route.request();
   if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue();
@@ -58,8 +59,8 @@ await context.route('**/*', async (route) => {
   const method = request.method();
   const reply = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
   if (path === '/auth/me') return reply({ id: 'tester', firstName: 'Анна', lastName: 'Исследователь', email: 'test@example.invalid', emailVerified: true, createdAt: timestamp, role: 'admin' });
-  if (path === '/organizations/default') return reply({ ...org, my_role: readonly ? 'reader' : 'owner' });
-  if (path === '/organizations/my') return reply([{ ...org, my_role: readonly ? 'reader' : 'owner' }, team]);
+  if (path === '/organizations/default') return reply(org);
+  if (path === '/organizations/my') return reply([org, team]);
   if (path.endsWith('/seat-usage')) return reply({ billing_enabled: false });
   if (path === '/billing/subscription') return reply({ billing_enabled: false, enforced: false, plan: { code: 'start', title: 'Старт', limits: {}, features: [] }, usage: { ai_tokens: { used: 0, max: 100000 } } });
   if (path === '/billing/plans') return reply({ plans: [], payments_enabled: false });
@@ -90,7 +91,7 @@ await context.route('**/*', async (route) => {
   if (path === '/surveys' && method === 'POST') {
     createCalls++;
     const body = request.postDataJSON();
-    survey = { ...survey, ...body, id: 'created-study', project_id: body.project_id || project.id, questions_count: 1 };
+    survey = { ...survey, ...body, id: 'created-study', project_id: body.project_id || project.id, questions_count: 1, status: 'draft', responses_count: 0 };
     return reply(survey);
   }
   if (path === '/surveys/from-template' && method === 'POST') {
@@ -150,13 +151,63 @@ const page = await context.newPage();
 let acceptNativeDialogs = true;
 page.on('dialog', (dialog) => acceptNativeDialogs ? dialog.accept() : dialog.dismiss());
 const errors = [];
-page.on('pageerror', (error) => errors.push(error.message));
+page.on('pageerror', (error) => {
+  const details = `${new URL(page.url()).pathname}: ${error.stack || error.message}`;
+  if (!errors.includes(details)) errors.push(details);
+});
 const visible = async (locator) => { await locator.waitFor({ state: 'visible', timeout: 20000 }); };
+const aiInput = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику', exact: true });
+const openRowMenu = async () => {
+  const row = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: survey.name, exact: true }) });
+  await row.hover();
+  await row.getByRole('button', { name: `Действия с тестом «${survey.name}»`, exact: true }).click();
+};
 // The team switcher: in the sidebar, or in the bottom bar on a phone
 const openWorkspace = async () => page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
 const screenshot = async (name) => page.screenshot({ path: join(output, `${name}.png`), fullPage: true, animations: 'disabled' });
 try {
-  if (process.env.RESEARCH_TEST_MCP === '1') {
+  if (process.env.RESEARCH_TEST_RESPONSES === '1') {
+    const { checkResponses } = await import('./test-survey-states.mjs');
+    await checkResponses({ page, origin, survey, errors, screenshot, setSurvey: next => { survey = next; } });
+  } else if (process.env.RESEARCH_TEST_FOCUS === '1') {
+    const dialog = page.getByRole('dialog');
+    page.setDefaultTimeout(7000);
+    for (const action of ['Изменить', 'Удалить']) {
+      await page.goto(origin + '/surveys/projects');
+      await page.getByRole('button', { name: `Действия с проектом «${project.name}»` }).click();
+      await page.getByRole('menuitem', { name: action }).click();
+      await visible(dialog);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await screenshot('project-' + action);
+      console.log(action, 'browser errors:', errors.length);
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+    }
+    survey = { ...survey, responses_count: 0 };
+    await page.goto(origin + '/surveys/study-one/edit');
+    const title = page.getByRole('textbox', { name: 'Редактирование опроса' });
+    await title.fill('Проверка отмены перехода');
+    for (const name of ['Настройки', 'Сводка']) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await visible(dialog);
+      await dialog.getByRole('button', { name: 'Остаться' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      assert(await title.inputValue() === 'Проверка отмены перехода', 'Cancel keeps unsaved changes');
+    }
+    await page.getByRole('tab', { name: 'Настройки' }).click();
+    await dialog.getByRole('button', { name: 'Уйти без сохранения' }).click();
+    await visible(page.getByRole('tab', { name: 'Настройки', selected: true }));
+    assert(!errors.length, errors.join('\n'));
+    console.log('PASS: project dialog focus, cancelling and confirming navigation with unsaved edits');
+  } else if (process.env.RESEARCH_TEST_STATES === '1') {
+    const { checkSurveyStates } = await import('./test-survey-states.mjs');
+    await checkSurveyStates({
+      page, origin, survey, question, results, org, project, errors, screenshot,
+      setRole: role => { org.my_role = role; },
+      setSurvey: next => { survey = next; },
+    });
+  } else if (process.env.RESEARCH_TEST_MCP === '1') {
     const url = 'https://surveys.example.invalid/api/mcp';
     const connections = [];
     await page.route('**/mcp/connections', (route) => route.fulfill({ json: { url, connections } }));
@@ -288,7 +339,7 @@ try {
     assert(await brief.evaluate(el => {
       const style = getComputedStyle(el);
       return el.matches('.sv-field:focus') && style.outlineStyle === 'none' && style.resize === 'none'
-        && style.borderRadius === '12px' && style.paddingLeft === '12px' && style.minHeight === '44px';
+        && style.borderRadius === '12px' && style.paddingLeft === '16px' && style.minHeight === '44px';
     }), 'The template finder uses the standard multiline field and focus treatment');
     await screenshot('template-finder');
     await recommend.click();
@@ -366,8 +417,8 @@ try {
     await visible(surveyDialog.getByText('Подходящего шаблона нет'));
     await screenshot('template-no-match');
     await surveyDialog.getByRole('link', { name: 'Собрать с помощью ИИ' }).click();
-    await visible(page.locator('.ai-composer textarea'));
-    assert(await page.locator('.ai-composer textarea').inputValue() === unusualGoal, 'AI composer receives an editable brief');
+    await visible(aiInput);
+    assert(await aiInput.inputValue() === unusualGoal, 'AI composer receives an editable brief');
     assert(new URL(page.url()).searchParams.get('project') === project.id && !decodeURIComponent(page.url()).includes(unusualGoal), 'Project preserved without putting the brief in the URL');
     assert(aiCalls === 0, 'Opening the builder does not submit the brief');
     await page.goto(origin + '/surveys/new?project=' + project.id);
@@ -428,7 +479,7 @@ try {
     await visible(page.getByRole('main').getByRole('heading', { name: 'Новый опрос' }));
     await page.getByRole('button', { name: 'Все шаблоны', exact: true }).click();
     await visible(page.getByRole('button', { name: /Лояльность клиентов/ }));
-    readonly = true;
+    org.my_role = 'reader';
     await page.goto(origin + '/surveys/new');
     await page.waitForURL('**/surveys');
     await visible(page.locator('#app-recent-title'));
@@ -440,6 +491,58 @@ try {
     assert(await create.count() === 0, 'Reader can preview the legacy link without creating a draft');
     assert(errors.length === 0, errors.join(', '));
     console.log('PASS: test picker, manual and AI editors, project templates, mobile and reader permissions');
+  } else if (process.env.RESEARCH_TEST_RESULTS === '1') {
+    survey = { ...survey, status: 'archived', responses_count: 16 };
+    await page.route('https://mc.yandex.ru/**', (route) => route.abort());
+    await page.route('**/auth/me', (route) => route.fulfill({ json: {
+      id: 'tester', firstName: 'Анна', lastName: 'Исследователь', email: 'test@example.invalid',
+      emailVerified: true, createdAt: timestamp, role: 'user',
+    } }));
+    const reports = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning' && message.text().startsWith('survey_results_error ')) {
+        reports.push(message.args()[1].jsonValue());
+      }
+    });
+    const cases = [500, 403, 404, 504, 'network', 'empty'];
+    const outcome = [...cases];
+    await page.route(/\/surveys\/study-one\/results\?/, (route) => {
+      const status = outcome.shift();
+      if (status === 'network') return route.abort('failed');
+      if (status === 'empty') return route.fulfill({ status: 200, body: '' });
+      if (status) return route.fulfill({ status, json: { detail: 'private error text' } });
+      return route.fulfill({ json: { ...results, total: 16, used: 16 } });
+    });
+    await page.goto(`${origin}/surveys/study-one/form`);
+    await visible(page.getByText(question.label, { exact: true }).first());
+    await visible(page.getByRole('tab', { name: 'Ответы (16)' }));
+    assert(reports.length === 0, 'Background error was reported as visible');
+    const panel = page.getByRole('tabpanel');
+    const alert = panel.getByText('Не удалось загрузить результаты');
+    const retry = panel.getByRole('button', { name: 'Повторить' });
+    for (const name of ['Аналитика', 'Сводка', 'Аналитика']) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await visible(alert);
+    }
+    for (const [index, expected] of cases.entries()) {
+      if (index > 0) {
+        const next = page.waitForEvent('console', (message) => message.text().startsWith('survey_results_error '));
+        await retry.click();
+        await next;
+      }
+      const report = await reports[index];
+      const reason = typeof expected === 'number' ? 'http' : expected;
+      const status = typeof expected === 'number' ? expected : 0;
+      assert(report?.reason === reason && report.http_status === status && report.retry === (index > 0), 'Wrong failure or retry');
+      assert(report.tab === 'analytics' && report.archived && Object.keys(report).length === 5, 'Unexpected diagnostic fields');
+    }
+    await retry.click();
+    await visible(panel.locator('.survey-basis'));
+    assert(reports.length === cases.length && errors.length === 0, 'Duplicate reports or page errors');
+    const goals = await page.evaluate(() => window.ym?.a?.filter(([, method, goal]) =>
+      method === 'reachGoal' && goal === 'survey_results_error').map((entry) => entry[3]));
+    if (goals) assert(JSON.stringify(goals) === JSON.stringify(await Promise.all(reports)), 'Goal payload mismatch');
+    console.log('PASS: archived results, error visibility, retries, network, empty response and recovery');
   } else if (process.env.RESEARCH_TEST_TABS === '1') {
     // Keep analytics pending while navigating from a direct link, without a list preview.
     const pending = Promise.withResolvers();
@@ -462,12 +565,12 @@ try {
       observer.observe(node.parentElement, { subtree: true, childList: true, characterData: true });
     });
     const historyStart = await page.evaluate(() => history.length);
-    const tabs = ['Аналитика', 'Вопросы', 'Ответы (2)', 'Настройки', 'Форма', 'Вопросы'];
+    const tabs = ['Сводка', 'Аналитика', 'Ответы (2)', 'Настройки', 'Вопросы', 'Аналитика'];
     for (const name of tabs) {
       const tab = page.getByRole('tab', { name, exact: true });
       await tab.click();
       await visible(page.getByRole('tab', { name, exact: true, selected: true }));
-      if (name === 'Аналитика' || name === 'Вопросы' || name === 'Ответы (2)') {
+      if (name === 'Сводка' || name === 'Аналитика' || name === 'Ответы (2)') {
         await visible(page.getByRole('tabpanel').getByRole('status'));
       }
     }
@@ -476,7 +579,7 @@ try {
     const added = await page.evaluate(() => history.length) - historyStart;
     assert(added === tabs.length, `Expected one history entry per click, got ${added} for ${tabs.length} clicks`);
     await page.goBack();
-    await visible(page.getByRole('tab', { name: 'Форма', selected: true }));
+    await visible(page.getByRole('tab', { name: 'Вопросы', selected: true }));
     assert(errors.length === 0, errors.join('; '));
     console.log('PASS: stable survey breadcrumbs and tab switching with pending analytics');
   } else if (platform) {
@@ -564,7 +667,7 @@ try {
   await visible(preview.getByText('Удобна ли доставка?', { exact: false }));
   failTemplate = false;
   await createTemplate.click();
-  await visible(page.getByRole('heading', { name: 'Редактирование опроса' }));
+  await visible(page.getByRole('textbox', { name: 'Редактирование опроса' }));
   assert(page.url().includes('/surveys/template-created/edit'), 'Template opens the real saved editor');
   assert(requestedProject === undefined && templateCreated.name === 'Лояльность клиентов — NPS' && templateCreated.project_id === project.id, 'Creation uses the template title and default project');
   assert(templateCalls === 2 && aiCalls === 0, 'Template retry succeeds without AI');
@@ -574,12 +677,12 @@ try {
   }
   await page.goto(`${origin}/surveys/resources/missing`);
   await visible(page.getByText('Материал не найден').last());
-  readonly = true;
+  org.my_role = 'reader';
   await page.goto(`${origin}/surveys/templates`);
   await page.getByRole('button', { name: /Лояльность клиентов — NPS/ }).click();
   await visible(page.getByRole('dialog'));
   assert(await page.getByRole('dialog').getByRole('button', { name: 'Создать опрос', exact: true }).count() === 0, 'Reader previews templates without creation');
-  readonly = false;
+  org.my_role = 'owner';
   failHome = true;
   await page.goto(`${origin}/surveys`);
   await visible(page.getByText('Не удалось загрузить тесты', { exact: true }));
@@ -598,7 +701,7 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Сохранить', exact: true }).click();
   await visible(page.getByRole('link', { name: 'Переименованный проект', exact: true }));
   await page.goto(`${origin}/surveys`);
-  await page.getByRole('button', { name: 'Действия с тестом «Опыт доставки»', exact: true }).click();
+  await openRowMenu();
   await page.getByRole('menuitem', { name: 'Переместить в проект', exact: true }).click();
   await page.getByRole('dialog').getByRole('combobox').click();
   await page.getByRole('option', { name: 'Переименованный проект', exact: true }).click();
@@ -613,11 +716,11 @@ try {
   await page.getByRole('link', { name: 'Переименованный проект', exact: true }).waitFor({ state: 'hidden' });
   assert(projectList.length === 1, 'Empty project deletion persists');
   await page.goto(`${origin}/surveys`);
-  await page.getByRole('button', { name: 'Действия с тестом «Опыт доставки»', exact: true }).click();
+  await openRowMenu();
   await page.getByRole('menuitem', { name: 'Архивировать', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Отмена', exact: true }).click();
   assert(survey.status === 'draft', 'Cancelling archive preserves status');
-  await page.getByRole('button', { name: 'Действия с тестом «Опыт доставки»', exact: true }).click();
+  await openRowMenu();
   await page.getByRole('menuitem', { name: 'Архивировать', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Архивировать', exact: true }).click();
   await page.getByRole('link', { name: 'Опыт доставки', exact: true }).waitFor({ state: 'hidden' });
@@ -646,7 +749,11 @@ try {
       await page.setViewportSize({ width, height: 1200 });
       await visible(page.getByRole('heading', { name: /^(Доброе утро|Добрый день|Добрый вечер), Анна!$/, level: 3 }));
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No horizontal overflow: ${scheme} ${width}`);
-      if (width < 768) assert(await page.locator('.app-research-table thead').evaluate((node) => getComputedStyle(node).display === 'none'), 'Mobile uses cards');
+      if (width < 768) {
+        const rows = page.getByRole('list', { name: 'Тесты' }).getByRole('listitem');
+        await visible(rows.first());
+        assert(await rows.evaluateAll(items => items.every(node => node.getBoundingClientRect().right <= innerWidth)), 'Mobile cards fit the viewport');
+      }
       await screenshot(`populated-home-${scheme}-${width}`);
     }
   }
@@ -656,12 +763,12 @@ try {
   await page.getByRole('link', { name: survey.name, exact: true }).click();
   await visible(page.getByRole('tab', { name: 'Настройки', exact: true }));
   // The global actions stay in the header on every tab
-  for (const tab of ['Форма', 'Аналитика', 'Вопросы', 'Настройки']) {
+  for (const tab of ['Вопросы', 'Сводка', 'Ответы (2)', 'Аналитика', 'Настройки']) {
     await page.getByRole('tab', { name: tab, exact: true }).click();
     await visible(page.getByRole('button', { name: 'Редактировать', exact: true }));
     await visible(page.getByRole('button', { name: 'Поделиться', exact: true }));
   }
-  await page.getByRole('tab', { name: 'Форма', exact: true }).click();
+  await page.getByRole('tab', { name: 'Вопросы', exact: true }).click();
   await page.getByRole('button', { name: 'Свернуть навигацию' }).click();
   assert(await page.locator('.app-shell-grid--collapsed').count() === 1, 'Desktop navigation must collapse');
   await page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
@@ -669,7 +776,8 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Развернуть навигацию' }).click();
   assert(await page.locator('.survey-ai-dock').count() === 0, 'AI must start closed');
-  await visible(page.getByRole('link', { name: project.name, exact: true }).first());
+  await visible(page.getByRole('button', { name: 'Вернуться к проекту', exact: true }));
+  await visible(page.locator('.app-route-breadcrumbs').getByText(survey.name, { exact: true }));
   await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
   await visible(page.locator('.survey-ai-dock'));
   await page.getByRole('button', { name: 'Закрыть ИИ-помощника' }).click();
@@ -685,14 +793,14 @@ try {
   await visible(page.getByLabel('Ссылка для респондентов'));
   assert(survey.status === 'open', 'Publication must update the real status');
   await page.getByRole('button', { name: 'Остановить приём ответов', exact: true }).click();
-  await visible(page.getByRole('dialog', { name: 'Остановить приём ответов?' }));
+  await visible(page.getByRole('alertdialog', { name: 'Остановить приём ответов?' }));
   await page.getByRole('button', { name: 'Продолжить сбор', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Остановить приём ответов?' }).waitFor({ state: 'hidden' });
+  await page.getByRole('alertdialog', { name: 'Остановить приём ответов?' }).waitFor({ state: 'hidden' });
   assert(survey.status === 'open', 'Cancelling stop must preserve collection');
   await screenshot('publication-desktop');
   console.log('Publication error/retry and stop confirmation passed');
-  // The AI insights are a section of «Аналитика»
-  await page.getByRole('tab', { name: 'Аналитика', exact: true }).click();
+  // The summary links to question-level analytics.
+  await page.getByRole('tab', { name: 'Сводка', exact: true }).click();
   await visible(page.getByText('Мнения о доставке разделились'));
   await page.getByRole('button', { name: question.label, exact: true }).click();
   await visible(page.locator('#question-q-one'));
@@ -700,19 +808,23 @@ try {
   await screenshot('question-evidence-desktop');
   console.log('Insight evidence navigation passed');
   await page.goto(`${origin}/surveys/create?project=${project.id}`);
-  await visible(page.getByRole('heading', { name: 'Какой опрос создадим?' }));
-  await page.getByRole('textbox', { name: 'Сообщение ИИ' }).fill('Помоги исследовать опыт доставки');
+  await visible(page.getByRole('textbox', { name: 'Новый опрос' }));
+  await aiInput.fill('Помоги исследовать опыт доставки');
   await page.getByRole('button', { name: 'Отправить', exact: true }).click();
-  await visible(page.getByRole('button', { name: 'Открыть черновик в конструкторе' }));
+  await visible(page.getByRole('button', { name: 'Применить изменения' }));
+  assert(createCalls === 0, 'Generating a proposal must not create a survey');
+  await page.getByRole('button', { name: 'Применить изменения' }).click();
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await visible(page.getByRole('heading', { name: 'Новый опрос об опыте' }));
   await page.reload();
-  await visible(page.getByRole('button', { name: 'Открыть черновик в конструкторе' }));
+  await visible(page.getByRole('heading', { name: 'Новый опрос об опыте' }));
   assert(aiCalls === 1, 'Reload must recover the draft without regenerating it');
-  await page.getByRole('button', { name: 'Открыть черновик в конструкторе' }).click();
-  await visible(page.getByRole('heading', { name: 'Редактирование опроса' }));
+  await page.getByRole('button', { name: 'Редактировать', exact: true }).click();
+  await visible(page.getByRole('textbox', { name: 'Редактирование опроса' }));
   console.log('AI draft recovery and editor handoff passed');
   assert(createCalls === 1, 'AI handoff must create exactly one survey');
   await visible(page.getByText('Черновик готов. Проверьте его в конструкторе.', { exact: true }));
-  await page.locator('.ai-composer textarea').fill('Сделай вопрос нейтральным');
+  await aiInput.fill('Сделай вопрос нейтральным');
   await page.getByRole('button', { name: 'Отправить', exact: true }).click();
   await visible(page.getByRole('button', { name: 'Применить изменения' }));
   await screenshot('ai-proposal-desktop');
@@ -739,22 +851,23 @@ try {
   assert(survey.name === 'Несохранённая работа', 'Save must persist through the API');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('tab', { name: 'Настройки', exact: true }).click();
+  await page.getByRole('button', { name: 'Опубликовать опрос', exact: true }).click();
   await visible(page.getByLabel('Ссылка для респондентов'));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Mobile must not overflow');
   await screenshot('publication-mobile');
-  readonly = true;
-  // The old link of «ИИ-инсайты» opens «Аналитика»
+  org.my_role = 'reader';
+  // The old link of «ИИ-инсайты» opens «Сводка».
   await page.goto(`${origin}/surveys/${survey.id}/results/insights`);
   await visible(page.getByText('Мнения о доставке разделились'));
   assert(await page.getByRole('button', { name: 'Обновить', exact: true }).count() === 0, 'Reader must not run AI generation');
   assert(await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).count() === 0, 'Reader must not open AI');
-  readonly = false;
+  org.my_role = 'owner';
   failResults = true;
   await page.goto(`${origin}/surveys/${survey.id}/publication`);
   await visible(page.getByRole('heading', { name: 'Приём ответов открыт' }));
   await page.goto(`${origin}/surveys/create?mode=manual`);
   await visible(page.getByPlaceholder('Название опроса'));
-  assert(await page.locator('.ai-composer').count() === 0, 'Manual creation must start without AI');
+  assert(await aiInput.count() === 0, 'Manual creation must start without AI');
   await page.getByPlaceholder('Название опроса').fill('Тест вручную');
   // The phone switches teams in a bottom sheet, not a menu
   await openWorkspace();

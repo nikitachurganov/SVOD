@@ -1,4 +1,14 @@
 .conditions-drawer { container-type: inline-size; }
+html[data-theme='dark'] .conditions-layout .sv-field:not([data-field-background='gray']) {
+  --field-background: var(--card);
+  --field-background-hover: var(--fill-hover);
+  --app-text-placeholder: color-mix(in srgb, var(--app-text) 80%, transparent);
+  border-style: dashed;
+  background-clip: padding-box;
+}
+html[data-theme='dark'] .conditions-layout .sv-field:not([data-field-background='gray'], :focus, [data-state='open'], [aria-invalid='true']) {
+  border-color: var(--button-border);
+}
 .conditions-footer, .condition-heading {
   display: flex;
   align-items: center;

@@ -83,6 +83,22 @@ export const FirstQuestion: StoryObj<typeof meta> = {
   render: () => <QuestionExample initial={firstQuestion} />,
 };
 
+export const IncompleteTransition: StoryObj<typeof meta> = {
+  name: 'Логический переход · пустые поля ответа и страницы',
+  render: () => <QuestionExample initial={{
+    ...firstQuestion,
+    config: {
+      logic: {
+        show: [],
+        branches: [{
+          target: '',
+          conditions: [{ fieldId: firstQuestion.id, operator: 'eq', value: '' }],
+        }],
+      },
+    },
+  }} />,
+};
+
 export const DuplicateTransitions: StoryObj<typeof meta> = {
   name: 'Исправление одинаковых условий перехода',
   parameters: { design: figmaDesignsFor('form-fieldblock--duplicate-transitions') },

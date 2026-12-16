@@ -6,7 +6,21 @@
  */
 
 import { attributionGoalParams } from './attribution';
-import { GOALS, getTrackedUserId, trackOnce } from './metrika';
+import { GOALS, getTrackedUserId, reachGoal, trackOnce } from './metrika';
+
+export type SurveyResultsFailure = {
+  reason: 'http' | 'network' | 'timeout' | 'empty' | 'client';
+  http_status: number;
+  retry: boolean;
+};
+
+export const trackSurveyResultsError = (params: SurveyResultsFailure & {
+  tab: 'overview' | 'analytics';
+  archived: boolean;
+}): void => {
+  console.warn(GOALS.surveyResultsError, params);
+  reachGoal(GOALS.surveyResultsError, params);
+};
 
 /** Опросы, созданные до этой даты, первым ответом не считаются: иначе при выкладке сработает по всем старым опросам */
 const FIRST_RESPONSE_SINCE = Date.parse('2026-12-02T00:00:00+03:00');

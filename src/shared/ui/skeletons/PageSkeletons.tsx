@@ -93,6 +93,14 @@ export const TableRowsSkeleton = ({ rows = 8 }: { rows?: number }) => (
   </div>
 );
 
+export const PageTabsSkeleton = ({ widths = [46, 74, 60, 74, 76] }: { widths?: number[] }) => (
+  <div className="sk-tabs h-[41px] w-full gap-6 overflow-hidden border-b border-border">
+    {widths.map((width, index) => (
+      <Bone key={index} w={width} className="shrink-0" />
+    ))}
+  </div>
+);
+
 export const RegistryPageSkeleton = ({ tabs = false, rows = 8 }: { tabs?: boolean; rows?: number }) => (
   <Busy className="registry-page">
     <div className="registry-page__header" style={tabs ? undefined : { paddingBottom: 0 }}>
@@ -100,13 +108,7 @@ export const RegistryPageSkeleton = ({ tabs = false, rows = 8 }: { tabs?: boolea
         <Bone w={220} h={28} />
         <Bone w={140} h={32} r={8} />
       </div>
-      {tabs && (
-        <div className="sk-tabs" style={{ height: 40 }}>
-          {[96, 120, 88].map((w) => (
-            <Bone key={w} w={w} h={16} />
-          ))}
-        </div>
-      )}
+      {tabs && <PageTabsSkeleton widths={[96, 120, 88]} />}
     </div>
     <div className="registry-page__content">
       <div className="sk-panel">
@@ -214,8 +216,8 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
           <div className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
             <Bone w={128} h={36} r={8} />
             <div className="research-workspace__title">
-              <Bone w={420} h={28} r={8} style={{ maxWidth: '100%' }} />
-              <Bone w={58} h={22} r={6} style={{ flex: 'none', marginTop: 5 }} />
+              <Bone w={420} h={36} r={8} style={{ maxWidth: '100%' }} />
+              <Bone w={58} h={20} r={6} style={{ flex: 'none', marginTop: 8 }} />
             </div>
             <div className="survey-page__actions">
               <Bone w={36} h={36} r={8} />
@@ -227,11 +229,7 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
           </div>
           <div className="survey-page__container">
             <div className="survey-page__tabs-row">
-              <div className="flex h-[41px] w-full items-center gap-6 overflow-hidden border-b border-border">
-                {[46, 74, 60, 74, 76].map((width, index) => (
-                  <Bone key={index} w={width} className="shrink-0" />
-                ))}
-              </div>
+              <PageTabsSkeleton />
             </div>
           </div>
         </ContentBlockHeader>
@@ -255,29 +253,33 @@ export const FormEditorSkeleton = () => (
         <Bone w={110} h={32} r={8} />
       </div>
     </div>
-    <div className="sk-editor__body">
-      <aside className="sk-editor__tools" aria-hidden="true">
-        <Bone w={120} h={16} style={{ marginBottom: 8 }} />
-        {range(9).map((index) => (
-          <Bone key={index} h={36} r={8} />
-        ))}
-      </aside>
-      <div className="sk-editor__canvas">
-        <div className="sk-editor__sheet">
-          <div className="sk-panel sk-stack">
-            <Bone w="52%" h={28} />
-            <Bone w="76%" />
-          </div>
-          {range(3).map((index) => (
-            <div key={index} className="sk-panel sk-stack">
-              <Bone w={index === 1 ? '34%' : '46%'} />
-              <Bone h={36} r={8} />
-            </div>
-          ))}
+    <FormEditorBodySkeleton />
+  </Busy>
+);
+
+export const FormEditorBodySkeleton = () => (
+  <div className={IS_CLASSIC ? 'sk-editor__body' : 'sk-editor__body form-editor__body'}>
+    <aside className="sk-editor__tools" aria-hidden="true">
+      <Bone w={120} h={16} style={{ marginBottom: 8 }} />
+      {range(9).map((index) => (
+        <Bone key={index} h={36} r={8} />
+      ))}
+    </aside>
+    <div className="sk-editor__canvas">
+      <div className="sk-editor__sheet">
+        <div className="sk-panel sk-stack">
+          <Bone w="52%" h={28} />
+          <Bone w="76%" />
         </div>
+        {range(3).map((index) => (
+          <div key={index} className="sk-panel sk-stack">
+            <Bone w={index === 1 ? '34%' : '46%'} />
+            <Bone h={36} r={8} />
+          </div>
+        ))}
       </div>
     </div>
-  </Busy>
+  </div>
 );
 
 /** A record page (request, form): a header and two columns of cards */
@@ -357,9 +359,7 @@ const SettingsSkeleton = ({ tab }: { tab: string | null }) => (
   <div className="registry-page">
     <div className="registry-page__header">
       <div className="registry-page__title-row"><Bone w={112} h={22} /></div>
-      <div className="sk-profile__tabs">
-        <Bone w={60} /><Bone w={54} /><Bone w={84} />
-      </div>
+      <PageTabsSkeleton widths={[60, 54, 84]} />
     </div>
     <div className="registry-page__content settings-page__content">
       <AccountSkeleton section={tab === 'integrations' || tab === 'plans' ? tab : 'team'} />
@@ -398,7 +398,7 @@ export const RouteSkeleton = () => {
   if (/^\/(requests|forms)\/[^/]+$/.test(path)) return <DetailPageSkeleton />;
   if (path === '/profile') return <ProfileSkeleton tab={new URLSearchParams(search).get('tab')} />;
   if (path === '/settings') return <SettingsSkeleton tab={new URLSearchParams(search).get('tab')} />;
-  if (path === '/admin') return <RegistryPageSkeleton tabs />;
+  if (path === '/admin' || path === '/participants') return <RegistryPageSkeleton tabs />;
   return <RegistryPageSkeleton />;
 };
 

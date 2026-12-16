@@ -276,6 +276,19 @@ body:has(.component-docs__frame-preview) {
   .component-docs__sample[data-docs-state="pressed"] [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]) {
     background: var(--fill-pressed) !important;
   }
+  .component-docs__sample[data-docs-state="hover"] [data-slot="button"][data-variant="secondary"] {
+    background-color: var(--control-gray-hover) !important;
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-slot="button"][data-variant="secondary"] {
+    background-color: var(--control-gray-pressed) !important;
+  }
+  .component-docs__sample[data-docs-state="hover"] [data-toggle-style] {
+    --toggle-preview: var(--toggle-hover);
+  }
+  .component-docs__sample[data-docs-state="pressed"] [data-toggle-style] {
+    --toggle-preview: var(--toggle-pressed);
+    box-shadow: var(--toggle-shadow, none) !important;
+  }
 }
 
 @layer utilities {

@@ -1,8 +1,29 @@
 /** Shapes of the administrator API (backend/app/schemas/admin.py); the server speaks snake_case */
 
-import type { SurveyResponseItem } from '../shared/api/surveys.api';
+import type { SurveyResponseItem, SurveyStatus } from '../shared/api/surveys.api';
 
 export type AdminTier = 'free' | 'paid' | 'trial' | 'past_due';
+
+export interface DiagnosticSurvey {
+  id: string;
+  name: string;
+  status: SurveyStatus;
+  team_name: string;
+  project_name: string;
+  role: string;
+}
+
+export interface DiagnosticReport {
+  survey: DiagnosticSurvey;
+  checked_at: string;
+  checks: {
+    key: 'access' | 'responses' | 'analytics' | 'csv';
+    status: 'ok' | 'blocked' | 'error';
+    message: string;
+    elapsed_ms: number;
+  }[];
+  event: AdminEvent | null;
+}
 
 export type AdminSortField = 'created_at' | 'last_login_at' | 'email' | 'name' | 'plan_ends_at';
 

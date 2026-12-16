@@ -1,3 +1,4 @@
+import { SurveyBuilderHeader } from '@/shared/ui/form-builder/SurveyBuilderHeader';
 import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import { Grid, Spin, Switch } from 'antd';
@@ -8,7 +9,7 @@ import { SurveyEditWarning } from '@/shared/ui/survey/SurveyEditWarning';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AiButton } from '@/shared/ui/AiButton';
 import { IconButton } from '@/components/ui/icon-button';
-import { Eye, Pencil, Share2 } from 'lucide-react';
+import { Pencil, Share2 } from 'lucide-react';
 import {
   InboxOutlined,
   ShareAltOutlined,
@@ -31,6 +32,7 @@ import {
   type SurveyResults,
 } from '../shared/api/surveys.api';
 import { useSubscription } from '../shared/hooks/subscription.hooks';
+import { trackSurveyResultsError, type SurveyResultsFailure } from '../shared/analytics/goals';
 import { billingErrorMessage } from '../shared/lib/billingErrors';
 import { useTour } from '../components/tour/useTour';
 import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
@@ -46,11 +48,11 @@ import { SurveyMethodologyTags } from '../shared/ui/survey/SurveyMethodologyTags
 import { SurveyOverviewTab } from '../shared/ui/survey/SurveyOverviewTab';
 import { SurveyResponsesTab } from '../shared/ui/survey/SurveyResponsesTab';
 import { SurveyPublicationTab } from '../shared/ui/survey/SurveyPublicationTab';
-import { researchReturnDestination, researchRoute, researchViewPath, surveyHeaderPreview, type ResearchLocationState, type ResearchView } from '../shared/utils/researchNavigation';
+import { researchReturnDestination, researchRoute, researchViewPath, surveyHasQuestions, surveyHeaderPreview, type ResearchLocationState, type ResearchView } from '../shared/utils/researchNavigation';
 import { PublicFormSkeleton, SurveyTabSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 import { SurveyEmptyState } from '../shared/ui/survey/SurveyEmptyState';
 import { useElementWidth } from '../shared/hooks/useElementWidth';
-import { SurveyCardLoading, SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
+import { SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
 import './SurveyViewPage.glass.css';
 
 // Test skin from docs/prototypes/agent-ui.html: ?glass=1 turns it on (and is remembered), ?glass=0 turns it off
@@ -127,6 +129,13 @@ const AI_SUGGESTIONS: Partial<Record<ResearchView, string[]>> = {
     'Какие вопросы чаще всего пропускали?',
     'Какие выводы можно сделать, а какие пока нельзя?',
   ],
+};
+
+const resultsFailure = (err: unknown) => {
+  if (!axios.isAxiosError(err)) return { reason: 'client', http_status: 0 } as const;
+  if (err.response) return { reason: 'http', http_status: err.response.status } as const;
+  if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') return { reason: 'timeout', http_status: 0 } as const;
+  return { reason: err.code === 'ERR_NETWORK' ? 'network' : 'client', http_status: 0 } as const;
 };
 
 const aiErrorMessage = (err: unknown): string => {
@@ -276,14 +285,30 @@ const SurveyViewContent = () => {
   }, [bodyEl, showScrollShadows]);
 
   const loadVersion = useRef(0);
-  const load = useCallback(async () => {
+  const pendingFailure = useRef<SurveyResultsFailure | null>(null);
+  // Results are prefetched on every tab. Count the alert only once, when it is actually shown.
+  useEffect(() => {
+    if (!pendingFailure.current || results !== null || loading || error || !survey || survey.id !== id ||
+        survey.organization_id !== activeOrganization?.id || !mountedTabs.has(activeTab) ||
+        (activeTab !== 'analytics' && activeTab !== 'overview')) return;
+    const failure = pendingFailure.current;
+    pendingFailure.current = null;
+    trackSurveyResultsError({ ...failure, tab: activeTab, archived: survey.status === 'archived' });
+  }, [results, loading, error, survey, id, activeOrganization?.id, mountedTabs, activeTab]);
+
+  const load = useCallback(async (retry = false) => {
     if (!id) return;
     const version = ++loadVersion.current;
     // Neither results nor an optional AI summary should block the header or form.
+    pendingFailure.current = null;
     setResults(undefined);
-    void getSurveyResults(id, true).catch(() => null).then((data) => {
+    void getSurveyResults(id, true).catch((err: unknown) => {
+      if (version === loadVersion.current) pendingFailure.current = { ...resultsFailure(err), retry };
+      return null;
+    }).then((data) => {
       if (version !== loadVersion.current) return;
-      setResults(data);
+      if (!data) pendingFailure.current ??= { reason: 'empty', http_status: 0, retry };
+      setResults(data || null);
       setExcludeFlagged(true);
     });
     void getSurveyAiSummary(id).catch(() => null).then((summary) => {
@@ -431,57 +456,131 @@ const SurveyViewContent = () => {
   if (!route.known) return <Navigate to={`/surveys/${id}`} state={state} replace />;
 
   const back = researchReturnDestination(state?.researchList, projectId);
-  const backToList = (
-    <Button
-      type="outline"
-      size="small"
-      onClick={() => navigate(back.to)}
-    >
-      {back.label}
-    </Button>
-  );
-
-  if (loading) {
-    if (!preview || preview.id !== id) return <SurveyViewSkeleton view={activeTab} />;
-    // The survey page's own actions, inactive until it loads
-    return (
-      <SurveyCardLoading
-        survey={preview}
-        view={activeTab}
-        actionsAboveTitle
-        backButton={backToList}
-        actions={
-          <>
-            <IconButton size="sm" variant="outline" aria-label="Предпросмотр" disabled><Eye aria-hidden="true" /></IconButton>
-            {preview.status !== 'archived' && <IconButton size="sm" variant="outline" aria-label="Поделиться" disabled><Share2 aria-hidden="true" /></IconButton>}
-            {canEdit && <AiButton size="small" aria-label="Спросить ИИ" disabled>{isMobile ? null : 'Спросить ИИ'}</AiButton>}
-            {canEdit && <Button size="small" type="primary" icon={<Pencil aria-hidden="true" />} disabled>{isMobile ? null : 'Редактировать'}</Button>}
-          </>
-        }
-      />
-    );
-  }
-
-  if (error || !survey) {
+  if (loading && !known) return <SurveyViewSkeleton view={activeTab} />;
+  if (!known || (!loading && (error || !survey))) {
     return (
       <div style={{ padding: 24 }}>
         <Alert type="error" showIcon message={error ?? 'Опрос не найден'} action={<Button onClick={() => { setLoading(true); void load(); }}>Повторить</Button>} />
       </div>
     );
   }
-  if (survey.organization_id !== activeOrganization?.id) return <Alert type="warning" showIcon message="Тест находится в другом пространстве" description="Выберите нужную команду или вернитесь к проектам текущего пространства." action={<Button onClick={() => navigate('/surveys/projects')}>К проектам</Button>} />;
+  if (survey && survey.organization_id !== activeOrganization?.id) return <Alert type="warning" showIcon message="Тест находится в другом пространстве" description="Выберите нужную команду или вернитесь к проектам текущего пространства." action={<Button onClick={() => navigate('/surveys/projects')}>К проектам</Button>} />;
 
-  const isArchived = survey.status === 'archived';
-  const base = `/surveys/${survey.id}`;
+  const isArchived = known.status === 'archived';
+  const base = `/surveys/${known.id}`;
   // A reader looks at the survey and its results: no changes, no AI
   const canChange = canEdit;
-  const tabPath = (tab: ResearchView) => researchViewPath(survey.id, tab);
-  const hasQuestions = survey.questions_count > 0 && survey.pages.some((page) => page.fields.length > 0);
+  const hasQuestions = survey ? surveyHasQuestions(survey) : preview?.hasQuestions;
   // A form that already has answers can be edited only within limits: the researcher is told before the editor opens
   // The editor draws the same header from this, so the card does not blink while the form loads
-  const openEditor = () => navigate(`${base}/edit`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey) } });
-  const startEditing = () => (survey.responses_count > 0 ? setEditWarningOpen(true) : openEditor());
-  const totalResponses = results?.total ?? survey.responses_count;
+  const openEditor = () => survey && navigate(`${base}/edit`, { state: { ...state, surveyPreview: surveyHeaderPreview(survey) } });
+  const startEditing = () => (known.responses_count > 0 ? setEditWarningOpen(true) : openEditor());
+  const totalResponses = results?.total ?? known.responses_count;
+
+  // The overview comes first, followed by the form, responses, analysis and settings.
+  const tabItems = [
+    { key: 'overview', label: 'Сводка' },
+    { key: 'form', label: 'Вопросы' },
+    { key: 'responses', label: <span data-tour="tab-responses">{`Ответы (${totalResponses})`}</span> },
+    { key: 'analytics', label: <span data-tour="tab-analytics">Аналитика</span> },
+    { key: 'publication', label: 'Настройки' },
+  ];
+
+  // The same actions on every tab, always in this order: they depend on the rights and the status of
+  // the survey, never on the open tab
+  // Order: preview, share, AI, edit. The AI button always stands right before the main action, here
+  // «Редактировать» and «Сохранить» in the editor, so it keeps one place across the service
+  const aiLabel = aiOpen ? 'Скрыть ИИ' : 'Спросить ИИ';
+  const aiToggle = (iconOnly: boolean) => canChange && (
+    <AiButton
+      size="small"
+      disabled={loading}
+      data-ai-toggle
+      aria-pressed={aiOpen}
+      aria-label={iconOnly ? aiLabel : undefined}
+      title={iconOnly ? aiLabel : undefined}
+      onClick={() => (aiOpen ? closeAi() : setAiOpen(true))}
+    >
+      {iconOnly ? null : aiLabel}
+    </AiButton>
+  );
+  const editTitle = isArchived ? 'Опрос в архиве: редактирование недоступно' : undefined;
+  const renderWorkspace = (content: ReactNode, dialogs?: ReactNode) => (
+    <div ref={setPageEl} onScroll={onScrollerScroll} className={`survey-page survey-page--agent-layout research-workspace${glass ? ' survey-page--glass' : ''}${aiDocked ? ' survey-page--ai-docked' : ''}`}>
+      {glass && (
+        <div className="sg-aurora" aria-hidden="true">
+          <i className="sg-aurora__beam" />
+          <i className="sg-aurora__streak" />
+          <i className="sg-aurora__core" />
+          <i className="sg-aurora__floor" />
+        </div>
+      )}
+      <ContentBlock className="survey-page__main">
+        <ContentBlockHeader className="survey-page__header px-0 pb-0">
+          <SurveyBuilderHeader
+            mode="read"
+            loading={loading}
+            headingRef={setHeadingEl}
+            compact={isMobile}
+            backLabel={back.label}
+            onBack={() => navigate(back.to)}
+            extraAction={!loading && tourStep === 'demo' && (
+              <Button type="primary" size="small" icon={<ThunderboltOutlined />} data-tour="demo-responses"
+                loading={demoBusy} onClick={() => void generateDemo()}>Сгенерировать тестовые ответы</Button>
+            )}
+            onPreview={hasQuestions ? () => setPreviewOpen(true) : undefined}
+            onShare={isArchived ? undefined : () => setShareOpen(true)}
+            aiAction={aiToggle(isMobile)}
+            onEdit={canChange ? startEditing : undefined}
+            editDisabled={isArchived}
+            editTitle={editTitle}
+            title={known.name}
+            badge={<SurveyStatusTag survey={known} className="survey-page__status" />}
+            metadata={<SurveyMethodologyTags survey={known} onOpenReport={() => setReportOpen(true)} className="order-2 basis-full" />}
+          />
+
+          {/* The tab bar lives in the header (like the registry pages); the panels are below */}
+          <div className="survey-page__container">
+            <div className="survey-page__tabs-row">
+              <Tabs
+                variant="line"
+                className="survey-page__section-tabs"
+                activeKey={activeTab}
+                onChange={(key) => switchTab(key as ResearchView)}
+                items={tabItems}
+              />
+              {/* On a phone the header scrolls away; the pinned tabs row then repeats the header actions as icons, in the same order */}
+              {!loading && compactRow && (
+                <div className="survey-page__pinned-actions">
+                  {!isArchived && <IconButton size="sm" variant="outline" aria-label="Поделиться" title="Поделиться" onClick={() => setShareOpen(true)}><Share2 aria-hidden="true" /></IconButton>}
+                  {aiToggle(true)}
+                  {canChange && !isArchived && <IconButton size="sm" aria-label="Редактировать" title="Редактировать" onClick={startEditing}><Pencil aria-hidden="true" /></IconButton>}
+                </div>
+              )}
+            </div>
+          </div>
+        </ContentBlockHeader>
+
+        <ContentBlockBody
+          aria-busy={loading}
+          ref={setBodyEl}
+          className={`survey-page__body px-0${showScrollShadows ? ' survey-page__body--scroll-shadows' : ''}`}
+          onScroll={onScrollerScroll}
+        >
+          {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--top" aria-hidden="true" />}
+          <div className="survey-page__container">
+            {content}
+          </div>
+          {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--bottom" aria-hidden="true" />}
+        </ContentBlockBody>
+      </ContentBlock>
+      {dialogs}
+    </div>
+  );
+
+  if (loading || !survey) return renderWorkspace(<SurveyTabSkeleton view={activeTab} />);
+
+  const tabPath = (tab: ResearchView) => researchViewPath(survey.id, tab);
 
   const qualityFilter = (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
@@ -508,16 +607,7 @@ const SurveyViewContent = () => {
       : undefined;
   const aiSuggestions = (AI_SUGGESTIONS[activeTab] ?? AI_SUGGESTIONS.overview ?? []).filter((prompt) => hasTextQuestions || !needsTextAnswers(prompt));
 
-  // The overview comes first, followed by the form, responses, analysis and settings.
-  const tabItems = [
-    { key: 'overview', label: 'Сводка' },
-    { key: 'form', label: 'Вопросы' },
-    { key: 'responses', label: <span data-tour="tab-responses">{`Ответы (${totalResponses})`}</span> },
-    { key: 'analytics', label: <span data-tour="tab-analytics">Аналитика</span> },
-    { key: 'publication', label: 'Настройки' },
-  ];
-
-  const resultError = <Alert type="error" showIcon message="Не удалось загрузить результаты" action={<Button onClick={() => void load()}>Повторить</Button>} />;
+  const resultError = <Alert type="error" showIcon message="Не удалось загрузить результаты" action={<Button onClick={() => void load(true)}>Повторить</Button>} />;
   const openQuestion = (questionId: string) => {
     navigateInResearch(`${tabPath('analytics')}#question-${encodeURIComponent(questionId)}`);
   };
@@ -607,112 +697,17 @@ const SurveyViewContent = () => {
     analytics: analyticsPanel('questions'),
   };
 
-  // The same actions on every tab, always in this order: they depend on the rights and the status of
-  // the survey, never on the open tab
-  // Order: preview, share, AI, edit. The AI button always stands right before the main action, here
-  // «Редактировать» and «Сохранить» in the editor, so it keeps one place across the service
-  const aiLabel = aiOpen ? 'Скрыть ИИ' : 'Спросить ИИ';
-  const aiToggle = (iconOnly: boolean) => canChange && (
-    <AiButton
-      size="small"
-      data-ai-toggle
-      aria-pressed={aiOpen}
-      aria-label={iconOnly ? aiLabel : undefined}
-      title={iconOnly ? aiLabel : undefined}
-      onClick={() => (aiOpen ? closeAi() : setAiOpen(true))}
-    >
-      {iconOnly ? null : aiLabel}
-    </AiButton>
-  );
-  const editTitle = isArchived ? 'Опрос в архиве: редактирование недоступно' : undefined;
-  const surveyActions = (
-    <div className="survey-page__actions">
-      {tourStep === 'demo' && <Button type="primary" size="small" icon={<ThunderboltOutlined />} data-tour="demo-responses" loading={demoBusy} onClick={() => void generateDemo()}>Сгенерировать тестовые ответы</Button>}
-      {hasQuestions && <IconButton size="sm" variant="outline" aria-label="Предпросмотр" title="Предпросмотр" onClick={() => setPreviewOpen(true)}><Eye aria-hidden="true" /></IconButton>}
-      {!isArchived && <IconButton size="sm" variant="outline" aria-label="Поделиться" title="Поделиться" data-tour="share-survey" onClick={() => setShareOpen(true)}><Share2 aria-hidden="true" /></IconButton>}
-      {aiToggle(isMobile)}
-      {canChange && (
-        <Button
-          type="primary"
-          size="small"
-          icon={<Pencil aria-hidden="true" />}
-          disabled={isArchived}
-          aria-label={isMobile ? 'Редактировать' : undefined}
-          title={editTitle ?? (isMobile ? 'Редактировать' : undefined)}
-          onClick={startEditing}
-        >
-          {isMobile ? null : 'Редактировать'}
-        </Button>
-      )}
-    </div>
-  );
-
-  return (
-    <div ref={setPageEl} onScroll={onScrollerScroll} className={`survey-page survey-page--agent-layout research-workspace${glass ? ' survey-page--glass' : ''}${aiDocked ? ' survey-page--ai-docked' : ''}`}>
-      {glass && (
-        <div className="sg-aurora" aria-hidden="true">
-          <i className="sg-aurora__beam" />
-          <i className="sg-aurora__streak" />
-          <i className="sg-aurora__core" />
-          <i className="sg-aurora__floor" />
-        </div>
-      )}
-      <ContentBlock className="survey-page__main">
-      <ContentBlockHeader className="survey-page__header px-0 pb-0">
-        <div ref={setHeadingEl} className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
-          {backToList}
-          {surveyActions}
-          <div className="research-workspace__title">
-            <h1>{survey.name}</h1>
-            <SurveyStatusTag survey={survey} className="survey-page__status" />
-          </div>
-          <SurveyMethodologyTags survey={survey} onOpenReport={() => setReportOpen(true)} className="order-2 basis-full" />
-        </div>
-
-        {/* The tab bar lives in the header (like the registry pages); the panels are below */}
-        <div className="survey-page__container">
-          <div className="survey-page__tabs-row">
-            <Tabs
-              variant="line"
-              className="survey-page__section-tabs"
-              activeKey={activeTab}
-              onChange={(key) => switchTab(key as ResearchView)}
-              items={tabItems}
-            />
-            {/* On a phone the header scrolls away; the pinned tabs row then repeats the header actions as icons, in the same order */}
-            {compactRow && (
-              <div className="survey-page__pinned-actions">
-                {!isArchived && <IconButton size="sm" variant="outline" aria-label="Поделиться" title="Поделиться" onClick={() => setShareOpen(true)}><Share2 aria-hidden="true" /></IconButton>}
-                {aiToggle(true)}
-                {canChange && !isArchived && <IconButton size="sm" aria-label="Редактировать" title="Редактировать" onClick={startEditing}><Pencil aria-hidden="true" /></IconButton>}
-              </div>
-            )}
-          </div>
-        </div>
-      </ContentBlockHeader>
-
-      <ContentBlockBody
-        ref={setBodyEl}
-        className={`survey-page__body px-0${showScrollShadows ? ' survey-page__body--scroll-shadows' : ''}`}
-        onScroll={onScrollerScroll}
-      >
-        {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--top" aria-hidden="true" />}
-        <div className="survey-page__container">
-          {/* Visited tabs stay mounted, so filters and pages survive a switch of tabs */}
-          {TAB_ORDER.filter((key) => mountedTabs.has(key) || key === activeTab).map((key) => (
-            <div key={key} role="tabpanel" aria-label={TAB_LABEL[key]} hidden={key !== activeTab}>
-              <TabContent paused={key !== activeTab && key !== 'responses'}>
-                {!mountedTabs.has(key) || (results === undefined && (key === 'analytics' || key === 'overview'))
-                  ? <SurveyTabSkeleton view={key} />
-                  : panels[key]}
-              </TabContent>
-            </div>
-          ))}
-        </div>
-        {showScrollShadows && <div className="survey-page__scroll-shadow survey-page__scroll-shadow--bottom" aria-hidden="true" />}
-      </ContentBlockBody>
-      </ContentBlock>
-
+  return renderWorkspace(
+    TAB_ORDER.filter((key) => mountedTabs.has(key) || key === activeTab).map((key) => (
+      <div key={key} role="tabpanel" aria-label={TAB_LABEL[key]} hidden={key !== activeTab}>
+        <TabContent paused={key !== activeTab && key !== 'responses'}>
+          {!mountedTabs.has(key) || (results === undefined && (key === 'analytics' || key === 'overview'))
+            ? <SurveyTabSkeleton view={key} />
+            : panels[key]}
+        </TabContent>
+      </div>
+    )),
+    <>
       {canChange && <SurveyAiChatPanel
         key={survey.id}
         dock={dockAi}
@@ -778,6 +773,6 @@ const SurveyViewContent = () => {
           Собранные ответы сохранятся.
         </p>
       </Modal>
-    </div>
+    </>,
   );
 };

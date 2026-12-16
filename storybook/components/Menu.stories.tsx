@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
+import { AppModal } from '@/shared/ui/AppModal';
 import { Button } from '@/components/ui/button';
 import { Archive, Eye, FolderInput, Pencil } from 'lucide-react';
 import { Menu, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -30,6 +33,22 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const ProjectDialog: Story = {
+  name: 'Проект · переход из меню в диалог',
+  parameters: { sourceFiles: ['src/shared/ui/survey/ProjectMenu.tsx', 'src/components/ui/dropdown-menu.tsx'] },
+  render: function ProjectActions() {
+    const [action, setAction] = useState('');
+    return (
+      <>
+        <ProjectMenu name="Клиентский опыт" onEdit={() => setAction('Изменить проект')} onDelete={() => setAction('Удалить проект?')} />
+        <AppModal open={!!action} title={action} onCancel={() => setAction('')} onOk={() => setAction('')}>
+          Клиентский опыт
+        </AppModal>
+      </>
+    );
+  },
+};
 
 export const Default: Story = { name: 'Menu' };
 

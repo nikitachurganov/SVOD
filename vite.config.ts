@@ -162,6 +162,13 @@ const localBackend = (apiUrl: string | undefined): Plugin => ({
 export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss(), localBackend(loadEnv(mode, process.cwd()).VITE_API_URL)],
+    server: {
+      // On Windows localhost can resolve to ::1 even when IPv6 loopback is unavailable.
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+      watch: { ignored: ['**/storybook-static/**'] },
+    },
     css: { postcss: { plugins: [designScope()] } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     build: {

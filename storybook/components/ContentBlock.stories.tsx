@@ -9,7 +9,10 @@ import { Eye, X } from 'lucide-react';
 import { ResponseCard } from '@/shared/ui/survey/ResponseCard';
 import { Tag } from '@/components/ui/tag';
 import { AiFormBuilderPanel } from '@/shared/ui/form-builder/AiFormBuilderPanel';
+import { SurveyBuilderHeader } from '@/shared/ui/form-builder/SurveyBuilderHeader';
+import '@/research-platform.css';
 import { noop } from '../callbacks';
+import { figmaDesignsFor } from '../figma';
 
 const meta = {
   title: 'Layout/ContentBlock',
@@ -20,8 +23,48 @@ const meta = {
 } satisfies Meta<typeof ContentBlock>;
 
 export default meta;
+
+function BuilderLayout({ tabs }: { tabs: boolean }) {
+  const [title, setTitle] = useState('');
+  return (
+    <ContentBlock className="research-workspace form-editor-layout w-full max-w-[1146px]">
+      <ContentBlockHeader className="survey-page__header px-0 pb-0">
+        <SurveyBuilderHeader mode="create" title={title} onTitleChange={setTitle}
+          titleLabel="Название опроса" backLabel="Назад" compact={false} onBack={noop}
+          onPreview={noop} aiAction={<AiButton size="small">Спросить ИИ</AiButton>} onSave={noop} />
+        {tabs && (
+          <div className="survey-page__container">
+            <div className="survey-page__tabs-row">
+              <div className="sk-tabs flex w-full items-center overflow-hidden border-b border-border" aria-hidden="true">
+                {[1, 2, 3].map((id) => <div key={id} className="h-8 w-28 bg-[#d9d9d9]" />)}
+              </div>
+            </div>
+          </div>
+        )}
+      </ContentBlockHeader>
+      <div className="form-editor__body flex" aria-hidden="true">
+        <div className="h-[239px] w-[220px] shrink-0 bg-[#d5d5d5] max-md:hidden" />
+        <div className="h-[239px] flex-1 bg-[#c3c3c3]" />
+      </div>
+    </ContentBlock>
+  );
+}
+
+export const WithTabs: StoryObj<typeof meta> = {
+  name: 'Конструктор с вкладками',
+  parameters: { design: figmaDesignsFor('layout-contentblock--with-tabs') },
+  render: () => <BuilderLayout tabs />,
+};
+
+export const WithoutTabs: StoryObj<typeof meta> = {
+  name: 'Конструктор без вкладок',
+  parameters: { design: figmaDesignsFor('layout-contentblock--without-tabs') },
+  render: () => <BuilderLayout tabs={false} />,
+};
+
 export const Default: StoryObj<typeof meta> = {
   name: 'ContentBlock',
+  parameters: { design: figmaDesignsFor('layout-contentblock--default') },
   render: () => (
     <div className="sv-ui grid gap-3 bg-[var(--app-bg)] p-4 md:grid-cols-[1fr_340px]">
       {['Ответы', 'ИИ-помощник'].map((title, index) => (
@@ -43,7 +86,10 @@ export const Default: StoryObj<typeof meta> = {
 
 export const Editor: StoryObj<typeof meta> = {
   name: 'Редактор с ИИ-помощником',
-  parameters: { sourceFiles: ['src/components/ui/content-block.tsx', 'src/shared/ui/form-builder/AiFormBuilderPanel.tsx'] },
+  parameters: {
+    design: figmaDesignsFor('layout-contentblock--editor'),
+    sourceFiles: ['src/components/ui/content-block.tsx', 'src/shared/ui/form-builder/AiFormBuilderPanel.tsx'],
+  },
   render: function EditorDemo() {
     const [draft, setDraft] = useState('');
     return (

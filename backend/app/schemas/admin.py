@@ -203,6 +203,29 @@ class AdminUserTeam(AdminTeamBalance):
     created_at: datetime
 
 
+class DiagnosticSurvey(BaseModel):
+    id: uuid.UUID
+    name: str
+    status: str
+    team_name: str
+    project_name: str
+    role: str
+
+
+class DiagnosticCheck(BaseModel):
+    key: Literal["access", "responses", "analytics", "csv"]
+    status: Literal["ok", "blocked", "error"]
+    message: str
+    elapsed_ms: int
+
+
+class DiagnosticReport(BaseModel):
+    survey: DiagnosticSurvey
+    checked_at: datetime
+    checks: list[DiagnosticCheck]
+    event: AdminEvent | None = None
+
+
 class AdminSurveyItem(BaseModel):
     """A survey of the person, for the administrator's list."""
 

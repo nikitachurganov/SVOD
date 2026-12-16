@@ -24,7 +24,7 @@ export function Drawer({ closeLabel = 'Закрыть', closable = true, bodySty
         title: 'min-w-0 text-base leading-6 font-medium break-words text-foreground',
         close: 'size-8 rounded-lg text-foreground hover:bg-fill-hover',
         body: 'p-4',
-        footer: `border-t-border p-4 ${footerBackground === 'surface' ? 'bg-card' : 'bg-muted'}`,
+        footer: `border-t-border p-4 ${footerBackground === 'surface' ? 'bg-transparent' : 'bg-muted'}`,
       }}
       styles={{
         wrapper: { insetBlock: 16, insetInlineEnd: 16, maxWidth: 'calc(100% - 32px)', height: 'auto', boxShadow: 'none' },

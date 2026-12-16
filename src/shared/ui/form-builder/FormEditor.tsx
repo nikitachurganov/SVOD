@@ -1,9 +1,9 @@
 import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
-import { IconButton } from '@/components/ui/icon-button';
-import { ArrowLeft, Eye, Plus, Undo2 } from 'lucide-react';
+import { FormPageNavigation } from './FormPageNavigation';
+import { SurveyBuilderHeader } from './SurveyBuilderHeader';
 import { Drawer } from '@/components/ui/drawer';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Drawer as BottomDrawer, Tabs } from 'antd';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Drawer as BottomDrawer, Spin } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -57,7 +57,7 @@ import { getDefaultFieldConfig } from '../../utils/fieldConfig';
 import { FormTextBlock } from '../../formily/components/FormTextBlock';
 import { surveyPath } from '../../survey-logic/surveyLogic';
 import { useSurveyNavigation } from '../../survey-logic/useSurveyNavigation';
-import { logicProblems, removePageReferences } from '../../survey-logic/surveyLogicEditor';
+import { logicProblems } from '../../survey-logic/surveyLogicEditor';
 import { SurveyLogicContext } from './SurveyLogicContext';
 import { PageLogicBar } from './PageLogicBar';
 import { moveFieldByOffset } from '../../utils/fieldMove.utils';
@@ -83,11 +83,11 @@ export interface FormEditorProps {
   onBack: () => void;
   /** 'survey' switches the AI builder to methodology-aware survey generation */
   mode?: 'form' | 'survey';
+  headerMode?: 'create' | 'edit';
   initialMethodology?: MethodologyState;
   initialAiEntries?: ChatEntry[];
   headerContent?: ReactNode;
-  /** The new design: a mark right after the name in the header (the survey status) */
-  borderlessTitle?: boolean;
+  /** Survey status at the end of the title row. */
   titleBadge?: ReactNode;
   /** The chat is written here only when the survey is saved: leaving without saving forgets it */
   aiHistoryStorageKey?: string;
@@ -98,51 +98,6 @@ export interface FormEditorProps {
   /** Editable text that is never sent automatically. */
   initialAiDraft?: string;
 }
-
-// ─── HeaderTitleInput ─────────────────────────────────────────────────────────
-
-/**
- * The new design: the name of the form is edited right in the header. The field is as wide as its text
- * (a hidden copy of the text sets the width), so the badge can stand right after the name.
- */
-const HeaderTitleInput = ({
-  borderless,
-  value,
-  onChange,
-  error,
-  placeholder,
-  label,
-}: {
-  borderless?: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string | null;
-  placeholder: string;
-  label: string;
-}) => (
-  <div className="form-editor__title" data-borderless={borderless || undefined}>
-    <div className="form-editor__title-box" data-value={value || placeholder}>
-      {/* A textarea, so a long name wraps like the title of the survey page instead of being cut */}
-      <textarea
-        className="form-editor__title-input"
-        rows={1}
-        value={value}
-        placeholder={placeholder}
-        aria-label={label}
-        aria-invalid={error ? true : undefined}
-        maxLength={200}
-        onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            event.currentTarget.blur();
-          }
-        }}
-      />
-    </div>
-    {error ? <div className="form-editor__title-error">{error}</div> : null}
-  </div>
-);
 
 // ─── FormTitleInput ───────────────────────────────────────────────────────────
 
@@ -286,11 +241,10 @@ const ToolPanelDropZone = ({
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
-          marginInlineEnd: !IS_CLASSIC && !deleteMode ? 20 : 0,
           // New design: no line between the panel and the canvas, they are one surface
           borderRight: deleteMode
             ? '2px dashed var(--app-error)'
-            : IS_CLASSIC ? '1px solid var(--app-border-secondary)' : '1px solid transparent',
+            : IS_CLASSIC ? '1px solid var(--app-border-secondary)' : undefined,
           background: deleteMode
             ? 'color-mix(in srgb, var(--app-error) 10%, var(--app-surface))'
             : 'var(--app-surface)',
@@ -319,7 +273,7 @@ const ToolPanelDropZone = ({
         style={{
           position: 'absolute',
           top: 0,
-          right: 0,
+          right: IS_CLASSIC ? 0 : -3,
           bottom: 0,
           width: 3,
           cursor: 'col-resize',
@@ -502,7 +456,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
         )}
 
         {hasPages && currentPage && currentPage.fields.length > 0 ? (
-          <>
+          <Suspense fallback={<Spin />}>
             <FormFillRenderer
               ref={fillRef}
               pages={pages}
@@ -547,7 +501,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
                 </Button>
               )}
             </div>
-          </>
+          </Suspense>
         ) : (
           <div style={{ textAlign: 'center', padding: '48px 0' }}>
             <span style={{ color: 'var(--app-text-secondary)' }}>
@@ -571,10 +525,10 @@ export const FormEditor = ({
   onSave,
   onBack,
   mode = 'form',
+  headerMode = 'create',
   initialMethodology,
   initialAiEntries = [],
   headerContent,
-  borderlessTitle,
   titleBadge,
   aiHistoryStorageKey,
   initialAiOpen = false,
@@ -607,7 +561,7 @@ export const FormEditor = ({
   const [activePageId, setActivePageId] = useState<string>(
     resolvedInitialPages[0]?.id ?? crypto.randomUUID(),
   );
-  const [toolboxWidth, setToolboxWidth] = useState<number>(isSurvey ? 280 : 360);
+  const [toolboxWidth, setToolboxWidth] = useState(isSurvey ? (IS_CLASSIC ? 280 : 220) : (IS_CLASSIC ? 360 : 340));
   const resizeStateRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [activeDrag, setActiveDrag] = useState<ActiveDragInfo>(null);
   // Droppable under the pointer while dragging a field from the panel (drop-position hint)
@@ -622,7 +576,6 @@ export const FormEditor = ({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [deletePageId, setDeletePageId] = useState<string | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState<PendingDeletion | null>(null);
   // Mirror of pendingDeletion: handlers read it directly, so no side effects run inside
   // setState updaters (React calls those twice in StrictMode)
@@ -653,7 +606,7 @@ export const FormEditor = ({
       if (!resizeStateRef.current) return;
       const { startX, startWidth } = resizeStateRef.current;
       const delta = event.clientX - startX;
-      const nextWidth = Math.min(Math.max(startWidth + delta, 240), 600);
+      const nextWidth = Math.min(Math.max(startWidth + delta, IS_CLASSIC ? 240 : 220), 600);
       setToolboxWidth(nextWidth);
     },
     [],
@@ -1173,46 +1126,6 @@ export const FormEditor = ({
     [clearPendingDeletion],
   );
 
-  const handleAddPage = () => {
-    // Keep trailing endings available as forward targets for the new page.
-    let insertAt = pages.length;
-    while (insertAt > 0 && pages[insertAt - 1].ending) insertAt--;
-    const newPage: FormPageInstance = {
-      id: crypto.randomUUID(),
-      title: `Страница ${insertAt + 1}`,
-      fields: [],
-    };
-    setPages((prev) => [...prev.slice(0, insertAt), newPage, ...prev.slice(insertAt)]);
-    setActivePageId(newPage.id);
-  };
-
-  const handleDeletePage = (pageId: string) => {
-    if (pages.length <= 1) return;
-    const index = pages.findIndex((p) => p.id === pageId);
-    if (index === -1) return;
-    // Jumps that led to the deleted page fall back to the default order
-    const next = removePageReferences(
-      pages.filter((p) => p.id !== pageId),
-      pageId,
-    );
-    setPages(next);
-    if (pageId === activePageId && next.length > 0) {
-      const newIndex = index > 0 ? index - 1 : 0;
-      setActivePageId(next[newIndex].id);
-    }
-  };
-
-  const handleTabEdit = (targetKey: string, action: 'add' | 'remove') => {
-    if (action === 'add') {
-      handleAddPage();
-      return;
-    }
-    if (action === 'remove') {
-      if (pages.length <= 1) return;
-      handleDeletePage(targetKey);
-    }
-  };
-
   const editorAi = (
     <AiFormBuilderPanel
       width={isMobile ? '100%' : 340}
@@ -1237,7 +1150,7 @@ export const FormEditor = ({
   );
 
   const aiLabel = IS_CLASSIC ? 'ИИ-конструктор' : isAiPanelOpen ? 'Скрыть ИИ' : 'Спросить ИИ';
-  const backLabel = isSurvey ? (initialTitle ? 'Вернуться к опросу' : 'Назад') : 'Вернуться к списку форм';
+  const backLabel = isSurvey ? (headerMode === 'edit' ? 'Вернуться к опросу' : 'Назад') : 'Вернуться к списку форм';
   const EditorMain = IS_CLASSIC ? 'div' : ContentBlock;
   const aiBuilderButton = !isPreviewMode && (
     <AiButton
@@ -1285,51 +1198,30 @@ export const FormEditor = ({
         {!IS_CLASSIC ? (
           <div className="form-editor__header">
             <ContentBlockHeader className="survey-page__header px-0 pb-0">
-              <div className="research-workspace__heading research-workspace__heading--toolbar survey-page__container">
-                {isPhone ? (
-                  <IconButton size="sm" variant="outline" aria-label={backLabel} onClick={onBack}><ArrowLeft /></IconButton>
-                ) : (
-                  <Button size="small" onClick={onBack}>{backLabel}</Button>
-                )}
-                <div className="survey-page__actions">
-                  {isSurvey && !isMobile && (initialTitle || isSaving || saveError) && (
-                    <span role="status" className="research-save-status">
-                      {isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : 'Сохранено'}
-                    </span>
-                  )}
-                  {pendingDeletion && !isMobile && (
-                    <IconButton size="sm" variant="outline" aria-label="Вернуть удалённый элемент"
-                      title="Вернуть удалённый элемент" onClick={handleUndoDelete} disabled={isSaving}>
-                      <Undo2 />
-                    </IconButton>
-                  )}
-                  <IconButton size="sm" variant="outline" aria-label="Предпросмотр" title="Предпросмотр"
-                    onClick={() => setIsPreviewMode(true)} disabled={isSaving}>
-                    <Eye />
-                  </IconButton>
-                  {aiBuilderButton}
-                  <Button type="primary" size="small" data-tour="save-survey" aria-label={saveButtonLabel}
-                    loading={isSaving} onClick={handleSave} disabled={isSaving}>
-                    {isSaving ? 'Сохранение…' : saveButtonLabel}
-                  </Button>
-                </div>
-                <div className="research-workspace__title">
-                  <HeaderTitleInput
-                    borderless={borderlessTitle}
-                    label={pageTitle}
-                    placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
-                    value={formTitle}
-                    error={titleError}
-                    onChange={(next) => {
-                      setFormTitle(next);
-                      if (titleError && next.trim()) {
-                        setTitleError(null);
-                      }
-                    }}
-                  />
-                  {titleBadge}
-                </div>
-              </div>
+              <SurveyBuilderHeader
+                mode={headerMode}
+                compact={isPhone}
+                backLabel={backLabel}
+                onBack={onBack}
+                saveStatus={isSurvey && !isMobile && (headerMode === 'edit' || isSaving || saveError)
+                  ? isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : 'Сохранено'
+                  : undefined}
+                onUndo={pendingDeletion && !isMobile ? handleUndoDelete : undefined}
+                onPreview={() => setIsPreviewMode(true)}
+                aiAction={aiBuilderButton}
+                saveLabel={saveButtonLabel}
+                saving={isSaving}
+                onSave={handleSave}
+                title={formTitle}
+                titleLabel={pageTitle}
+                placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
+                titleError={titleError}
+                onTitleChange={(next) => {
+                  setFormTitle(next);
+                  if (titleError && next.trim()) setTitleError(null);
+                }}
+                badge={titleBadge}
+              />
               {headerContent && (
                 <div className="survey-page__container">
                   <div className="survey-page__tabs-row">{headerContent}</div>
@@ -1365,36 +1257,17 @@ export const FormEditor = ({
                 aria-label={isSurvey ? 'Вернуться к списку опросов' : 'Вернуться к списку форм'}
                 onClick={onBack}
               />
-              {IS_CLASSIC ? (
-                <h4
-                  style={{
-                    margin: 0,
-                    minWidth: 0,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {pageTitle}
-                </h4>
-              ) : (
-                <>
-                  <HeaderTitleInput
-                    borderless={borderlessTitle}
-                    label={pageTitle}
-                    placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
-                    value={formTitle}
-                    error={titleError}
-                    onChange={(next) => {
-                      setFormTitle(next);
-                      if (titleError && next.trim()) {
-                        setTitleError(null);
-                      }
-                    }}
-                  />
-                  {titleBadge}
-                </>
-              )}
+              <h4
+                style={{
+                  margin: 0,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {pageTitle}
+              </h4>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -1475,106 +1348,54 @@ export const FormEditor = ({
                 </ToolPanelDropZone>
               )}
 
-              {/* Right — Form Builder canvas: a dotted work area under the question cards */}
+              {/* Page navigation stays above the independently scrolling canvas. */}
               <div
-                className="form-builder-canvas"
                 style={{
                   flex: 1,
                   minHeight: 0,
                   minWidth: 0,
                   display: 'flex',
                   flexDirection: 'column',
-                  // Only the colour: the dot grid is a background image from .form-builder-canvas
-                  backgroundColor: CANVAS_BACKGROUND,
                   color: 'var(--app-text)',
-                  // New design: a dim rounded panel with the page tabs inside, kept off the bottom edge of the
-                  // window like the body of the survey page (its sides are the fields of the container)
                   ...(IS_CLASSIC
                     ? { height: '100%' }
-                    : { borderRadius: 'var(--app-radius-md)', marginBottom: isMobile ? 12 : 24, overflow: 'hidden' }),
+                    : { gap: 12, marginBottom: isMobile ? 12 : 0 }),
                 }}
               >
-                {/* Fixed header: title + page tabs (classic: on the surface of the other panels) */}
-                <div
-                  style={{
-                    background: IS_CLASSIC ? 'var(--app-surface)' : 'transparent',
-                    padding: IS_CLASSIC ? (isMobile ? '12px 0 0' : '20px 0 0') : '8px 0 0',
-                    flexShrink: 0,
-                    // New design: the same scrollbar room as the fields below, so the tabs stand over their left edge
-                    ...(IS_CLASSIC ? null : { overflow: 'hidden', scrollbarGutter: 'stable both-edges' }),
-                  }}
-                >
                 {IS_CLASSIC && (
-                  <>
-                    <div style={{ padding: isMobile ? '0 12px' : '0 20px' }}>
-                      <FormTitleInput
-                        placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
-                        value={formTitle}
-                        onChange={(next) => {
-                          setFormTitle(next);
-                          if (titleError && next.trim()) {
-                            setTitleError(null);
-                          }
-                        }}
-                        error={titleError}
-                      />
-                    </div>
-                    <div style={{ marginBottom: 16 }} />
-                  </>
+                  <div style={{ padding: isMobile ? '12px 12px 16px' : '20px 20px 16px' }}>
+                    <FormTitleInput
+                      placeholder={isSurvey ? 'Название опроса' : 'Название формы'}
+                      value={formTitle}
+                      onChange={(next) => {
+                        setFormTitle(next);
+                        if (titleError && next.trim()) {
+                          setTitleError(null);
+                        }
+                      }}
+                      error={titleError}
+                    />
+                  </div>
                 )}
 
-                {/* ── Page tabs (antd editable tabs: keyboard navigation, overflow scroll, close) ── */}
-                <Tabs
-                  type="editable-card"
-                  className="form-editor__pages"
-                  hideAdd={!IS_CLASSIC}
-                  tabBarExtraContent={IS_CLASSIC ? undefined : (
-                    <IconButton type="button" variant="text" size="sm" className="ms-2"
-                      aria-label="Добавить страницу" title="Добавить страницу" onClick={handleAddPage}>
-                      <Plus aria-hidden="true" />
-                    </IconButton>
-                  )}
-                  size={isMobile ? 'middle' : 'small'}
-                  activeKey={activePageId ?? undefined}
-                  onChange={setActivePageId}
-                  onEdit={(targetKey, action) => {
-                    if (action === 'add') {
-                      handleAddPage();
-                    } else if (typeof targetKey === 'string') {
-                      setDeletePageId(targetKey);
-                    }
-                  }}
-                  tabBarStyle={{ margin: 0, padding: IS_CLASSIC ? (isMobile ? '0 12px' : '0 20px') : isMobile ? '0 4px' : '0 8px' }}
-                  items={pages.map((page, index) => ({
-                    key: page.id,
-                    label: (
-                      <span>
-                        {isSurvey && page.ending ? `Завершение · ${index + 1}` : `Страница ${index + 1}`}
-                        {problemPages.has(index) && (
-                          <span
-                            aria-label="Есть проблемы с переходами"
-                            style={{ color: 'var(--app-warning, #faad14)', marginInlineStart: 4 }}
-                          >
-                            ●
-                          </span>
-                        )}
-                      </span>
-                    ),
-                    closable: pages.length > 1,
-                  }))}
+                <FormPageNavigation
+                  pages={pages}
+                  activeId={activePageId}
+                  problemPages={problemPages}
+                  onSelect={setActivePageId}
+                  onChange={setPages}
                 />
-                </div>
-
-                {/* Only the fields scroll */}
                 <div
                   ref={canvasRef}
+                  className="form-builder-canvas"
                   style={{
                     flex: 1,
                     minHeight: 0,
+                    backgroundColor: CANVAS_BACKGROUND,
                     // New design: the scrollbar room is always kept, on both sides, so the fields stay even and do not
                     // jump when the list grows
-                    padding: IS_CLASSIC ? (isMobile ? 12 : 20) : isMobile ? 12 : 20,
-                    ...(IS_CLASSIC ? null : { scrollbarGutter: 'stable both-edges' }),
+                    padding: isMobile ? 12 : 20,
+                    ...(IS_CLASSIC ? null : { scrollbarGutter: 'stable both-edges', borderRadius: 'var(--app-radius-md)' }),
                     overflowY: 'auto',
                     overflowX: 'hidden',
                     display: 'flex',
@@ -1695,23 +1516,6 @@ export const FormEditor = ({
         </>
       )}
 
-      {/* ── Delete page confirmation modal ── */}
-      <Modal
-        open={!!deletePageId}
-        title="Удалить страницу"
-        okText="Удалить"
-        cancelText="Отменить"
-        okButtonProps={{ danger: true }}
-        onCancel={() => setDeletePageId(null)}
-        onOk={() => {
-          if (deletePageId) handleTabEdit(deletePageId, 'remove');
-          setDeletePageId(null);
-        }}
-      >
-        <p style={{ marginBottom: 16 }}>
-          Вы уверены, что хотите удалить страницу? Это действие нельзя отменить.
-        </p>
-      </Modal>
       </PanelDropTargetContext.Provider>
     </DndContext>
   );

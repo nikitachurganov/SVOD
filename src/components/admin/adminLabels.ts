@@ -1,5 +1,13 @@
 import type { AdminLimits, AdminUserRow } from '../../types/admin';
 
+export const TEAM_ROLE_LABELS: Record<string, string> = {
+  owner: 'Владелец',
+  admin: 'Администратор',
+  editor: 'Редактор',
+  member: 'Редактор',
+  reader: 'Читатель',
+};
+
 export const PLAN_TITLES: Record<string, string> = {
   start: 'Старт',
   pack: 'Тест',
@@ -44,6 +52,7 @@ export const LIMIT_LABELS: Record<keyof AdminLimits, string> = {
 };
 
 export const EVENT_LABELS: Record<string, string> = {
+  survey_diagnostics: 'Диагностика опроса',
   created: 'Подписка создана',
   manual_grant: 'Тариф выдан вручную',
   trial_started: 'Начался пробный период',

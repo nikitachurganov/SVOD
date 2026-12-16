@@ -20,15 +20,16 @@ const itemClass = cn(
 
 function Menu({
   trigger,
+  modal,
   open,
   defaultOpen,
   onOpenChange,
   align = "end",
   ...content
-}: Pick<React.ComponentProps<typeof DropdownMenu>, "open" | "defaultOpen" | "onOpenChange"> &
+}: Pick<React.ComponentProps<typeof DropdownMenu>, "open" | "defaultOpen" | "onOpenChange" | "modal"> &
   React.ComponentProps<typeof DropdownMenuContent> & { trigger: React.ReactElement }) {
   return (
-    <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <DropdownMenu modal={modal} open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align={align} {...content} />
     </DropdownMenu>

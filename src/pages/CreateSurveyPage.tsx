@@ -139,7 +139,7 @@ export const CreateSurveyPage = () => {
       mode="survey"
       pageTitle="Новый опрос"
       initialPages={initialPages}
-      borderlessTitle
+      headerMode="create"
       initialAiEntries={initialAiEntries}
       initialAiOpen={!manual}
       initialAiPrompt={manual ? undefined : initialPrompt}

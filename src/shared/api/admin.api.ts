@@ -10,6 +10,8 @@ import type {
   AdminUserPatch,
   AdminUserRow,
   AdminUsersQuery,
+  DiagnosticReport,
+  DiagnosticSurvey,
   Paged,
   PlanRequestStatus,
 } from '../../types/admin';
@@ -75,6 +77,18 @@ export const getAdminUser = async (userId: string): Promise<AdminUserDetail> => 
     user: { ...data.user, teams: data.user.teams ?? [], ai_extra_tokens: data.user.ai_extra_tokens ?? 0 },
     teams: data.teams ?? [],
   };
+};
+
+export const diagnosticSurveys = async (userId: string, q: string, signal: AbortSignal) => {
+  const { data } = await api.get<DiagnosticSurvey[]>(`/admin/users/${userId}/diagnostics`, {
+    params: { q }, signal,
+  });
+  return data;
+};
+
+export const diagnoseSurvey = async (userId: string, surveyId: string) => {
+  const { data } = await api.post<DiagnosticReport>(`/admin/users/${userId}/diagnostics/${surveyId}`);
+  return data;
 };
 
 export const listAdminUserSurveys = async (userId: string): Promise<AdminSurveyItem[]> => {

@@ -54,7 +54,6 @@ import { PublicLegalLayout } from './components/legal/PublicLegalLayout';
 import { PaywallModalHost } from './components/billing/PaywallModalHost';
 import { SubscriptionProvider } from './shared/context/subscription.provider';
 import { OnboardingGate } from './components/onboarding/OnboardingGate';
-import { DesignUpdateModal } from './components/layout/DesignUpdateModal';
 import { McpUpdateModal } from './components/layout/McpUpdateModal';
 import { EmailVerificationBanner } from './components/layout/EmailVerificationBanner';
 import { TourProvider } from './components/tour/TourProvider';
@@ -319,9 +318,6 @@ const AppLayoutContent = () => {
     <>
 
       <OnboardingGate onVisibilityChange={setOnboardingOpen} />
-
-
-      <DesignUpdateModal />
       {user && (
         <McpUpdateModal
           key={user.id}

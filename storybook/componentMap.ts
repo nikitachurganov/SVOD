@@ -4,6 +4,12 @@ type Binding = readonly [component: string, usage: string, library?: string];
 
 // Keys are stable CSF IDs. A story or node can refine the family binding.
 const bindings: Record<string, Binding> = {
+  'form-researchsearchfield': ['ResearchSearchField', 'size, background, value, onChange, clearable. Для отключения используйте fieldset disabled.'],
+  'navigation-surveyssidebar': ['SurveysSidebar', 'isCollapsed и onToggleCollapse управляют шириной панели.'],
+  'layout-contentblock': ['ContentBlock', 'Шапку поместите в ContentBlockHeader, прокручиваемое содержимое — в ContentBlockBody.'],
+  '172:4': ['ContentBlockHeader', 'Слот «Шапка» с высотой по содержимому.'],
+  '172:5': ['ContentBlockBody', 'Слот «Содержимое» занимает оставшуюся высоту блока.'],
+  'layout-surveybuilderheader': ['SurveyBuilderHeader', 'mode="create" | "read" | "edit". В режиме чтения доступные действия задают onEdit, onShare и onPreview.'],
   'actions-button': ['AppButton', 'type, size, icon, iconPlacement, disabled, loading. Текст передайте в children.'],
   'actions-button--floating': ['AppButton', 'type="floating" size="small"'],
   'actions-iconbutton': ['IconButton', 'variant, size (xs / sm / md / lg), aria-label. Иконка в children.'],
@@ -17,6 +23,7 @@ const bindings: Record<string, Binding> = {
   'form-select--open': ['Select', 'defaultOpen, SelectTrigger с background="gray", SelectContent с position="popper"'],
   'form-select--filters': ['StudiesFilters', 'filters, projects, onChange, size'],
   'form-fieldblock': ['FieldBlock', 'Условия показа и переходы вопроса в контексте SurveyLogicContext.'],
+  'form-formpagenavigation': ['FormPageNavigation', 'Выбор, переименование и сортировка страниц в конструкторе и боковой панели.'],
   'form-messageinput': ['MessageInput', 'Поле отправки сообщения с вложениями.'],
   'form-checkbox': ['Checkbox', 'checked, indeterminate, disabled', 'antd'],
   'form-radiobutton': ['Radio.Group', 'options, value, onChange', 'antd'],
@@ -67,9 +74,17 @@ function propsFor(name: string, p: Record<string, string>) {
   const props: Props = {};
   const args: Props = {};
   const state = p.State;
+  if (name === 'SurveyBuilderHeader') {
+    const modes: Record<string, string> = { Создание: 'create', Чтение: 'read', Редактирование: 'edit' };
+    props.mode = args.mode = modes[p.Режим];
+  }
   if (p.Size) props.size = ['IconButton', 'Tag'].includes(name) ? shortSizes[p.Size] : sizes[p.Size];
   if (p.Background) props.background = p.Background.toLowerCase();
   if (name === 'Button') props.type = p.Type.toLowerCase();
+  if (p.isToggled === 'true') {
+    props['aria-pressed'] = true;
+    args.isToggled = true;
+  }
   if (name === 'Link') props.type = 'link';
   if (name === 'IconButton' || name === 'Badge') props.variant = p.Type.toLowerCase();
   if (name === 'Tag') {
@@ -93,7 +108,12 @@ function propsFor(name: string, p: Record<string, string>) {
   if (name === 'ResearchStatus') props.status = p.Status.toLowerCase();
   if (name === 'Checkbox') props.indeterminate = p.Value === 'Indeterminate';
   if (name === 'Checkbox' || name === 'Switch') props.checked = ['Checked', 'On'].includes(p.Value);
-  if (state === 'Disabled') props.disabled = true;
+  if (name === 'SurveysSidebar') props.isCollapsed = args.isCollapsed = p.isOpen === 'false';
+  if (name === 'ResearchSearchField') {
+    props.size = shortSizes[p.Size];
+    props.clearable = true;
+    if (state === 'Disabled') args.disabled = true;
+  } else if (state === 'Disabled') props.disabled = true;
   if (state === 'Loading' && ['AiButton', 'Button', 'IconButton'].includes(name)) props.loading = true;
   if (name === 'AiButton' && state === 'Active') props['aria-pressed'] = true;
   if (p.Background && state === 'Error') {

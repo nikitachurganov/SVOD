@@ -1,6 +1,11 @@
 from prometheus_client import Counter
 
 
+SURVEY_RESULTS_FAILURES = Counter(
+    "svod_survey_results_failures_total",
+    "Failed attempts to read, aggregate or serialize survey results",
+    ("stage", "status"),
+)
 S3_ERRORS = Counter(
     "svod_s3_errors_total",
     "S3 operation errors",

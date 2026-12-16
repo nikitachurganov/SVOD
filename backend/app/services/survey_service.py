@@ -1,3 +1,4 @@
+import logging
 import secrets
 import uuid
 from dataclasses import asdict
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import team_roles
 from app.constants.billing_plans import FEATURE_CROSSTABS, FEATURE_CSV_EXPORT
+from app.core.metrics import SURVEY_RESULTS_FAILURES
 from app.knowledge.methodologies import CATEGORIES, METHODOLOGIES
 from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.mcp import SurveyExternalAnalysis
@@ -57,6 +59,7 @@ from app.services import (
     survey_results,
 )
 
+logger = logging.getLogger(__name__)
 MAX_RESULTS_ROWS = 10_000
 DEFAULT_PROJECT_NAME = "Мои опросы"
 
@@ -648,18 +651,36 @@ async def get_results(
     session: AsyncSession, user: User, survey_id: str, *, exclude_flagged: bool = True,
     organization_id: uuid.UUID | None = None,
 ) -> SurveyResults:
-    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
-    analysis = await billing_guard.load_analysis(
-        session,
-        user,
-        survey.id,
-        ceiling=MAX_RESULTS_ROWS,
-        exclude_flagged=exclude_flagged,
-        organization_id=survey.organization_id,
-    )
-    return survey_results.build_results(
-        survey.pages, analysis.rows, exclude_flagged=analysis.exclude_flagged
-    )
+    stage = "access"
+    survey = None
+    analysis = None
+    try:
+        survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
+        stage = "load_analysis"
+        analysis = await billing_guard.load_analysis(
+            session,
+            user,
+            survey.id,
+            ceiling=MAX_RESULTS_ROWS,
+            exclude_flagged=exclude_flagged,
+            organization_id=survey.organization_id,
+        )
+        stage = "aggregate"
+        return survey_results.build_results(
+            survey.pages, analysis.rows, exclude_flagged=analysis.exclude_flagged
+        )
+    except Exception as exc:
+        code = exc.status_code if isinstance(exc, HTTPException) else 500
+        SURVEY_RESULTS_FAILURES.labels(stage, str(code)).inc()
+        # Never log the input path, answers or exception text. Only use a verified survey ID.
+        logger.warning(
+            "survey_results_failed stage=%s status=%s error=%s survey_id=%s archived=%s rows=%s exclude_flagged=%s",
+            stage, code, type(exc).__name__, survey.id if survey else None,
+            survey.status == "archived" if survey else None,
+            len(analysis.rows) if analysis else None,
+            analysis.exclude_flagged if analysis else exclude_flagged,
+        )
+        raise
 
 
 async def list_external_analyses(

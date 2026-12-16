@@ -4,6 +4,7 @@ import { ProjectFolderSlider } from '../src/shared/ui/survey/ProjectFolderSlider
 import { NewProjectFolder } from '../src/shared/ui/survey/NewProjectFolder';
 import { ResearchSearchField } from '../src/shared/ui/survey/ResearchSearchField';
 import { ResearchNavigation, SurveyStatusTag } from '../src/shared/ui/survey/ResearchNavigation';
+import { surveyHeaderPreview } from '../src/shared/utils/researchNavigation';
 import { ResourceCards } from '../src/shared/ui/survey/ResourceCards';
 import { TemplateGallery } from '../src/shared/ui/survey/TemplateGallery';
 import { SeeAllButton } from '../src/shared/ui/survey/SeeAllButton';
@@ -32,7 +33,7 @@ export const EmptyResearch = example('shared/ui/survey/ResearchList', () => <Res
 export const Projects = example(['shared/ui/survey/ProjectFolderSlider', 'shared/ui/survey/NewProjectFolder'], () => <ProjectFolderSlider projects={[project]} loading={false} failed={false} onRetry={noop} />, { figma: 'components-research--projects' });
 export const NewFolder = example('shared/ui/survey/NewProjectFolder', () => <NewProjectFolder onClick={noop} />);
 export const Search = example('shared/ui/survey/ResearchSearchField', () => <SearchExample />);
-export const Navigation = example('shared/ui/survey/ResearchNavigation', () => <ResearchNavigation survey={survey} />, { route: '/surveys/study-one' });
+export const Navigation = example('shared/ui/survey/ResearchNavigation', () => <ResearchNavigation survey={surveyHeaderPreview(survey)} />, { route: '/surveys/study-one' });
 export const Status = example('shared/ui/survey/ResearchNavigation', () => <div className="flex flex-wrap gap-3"><SurveyStatusTag survey={{ status: 'draft' }} /><SurveyStatusTag survey={{ status: 'open' }} /><SurveyStatusTag survey={{ status: 'closed' }} /><SurveyStatusTag survey={{ status: 'archived' }} /></div>);
 export const Resources = example('shared/ui/survey/ResourceCards', () => <ResourceCards />, { figma: 'components-research--resources' });
 export const Templates = example('shared/ui/survey/TemplateGallery', () => <TemplateGallery />, { figma: 'components-research--templates' });

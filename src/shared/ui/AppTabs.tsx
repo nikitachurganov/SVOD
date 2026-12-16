@@ -12,6 +12,7 @@ export interface AppTabItem {
 }
 
 interface AppTabsProps {
+  activationMode?: 'automatic' | 'manual';
   size?: TabsSize;
   items: AppTabItem[];
   activeKey?: string;
@@ -24,7 +25,7 @@ interface AppTabsProps {
 /**
  * The new design uses shadcn tabs. The classic design uses underlined antd tabs.
  */
-export const AppTabs = ({ size, items, activeKey, defaultActiveKey, onChange, className, variant }: AppTabsProps) => {
+export const AppTabs = ({ size, items, activeKey, defaultActiveKey, onChange, className, variant, activationMode }: AppTabsProps) => {
   const [inner, setInner] = useState(defaultActiveKey ?? items[0]?.key ?? '');
 
   if (IS_CLASSIC) {
@@ -44,6 +45,7 @@ export const AppTabs = ({ size, items, activeKey, defaultActiveKey, onChange, cl
   const withPanels = items.some((item) => item.children !== undefined);
   return (
     <Tabs
+      activationMode={activationMode}
       value={value}
       onValueChange={(next) => {
         setInner(next);

@@ -15,7 +15,6 @@ import { AccountMenuTrigger } from '../src/components/layout/AccountMenuTrigger'
 import { WhatsNew } from '../src/components/layout/WhatsNew';
 import { HeaderProfileMenu } from '../src/components/layout/HeaderProfileMenu';
 import { HeaderNotifications } from '../src/components/layout/HeaderNotifications';
-import { PathDemo, CompareDemo, RevertDemo } from '../src/components/layout/DesignUpdateDemos';
 import { example } from './story';
 import { organization } from './fixtures';
 import { AppButton } from '../src/shared/ui/AppButton';
@@ -72,4 +71,3 @@ export const AccountTriggers = example(['components/layout/AccountMenuTrigger', 
 export const ReleaseNotes = example('components/layout/WhatsNew', () => <WhatsNew />);
 export const ProfileMenu = example(['components/layout/HeaderProfileMenu', 'components/layout/ProfileBlock'], () => <HeaderProfileMenu open onOpenChange={noop} closeNotifications={noop} {...account} onCreateOrg={noop} />);
 export const Notifications = example(['components/layout/HeaderNotifications', 'components/layout/NotificationsBell', 'components/organization/NotificationsPanel'], () => <HeaderNotifications open onOpenChange={noop} closeProfile={noop} />);
-export const ReleaseDemos = example('components/layout/DesignUpdateDemos', () => <div className="grid gap-6"><PathDemo active /><CompareDemo active /><RevertDemo active /></div>);

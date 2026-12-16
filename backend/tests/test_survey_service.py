@@ -6,8 +6,11 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
+from app.api.deps import get_async_session, get_current_user
+from app.api.routes import surveys
 from app.schemas.survey import CreateSurveyRequest, SubmitSurveyRequest
 from app.services import survey_service
 
@@ -115,6 +118,73 @@ class SubmitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ctx.exception.status_code, 422)
         self.assertEqual(ctx.exception.detail["code"], "required_missing")
         self.assertEqual(ctx.exception.detail["missing"], ["Тема"])
+
+
+class ResultsTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.user = SimpleNamespace(id=uuid.uuid4())
+        self.survey = _survey(status="archived")
+        self.enterContext(patch.object(survey_service.survey_repository, "get_by_id", return_value=self.survey))
+        self.member = self.enterContext(patch.object(
+            survey_service.organization_repository, "get_member", return_value=SimpleNamespace(role_tag="reader")
+        ))
+        self.rows = [
+            SimpleNamespace(answers={"q1": "private text"}, quality_flags=None, duration_seconds=30)
+            for _ in range(16)
+        ]
+        self.load = self.enterContext(patch.object(
+            survey_service.billing_guard, "load_analysis",
+            return_value=SimpleNamespace(rows=self.rows, exclude_flagged=True),
+        ))
+
+    async def results(self):
+        return await survey_service.get_results(_session(), self.user, str(self.survey.id))
+
+    async def test_archived_survey_with_16_responses_is_readable(self):
+        with self.assertNoLogs(survey_service.logger):
+            results = await self.results()
+        self.assertEqual((results.total, results.used, results.questions[0].answered), (16, 16, 16))
+
+    async def test_access_denied_is_not_an_aggregation_failure(self):
+        self.member.return_value = None
+        with self.assertLogs(survey_service.logger) as logs, self.assertRaises(HTTPException) as ctx:
+            await self.results()
+        self.assertEqual(ctx.exception.status_code, 403)
+        self.assertIn("stage=access status=403", logs.output[0])
+        self.assertNotIn(str(self.survey.id), logs.output[0])
+        self.load.assert_not_awaited()
+
+    def test_nonfinite_result_fails_at_serialization(self):
+        app = FastAPI()
+        app.include_router(surveys.router, prefix="/surveys")
+        app.dependency_overrides[get_async_session] = _session
+        app.dependency_overrides[get_current_user] = lambda: self.user
+        self.survey.pages = [{"fields": [{"id": "q1", "type": "number"}]}]
+        self.rows[0].answers = {"q1": "NaN"}
+        with TestClient(app, raise_server_exceptions=False) as client, self.assertLogs(surveys.__name__) as logs:
+            response = client.get(f"/surveys/{self.survey.id}/results?exclude_flagged=true")
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("stage=serialize status=500 error=ValueError", logs.output[0])
+
+    async def test_load_exception_is_preserved_without_logging_its_message(self):
+        self.load.side_effect = TimeoutError("private data")
+        with self.assertLogs(survey_service.logger) as logs, self.assertRaises(TimeoutError):
+            await self.results()
+        self.assertIn("stage=load_analysis status=500 error=TimeoutError", logs.output[0])
+        self.assertNotIn("private", logs.output[0])
+
+    async def test_aggregation_failure_counts_rows_without_logging_answers(self):
+        self.enterContext(patch.object(
+            survey_service.survey_results, "build_results", side_effect=ValueError(self.rows[0].answers)
+        ))
+        counter = survey_service.SURVEY_RESULTS_FAILURES.labels("aggregate", "500")
+        before = counter._value.get()
+        with self.assertLogs(survey_service.logger) as logs, self.assertRaises(ValueError):
+            await self.results()
+        self.assertEqual(counter._value.get(), before + 1)
+        self.assertIn("stage=aggregate status=500", logs.output[0])
+        self.assertIn("archived=True rows=16", logs.output[0])
+        self.assertNotIn("private", logs.output[0])
 
 
 class OwnerTests(unittest.IsolatedAsyncioTestCase):

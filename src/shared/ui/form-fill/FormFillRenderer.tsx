@@ -1,13 +1,11 @@
 import {
   forwardRef,
-  Suspense,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
 } from 'react';
-import { Spin } from 'antd';
-import { createForm, onFormValuesChange, type Form as FormilyFormType } from '@formily/core';
+import { createForm, onFormValuesChange } from '@formily/core';
 
 import type { FormStoreInstance } from '../../hooks/formStore.types';
 import type { FormFieldInstance, FormPageInstance } from '../../types/form-builder.types';
@@ -62,7 +60,6 @@ export const FormFillRenderer = forwardRef<FormFillRendererHandle, FormFillRende
       () => currentPage?.fields ?? [],
       [currentPage],
     );
-    const formilyFormRef = useRef<FormilyFormType | null>(null);
 
     const allFieldIds = useMemo(
       () => pages.flatMap((page) => collectFieldIds(page.fields)),
@@ -107,52 +104,42 @@ export const FormFillRenderer = forwardRef<FormFillRendererHandle, FormFillRende
       ref,
       () => ({
         validateFields: async (names?: string[]) => {
-          if (useFormily && formilyFormRef.current) {
+          if (useFormily) {
             const targets = names ?? allFieldIds;
-            await Promise.all(targets.map((name) => formilyFormRef.current!.validate(name)));
-            return formilyFormRef.current.values as Record<string, unknown>;
+            await Promise.all(targets.map((name) => formilyForm.validate(name)));
+            return formilyForm.values as Record<string, unknown>;
           }
           return legacyStore.validateFields(names);
         },
         getFieldsValue: () => {
-          if (useFormily && formilyFormRef.current) {
-            return formilyFormRef.current.values as Record<string, unknown>;
+          if (useFormily) {
+            return formilyForm.values as Record<string, unknown>;
           }
           return legacyStore.getFieldsValue();
         },
         setFieldsValue: (values: Record<string, unknown>) => {
-          if (useFormily && formilyFormRef.current) {
-            formilyFormRef.current.setValues(values);
+          if (useFormily) {
+            formilyForm.setValues(values);
             return;
           }
           legacyStore.setFieldsValue(values);
         },
         resetFields: () => {
-          if (useFormily && formilyFormRef.current) {
-            formilyFormRef.current.reset();
+          if (useFormily) {
+            formilyForm.reset();
             return;
           }
           legacyStore.resetFields();
         },
       }),
-      [allFieldIds, legacyStore, useFormily],
+      [allFieldIds, formilyForm, legacyStore, useFormily],
     );
 
     if (!useFormily) {
       return <LegacyFormFill fields={currentFields} store={legacyStore} />;
     }
 
-    return (
-      <Suspense fallback={<Spin />}>
-        <LazyFormilyFormRenderer
-          key={pagesIdentity}
-          schema={pageSchema}
-          form={formilyForm}
-          onFormReady={(form) => {
-            formilyFormRef.current = form;
-          }}
-        />
-      </Suspense>
-    );
+    // The parent suspends the navigation buttons together with the fields.
+    return <LazyFormilyFormRenderer key={pagesIdentity} schema={pageSchema} form={formilyForm} />;
   },
 );

@@ -9,7 +9,8 @@ interface ProjectMenuProps {
 }
 
 export const ProjectMenu = ({ name, onEdit, onDelete }: ProjectMenuProps) => (
-  <Menu trigger={
+  // The dialog opened by a menu item takes over focus while the menu is closing.
+  <Menu modal={false} trigger={
     <AppButton type="text" className="project-env__menu" icon={<MoreHorizontal />} aria-label={`Действия с проектом «${name}»`} />
   }>
     <DropdownMenuItem icon={Pencil} onSelect={onEdit}>Изменить</DropdownMenuItem>

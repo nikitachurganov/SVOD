@@ -45,8 +45,8 @@ export const SurveyHomePage = () => {
         </div>
       </ScrollArea.Content>
     </ScrollArea.Viewport>
-    <ScrollArea.Scrollbar className="app-survey-home__scrollbar" orientation="vertical">
-      <ScrollArea.Thumb className="app-survey-home__thumb" />
+    <ScrollArea.Scrollbar className="app-scrollbar" orientation="vertical">
+      <ScrollArea.Thumb className="app-scrollbar__thumb" />
     </ScrollArea.Scrollbar>
   </ScrollArea.Root>;
 };

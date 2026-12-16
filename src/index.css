@@ -1639,6 +1639,16 @@ html[data-theme='light'] .survey-page__status--open.ant-tag {
   border-color: #a5dcb4 !important;
 }
 
+/* With no tabs the toolbar owns the same divider. The panel clips it at its
+   edges without widening the centred column or its horizontal scroll area. */
+.survey-page__header > .research-workspace__heading--toolbar:only-child,
+:is(.survey-page__tabs-row, .registry-page__header, .profile-page__layout) [data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal'],
+.survey-page__tabs-row > .sk-tabs,
+.registry-page__header > .sk-tabs,
+.sk-profile__tabs {
+  border-image: linear-gradient(var(--app-border-secondary) 0 0) 0 0 1 / 0 0 1px / 0 100vw;
+}
+
 /* Space below the study and results tabs */
 .survey-page__section-tabs[data-slot='tabs'],
 .survey-page__tabs[data-slot='tabs'] {
@@ -2865,6 +2875,10 @@ html[data-theme='dark'] .app-form-fill__logo {
   height: var(--app-field-height);
 }
 
+.app-phone-input[data-field-background='gray'] {
+  border-color: transparent;
+}
+
 .app-phone-input:hover:not(:focus-within, :has(:disabled)) {
   background-color: var(--field-background-hover, var(--app-field-hover-bg));
 }
@@ -2878,7 +2892,7 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 .app-phone-input:has(:disabled) {
-  background: var(--field-background-hover, var(--app-field-disabled-bg));
+  background: var(--field-background-disabled, var(--field-background-hover, var(--app-field-disabled-bg)));
 }
 
 .app-phone-input__mirror {
@@ -3160,7 +3174,6 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
     top: 0;
     z-index: 3;
     background: var(--app-surface);
-    border-bottom: 1px solid var(--app-border-secondary);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
 
@@ -3170,14 +3183,6 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   }
 }
 
-/* The page tabs of the form builder scroll sideways without a visible scrollbar */
-.form-editor__pages {
-  scrollbar-width: none;
-}
-
-.form-editor__pages::-webkit-scrollbar {
-  display: none;
-}
 
 /* AI builder (AiFormBuilderPanel): Gemini suggestion tiles and the input pill */
 .ai-suggestion {
@@ -3258,59 +3263,6 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   outline-offset: 1px;
 }
 
-/* Page tabs: the line style of shadcn tabs (variant="line"): plain text, the active page is bright with a 2px
-   line under it. The tabs stay antd editable tabs for the close cross and the «+» button */
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab {
-  position: relative;
-  margin: 0 !important;
-  padding: 10px 12px;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--app-text-secondary);
-  font-family: var(--app-font-display);
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover,
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn,
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover .ant-tabs-tab-btn {
-  color: var(--app-text);
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
-  text-shadow: none;
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  bottom: 0;
-  left: 8px;
-  height: 2px;
-  border-radius: 1px;
-  background: transparent;
-  transition: background 0.2s;
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active::after {
-  background: var(--app-text);
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-remove {
-  margin-inline-start: 4px;
-  color: var(--app-text-secondary);
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-nav-wrap {
-  flex: 0 1 auto;
-}
-
-.form-editor__pages.ant-tabs > .ant-tabs-nav::before {
-  border-bottom-color: transparent;
-}
 
 @media (max-width: 767px) {
   .project-card__menu {

@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosAdapter } from 'axios';
 import type { SurveyDetail, SurveyProject, SurveyResponseDetail, SurveyResponseItem, SurveyResults } from '../src/shared/api/surveys.api';
-import type { AdminStats, AdminUserDetail, AdminUserRow } from '../src/types/admin';
+import type { AdminStats, AdminUserDetail, AdminUserRow, DiagnosticReport, DiagnosticSurvey } from '../src/types/admin';
 import type { PaymentInfo, PlanInfo, PlansResponse, SubscriptionInfo, TeamBillingSummary } from '../src/types/billing';
 import type { OrganizationResponse } from '../src/types/organization';
 import type { UserProfile } from '../src/types/profile';
@@ -124,7 +124,22 @@ const surveyTemplate = {
   id: 'csat', name: 'Удовлетворённость клиентов — CSAT', description: 'Оцените качество сервиса',
   methodology_id: 'csat', questions_count: 1,
 };
+const diagnosticSurvey: DiagnosticSurvey = {
+  id: 'demo-archive', name: 'Обратная связь о занятиях', status: 'archived',
+  team_name: organization.name, project_name: 'Добро пожаловать', role: 'owner',
+};
+const diagnosticPath = '/admin/users/' + adminUser.id + '/diagnostics';
 const requests: Record<string, unknown> = {
+  [diagnosticPath]: [diagnosticSurvey],
+  ['POST ' + diagnosticPath + '/' + diagnosticSurvey.id]: {
+    survey: diagnosticSurvey, checked_at: timestamp, event: null,
+    checks: [
+      { key: 'access', status: 'ok', message: 'Опрос доступен. Вопросов — 12.', elapsed_ms: 11 },
+      { key: 'responses', status: 'ok', message: 'Всего ответов — 16. С замечаниями — 0.', elapsed_ms: 18 },
+      { key: 'analytics', status: 'error', message: 'Ошибка сервера.', elapsed_ms: 37 },
+      { key: 'csv', status: 'ok', message: 'Выгрузка разрешена. Разовый пакет.', elapsed_ms: 7 },
+    ],
+  } satisfies DiagnosticReport,
   '/admin/plan-requests': { ...emptyPage, page: 1, page_size: 20 },
   '/admin/users': { items: [adminUser], total: 1, page: 1, page_size: 20 },
   ['/admin/users/' + adminUser.id]: adminDetail,

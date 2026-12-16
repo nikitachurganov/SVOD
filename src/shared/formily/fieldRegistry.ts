@@ -1,4 +1,4 @@
-import { createSchemaField } from '@formily/react';
+import { createSchemaField, observer } from '@formily/react';
 import { Schema } from '@formily/json-schema';
 import {
   Checkbox,
@@ -37,14 +37,16 @@ export const SchemaField = createSchemaField({
     Radio,
     FormGroupTitle,
     FormTextBlock,
-    FormilyAddressInput,
-    FormilyCountryCityInput,
-    FormilyLocationInput,
-    FormilyRatingInput,
-    FormilyFileUpload,
-    FormilyRadioChoice,
-    FormilyCheckboxChoice,
-    FormilyDropdownChoice,
-    FormilyPhoneInput,
+    // Custom fields read selfErrors through useField. Validation can change
+    // the errors without changing the value or the props passed by SchemaField.
+    FormilyAddressInput: observer(FormilyAddressInput),
+    FormilyCountryCityInput: observer(FormilyCountryCityInput),
+    FormilyLocationInput: observer(FormilyLocationInput),
+    FormilyRatingInput: observer(FormilyRatingInput),
+    FormilyFileUpload: observer(FormilyFileUpload),
+    FormilyRadioChoice: observer(FormilyRadioChoice),
+    FormilyCheckboxChoice: observer(FormilyCheckboxChoice),
+    FormilyDropdownChoice: observer(FormilyDropdownChoice),
+    FormilyPhoneInput: observer(FormilyPhoneInput),
   },
 });

@@ -7,6 +7,25 @@
   --app-scrollbar-end: 16px;
 }
 
+/* Radix vertical scroll areas use the same inset and thumb as native lists. */
+.app-scrollbar {
+  display: flex;
+  box-sizing: border-box;
+  width: var(--app-scrollbar-width);
+  padding: var(--app-scrollbar-end) var(--app-scrollbar-inset);
+  touch-action: none;
+  user-select: none;
+}
+
+.app-scrollbar__thumb {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--app-scrollbar-thumb);
+}
+
+.app-scrollbar:hover .app-scrollbar__thumb,
+.app-scrollbar__thumb:active { background: var(--app-scrollbar-hover); }
+
 /* Non-auto scrollbar-width/color override the pseudo-elements in Chromium. */
 @supports not selector(::-webkit-scrollbar) {
   * {

@@ -620,6 +620,7 @@ export const ParticipantsPage = () => {
           {IS_CLASSIC ? headerDropdown : headerButtons}
         </div>
         <PageTabs<ParticipantsTabKey>
+          underlined
           aria-label="Разделы участников"
           value={activeTab}
           onChange={setActiveTab}

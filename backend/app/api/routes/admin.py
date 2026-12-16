@@ -24,9 +24,12 @@ from app.schemas.admin import (
     AdminUserDetail,
     AdminUserList,
     AdminUserPatch,
+    DiagnosticReport,
+    DiagnosticSurvey,
 )
 from app.schemas.survey import SurveyResponseDetail
 from app.services import (
+    admin_diagnostics,
     admin_export_service,
     admin_service,
     admin_survey_service,
@@ -109,6 +112,22 @@ async def export_users(
 @router.get("/users/{user_id}", response_model=AdminUserDetail)
 async def get_user(user_id: uuid.UUID, session: DbSession) -> AdminUserDetail:
     return await admin_service.get_user_detail(session, user_id)
+
+
+@router.get("/users/{user_id}/diagnostics", response_model=list[DiagnosticSurvey])
+async def diagnostic_surveys(
+    user_id: uuid.UUID, session: DbSession, q: str = Query(default="", max_length=200),
+) -> list[DiagnosticSurvey]:
+    return await admin_diagnostics.list_surveys(session, user_id, q)
+
+
+@router.post("/users/{user_id}/diagnostics/{survey_id}", response_model=DiagnosticReport)
+async def run_diagnostics(
+    user_id: uuid.UUID, survey_id: uuid.UUID, session: DbSession, admin: AdminUser,
+) -> DiagnosticReport:
+    report = await admin_diagnostics.run(session, admin, user_id, survey_id)
+    await session.commit()
+    return report
 
 
 @router.get("/users/{user_id}/surveys", response_model=list[AdminSurveyItem])

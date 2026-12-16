@@ -8,6 +8,7 @@ import { controlSizes } from '../fieldSize';
 
 interface Props {
   id?: string;
+  'aria-label'?: string;
   value: string;
   onChange: (value: string) => void;
   className?: string;
@@ -19,13 +20,13 @@ interface Props {
 
 export const ResearchSearchField = ({
   id, value, onChange, className, clearable = false,
-  placeholder = 'Поиск по названию', background, size = 'sm',
+  placeholder = 'Поиск по названию', background = 'gray', size = 'sm', 'aria-label': label,
 }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const fieldSize = size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'middle';
 
   return (
-    <div className={cn('relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label="Поиск тестов">
+    <div className={cn('relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label={label ?? 'Поиск тестов'}>
       <Search
         className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground start-[calc(var(--app-field-padding)+1px)]"
         aria-hidden="true"
@@ -34,7 +35,7 @@ export const ResearchSearchField = ({
         ref={inputRef}
         size={fieldSize}
         id={id}
-        aria-label="Поиск теста по названию"
+        aria-label={label ?? 'Поиск теста по названию'}
         placeholder={placeholder}
         background={background}
         value={value}

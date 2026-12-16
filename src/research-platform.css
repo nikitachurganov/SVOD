@@ -46,12 +46,12 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 /* The arrow itself, not the 32px button around it, stands on the left edge of the content */
 .research-workspace__heading .survey-page__back-link { flex: none; margin-left: -8px; color: var(--app-text-secondary); }
 .research-workspace__heading .survey-page__actions { display: flex; flex: none; flex-wrap: wrap; max-width: 100%; gap: 8px; margin-left: auto; }
-.research-workspace__heading--toolbar { align-items: center; }
-.research-workspace__heading--toolbar > .research-workspace__title { flex-basis: 100%; order: 1; }
+.research-workspace__heading--toolbar { align-items: center; padding-top: 0; }
+.research-workspace__heading--toolbar > .research-workspace__title { flex-basis: 100%; order: 1; justify-content: space-between; }
 .research-workspace__heading--toolbar .survey-page__actions { justify-content: flex-end; }
 .research-workspace .survey-page__header { flex-shrink: 0; border-bottom: 0; box-shadow: none; }
 /* The section tabs; the AI button is in the header actions, like in the editor */
-.research-workspace .survey-page__tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+.research-workspace .survey-page__tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; }
 .research-workspace .survey-page__tabs-row .survey-page__section-tabs[data-slot='tabs'] { flex: 1; min-width: 0; padding-bottom: 0; }
 /* The form outline is the page content itself, not a card on it */
 .research-workspace .ant-card:has(.survey-form-outline) { border: 0; background: transparent; box-shadow: none; }
@@ -70,6 +70,20 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .research-workspace .survey-page__body { overflow-y: auto; margin-bottom: 24px; padding: 0; container: survey-body / inline-size; }
 
 @media (min-width: 768px) {
+  /* The content starts one gutter below the title or the last row of tabs. */
+  .research-workspace .survey-page__header:has(> .research-workspace__heading--toolbar) {
+    --block-top: var(--block-gutter, 24px);
+  }
+  .research-workspace .research-workspace__heading--toolbar:last-child,
+  .research-workspace .survey-page__tabs-row { padding-bottom: var(--block-gutter, 24px); }
+  /* Match the 32px tabs and 1px divider in the loaded and skeleton headers. */
+  @layer utilities {
+    .research-workspace .survey-page__tabs-row [data-slot='tabs-list'],
+    .research-workspace .survey-page__tabs-row .sk-tabs { gap: 8px !important; }
+    .research-workspace .survey-page__tabs-row [data-slot='tabs-trigger'] { padding-block: 6px !important; }
+    .research-workspace .survey-page__tabs-row .sk-tabs { height: 33px !important; }
+  }
+
   .research-workspace .survey-page__body--scroll-shadows { padding-top: 0; }
   .survey-page__body--scroll-shadows > .survey-page__container { padding-top: 0; }
 
@@ -135,9 +149,6 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .survey-feed--rows .survey-feed__grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* The AI column is a card like the survey beside it: its surface on the canvas, no outline, no line under the head */
 .survey-page.research-workspace .survey-ai-dock { flex-basis: 340px; width: 340px; border: 0; }
-@media (min-width: 768px) {
-  .research-workspace .research-workspace__heading--toolbar { padding-top: 0; }
-}
 .survey-page.research-workspace .survey-ai-dock__head {
   border-bottom: 0;
   padding: var(--block-top) var(--block-gutter) 12px;
@@ -173,32 +184,46 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .research-editor-navigation .ant-tabs-nav::before { border-bottom: 0; }
 /* The name of the form in the editor header is edited in place and wraps as it grows. */
 .form-editor__title { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; }
-/* The 8px padding of the field shows on hover; the negative margins keep the text where the h1 stands */
-.form-editor__title-box { display: inline-grid; min-width: 0; max-width: calc(100% + 16px); margin: -4px -8px; }
-.form-editor__title-box::after { content: attr(data-value); grid-area: 1 / 1; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 8px; font-family: var(--app-font-display); font-size: 24px; font-weight: 400; line-height: 32px; min-width: 120px; }
-.form-editor__title-input { grid-area: 1 / 1; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--app-radius-sm); outline: 0; background: transparent; color: var(--app-text); font-family: var(--app-font-display); font-size: 24px; font-weight: 400; line-height: 32px; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; overflow: hidden; }
-.form-editor__title-input:hover { background: var(--app-surface-hover); }
-.form-editor__title-input:focus-visible { background: var(--app-surface-hover); box-shadow: 0 0 0 2px var(--app-focus); }
-.form-editor__title-input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--app-text-error); }
-.form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
-.form-editor__title[data-borderless] .form-editor__title-box { margin-block: 0; }
-.form-editor__title[data-borderless] .form-editor__title-box::after,
-.form-editor__title[data-borderless] .form-editor__title-input {
+/* The mirror and textarea must wrap at the same width and use the same line height. */
+.form-editor__title-box { display: inline-grid; min-width: 0; max-width: calc(100% + 16px); margin-inline: -8px; }
+.form-editor__title-box::after,
+.form-editor__title-input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-inline: 8px;
   padding-block: max(0px, calc((var(--app-control-sm, 36px) - 1lh) / 2));
+  font-family: var(--app-font-display);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.form-editor__title-box::after { content: attr(data-value); visibility: hidden; }
+.form-editor__title-input {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
   background: transparent;
   box-shadow: none;
+  color: var(--app-text);
   cursor: text;
   caret-color: var(--app-primary);
 }
-.form-editor__title[data-borderless] .form-editor__title-input::placeholder { color: var(--app-text-placeholder); opacity: 1; }
-.form-editor__title[data-borderless] .form-editor__title-input:hover { color: color-mix(in srgb, var(--app-text) 88%, transparent); }
-.form-editor__title[data-borderless] .form-editor__title-input:hover::placeholder { color: color-mix(in srgb, var(--app-text-placeholder) 50%, var(--app-text)); }
-.form-editor__title[data-borderless] .form-editor__title-input:focus::placeholder { color: var(--app-text); }
-.form-editor__title[data-borderless] .form-editor__title-input[aria-invalid='true']::placeholder { color: var(--app-text-error); }
+.form-editor__title-error { margin: 2px 8px 0; color: var(--app-text-error); font-size: 12px; }
+.research-workspace__heading--toolbar .research-workspace__title .survey-page__status { margin-top: calc((var(--app-control-sm, 36px) - 20px) / 2); }
+.research-workspace__heading--toolbar .research-workspace__title h1 { font-size: 22px; line-height: 28px; padding-block: max(0px, calc((var(--app-control-sm, 36px) - 1lh) / 2)); }
+.form-editor__title-input::placeholder { color: var(--app-text-placeholder); opacity: 1; }
+.form-editor__title-input:hover { color: color-mix(in srgb, var(--app-text) 88%, transparent); }
+.form-editor__title-input:hover::placeholder { color: color-mix(in srgb, var(--app-text-placeholder) 50%, var(--app-text)); }
+.form-editor__title-input:focus::placeholder { color: var(--app-text); }
+.form-editor__title-input[aria-invalid='true']::placeholder { color: var(--app-text-error); }
 @media (prefers-reduced-motion: no-preference) {
   .form-editor__ai-panel { animation: editor-ai-enter 220ms ease-out; }
-  .form-editor__title[data-borderless] .form-editor__title-input,
-  .form-editor__title[data-borderless] .form-editor__title-input::placeholder { transition: color 140ms ease; }
+  .form-editor__title-input,
+  .form-editor__title-input::placeholder { transition: color 140ms ease; }
 }
 @keyframes editor-ai-enter {
   from { opacity: 0; transform: translateX(12px); }
@@ -208,17 +233,21 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
 .survey-page__actions > .research-save-status { align-self: center; white-space: nowrap; }
 .app-shell-content:has(> .form-editor-layout) { background: transparent; }
 .survey-page.form-editor-layout { flex-direction: row; gap: 12px; }
-.form-editor-layout .form-editor__body { scrollbar-gutter: auto; }
-.form-editor-layout .form-editor__title-input,
-.form-editor-layout .form-editor__title-box::after { font-size: 22px; line-height: 28px; }
-.form-editor-layout .research-workspace__heading--toolbar { padding-top: 0; }
 .form-editor__header { flex-shrink: 0; }
-/* The editor body sits in the container of the header (.research-workspace .survey-page__container):
-   no wider than 1480px, centred, 24px fields (12px on a phone) */
-/* The scrollbar room the header keeps (scrollbar-gutter) is kept here too, so the right edge of the canvas
-   panel stands under the header actions */
-.form-editor__body { box-sizing: border-box; width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: 24px; scrollbar-gutter: stable; }
-@media (max-width: 767px) { .form-editor__body { padding-inline: 12px; } }
+/* The editor body owns the gap below the header, with or without tabs. */
+.form-editor-layout .survey-page__tabs-row { padding-bottom: 0; }
+.form-editor__body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  padding-inline: var(--block-gutter, 24px);
+  padding-top: 12px;
+  column-gap: 20px;
+}
+@media (min-width: 1056px) {
+  .form-editor__body { padding-block: var(--block-gutter, 24px); }
+}
 .research-workspace .survey-ai-dock__title-row { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
 .research-workspace .survey-ai-dock__title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
 .research-workspace .ag-msg { margin-bottom: 20px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -272,9 +301,8 @@ html[data-theme='dark'] .research-header__brand img { content: url('./assets/log
   .app-content-header__left:has(.workspace-switcher) .app-content-header__breadcrumb:not(.app-route-breadcrumbs) { display: none; }
   .research-global-create.ant-btn { width: 40px; padding-inline: 8px; }
   .research-global-create > span:not(.ant-btn-icon) { display: none; }
-  /* .app-form-editor: above the 16px that every editor field gets on a phone against the iOS zoom */
   .research-workspace__title h1 { font-size: 20px; }
-  .form-editor__title-box::after, .app-form-editor .form-editor__title-input { font-size: 22px; }
+  .app-form-editor .form-editor__title-input { font-size: 22px; }
   .research-publication__link > div { flex-direction: column; align-items: flex-start; }
   /* Phones: the page scrolls as a whole, only the row of tabs stays pinned (index.css), so the body is not a scroll area */
   .research-workspace .survey-page__container { padding-inline: 12px; }

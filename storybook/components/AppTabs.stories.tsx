@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { AppTabs } from '@/shared/ui/AppTabs';
 import type { TabsSize } from '@/components/ui/tabs';
 import { sizeControl } from '../sizeControl';
@@ -39,3 +40,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: 'AppTabs' };
+
+export const EditorNavigation: Story = {
+  name: 'Редактор · переход по Enter',
+  render: () => <AppTabs activationMode="manual" variant="line" items={items} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getByRole('tab', { name: 'Обзор' });
+    const second = canvas.getByRole('tab', { name: 'Анкета' });
+    await userEvent.click(first);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(second).toHaveFocus();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+  },
+};

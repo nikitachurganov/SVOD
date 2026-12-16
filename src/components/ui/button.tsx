@@ -25,13 +25,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-[var(--button-primary-hover)] active:bg-[var(--button-primary-pressed)]",
-        // Grey buttons share one fill and one hover with the grey tiles (--fill in shadcn.css)
         outline: IS_CLASSIC
           ? `border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 ${PRESSED_NEUTRAL}`
           : `border-[color:var(--button-border)] bg-card text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
         secondary: IS_CLASSIC
           ? `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${PRESSED_NEUTRAL}`
-          : `bg-fill text-foreground hover:bg-fill-hover aria-expanded:bg-fill-hover ${PRESSED_NEUTRAL}`,
+          : "bg-[var(--control-gray)] text-foreground hover:bg-[var(--control-gray-hover)] aria-expanded:bg-[var(--control-gray-hover)] active:bg-[var(--control-gray-pressed)]",
         floating: "bg-popover text-popover-foreground shadow-[0_2px_8px_var(--app-shadow)] hover:bg-[var(--button-floating-hover)] active:bg-[var(--button-floating-pressed)]",
         ghost: IS_CLASSIC
           ? `hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 ${PRESSED_NEUTRAL}`
@@ -88,12 +87,15 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  const selected = props["aria-pressed"] === true || props["aria-pressed"] === "true"
+  const toggleStyle = variant === "default" ? "primary" : variant === "secondary" ? "filled" : undefined
 
   return (
     <Comp
       type={asChild ? undefined : type}
       data-slot="button"
       data-variant={variant}
+      data-toggle-style={selected ? toggleStyle : undefined}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}

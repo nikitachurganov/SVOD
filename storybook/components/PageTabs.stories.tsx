@@ -40,3 +40,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: 'PageTabs' };
+
+export const PageHeader: Story = {
+  name: 'Вкладки на всю ширину блока',
+  args: { presentation: 'line' },
+  render: (args) => (
+    <div className="registry-page__header overflow-hidden rounded-xl">
+      <PageTabExample key={args.selected} {...args} />
+    </div>
+  ),
+};

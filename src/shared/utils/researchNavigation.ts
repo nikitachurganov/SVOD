@@ -29,7 +29,10 @@ export function researchViewPath(id: string, view: ResearchView): string {
 
 /** What one survey screen already knows about the survey: enough to draw the header of the next one while it loads
  *  (survey page → editor, editor → survey page after saving or going back) */
-export type SurveyHeaderPreview = Pick<SurveyDetail, 'id' | 'name' | 'status' | 'responses_count' | 'project_id' | 'project_name'>;
+export type SurveyHeaderPreview = Pick<SurveyDetail,
+  'id' | 'name' | 'status' | 'responses_count' | 'project_id' | 'project_name' |
+  'category_id' | 'category_name' | 'methodology_summary'
+> & { hasQuestions: boolean };
 
 export type ResearchLocationState = {
   researchList?: { pathname: string; search: string; title?: string };
@@ -48,9 +51,16 @@ export function researchReturnDestination(list: ResearchLocationState['researchL
     : { to: '/surveys/studies', label: 'Вернуться к тестам' };
 }
 
-export const surveyHeaderPreview = (survey: SurveyHeaderPreview, name = survey.name): SurveyHeaderPreview => ({
+export const surveyHasQuestions = (survey: SurveyDetail) =>
+  survey.questions_count > 0 && survey.pages.some((page) => page.fields.length > 0);
+
+export const surveyHeaderPreview = (survey: SurveyDetail): SurveyHeaderPreview => ({
   id: survey.id,
-  name,
+  name: survey.name,
+  category_id: survey.category_id,
+  category_name: survey.category_name,
+  methodology_summary: survey.methodology_summary,
+  hasQuestions: surveyHasQuestions(survey),
   status: survey.status,
   responses_count: survey.responses_count,
   project_id: survey.project_id,

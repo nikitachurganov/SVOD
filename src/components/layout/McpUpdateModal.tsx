@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
@@ -6,11 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import mcpUpdateImage from '../../assets/mcp-update.jpg';
 import { getMcpConnections } from '../../shared/api/mcp.api';
-import { IS_CLASSIC } from '../../shared/config/design';
 import { MCP_PROFILE_PATH } from '../../shared/config/mcp';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { useTour } from '../tour/useTour';
-import { hasSeenDesignUpdate, subscribeToDesignUpdateSeen } from './designUpdateSeen';
 
 const ANNOUNCEMENT_KEY = 'svod.release-announcement-seen:mcp-2026-12-11';
 
@@ -27,11 +25,6 @@ export function McpUpdateModal({ userId, onboardingOpen }: { userId: string; onb
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const redesignSeen = useSyncExternalStore(
-    subscribeToDesignUpdateSeen,
-    () => IS_CLASSIC || hasSeenDesignUpdate(userId),
-    () => true,
-  );
 
   useEffect(() => {
     if (!unseen) return;
@@ -43,8 +36,8 @@ export function McpUpdateModal({ userId, onboardingOpen }: { userId: string; onb
   }, [unseen]);
 
   useEffect(() => {
-    if (!enabled || onboardingOpen || tourStep || !redesignSeen) return;
-    // Let an onboarding or redesign dialog finish its closing animation.
+    if (!enabled || onboardingOpen || tourStep) return;
+    // Let the onboarding dialog finish its closing animation.
     const timer = window.setTimeout(() => {
       if (wasShown(storageKey)) return;
       try { window.localStorage.setItem(storageKey, '1'); }
@@ -52,7 +45,7 @@ export function McpUpdateModal({ userId, onboardingOpen }: { userId: string; onb
       setOpen(true);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [enabled, onboardingOpen, redesignSeen, storageKey, tourStep]);
+  }, [enabled, onboardingOpen, storageKey, tourStep]);
 
   const close = () => { setOpen(false); return true; };
   const focusTitle = (event: Event) => {

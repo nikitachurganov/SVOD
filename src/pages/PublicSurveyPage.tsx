@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Result, Tag } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -312,7 +312,7 @@ export const PublicSurveyPage = ({
     </div>
   );
 
-  return (
+  const form = (
     <div className="public-form-flow public-form-flow--fill">
       {previewBar}
       <div className="public-form-flow__fill-main">
@@ -374,4 +374,5 @@ export const PublicSurveyPage = ({
       </div>
     </div>
   );
+  return <Suspense fallback={<PublicFormSkeleton embedded={!!onClose} />}>{form}</Suspense>;
 };

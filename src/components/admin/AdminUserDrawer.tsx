@@ -33,6 +33,7 @@ import type {
 } from '../../types/admin';
 import { formatNumber, formatTokens, isUnlimited } from '../billing/billingFormat';
 import { AdminUserSurveys } from './AdminUserSurveys';
+import { AdminDiagnostics } from './AdminDiagnostics';
 import { GrantPlanModal } from './GrantPlanModal';
 import {
   OCCUPATION_LABELS,
@@ -49,6 +50,7 @@ import {
   PLAN_TITLES,
   REQUEST_TERM_LABELS,
   STATUS_LABELS,
+  TEAM_ROLE_LABELS,
   formatDate,
   formatDateTime,
   formatRub,
@@ -93,13 +95,6 @@ const UsageBar = ({
       )}
     </div>
   );
-};
-
-const TEAM_ROLE_LABELS: Record<string, string> = {
-  owner: 'Владелец',
-  admin: 'Администратор',
-  editor: 'Редактор',
-  reader: 'Читатель',
 };
 
 const AI_MODE_LABELS: Record<string, { label: string; color: string }> = {
@@ -156,6 +151,9 @@ const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
 const eventDetails = (event: AdminEvent): string => {
   const p = event.payload ?? {};
   const parts: string[] = [];
+  if (event.kind === 'survey_diagnostics' && typeof p.survey_id === 'string') {
+    parts.push(`ID опроса — ${p.survey_id}`);
+  }
   if (typeof p.until === 'string') parts.push(`до ${formatDate(p.until)}`);
   if (typeof p.days === 'number') parts.push(`${p.days} дн.`);
   if (typeof p.count === 'number') parts.push(`${p.count} шт.`);
@@ -330,6 +328,13 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged }: Props) => {
 
   const overview = detail && user && subscription && usage && (
     <>
+      <AdminDiagnostics
+        key={user.id}
+        userId={user.id}
+        onEvent={(event) => setDetail((current) => current?.user.id === user.id
+          ? { ...current, events: [event, ...current.events] }
+          : current)}
+      />
       <Descriptions
         size="small"
         column={1}

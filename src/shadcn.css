@@ -91,6 +91,20 @@
   --sidebar-border: var(--app-border-secondary);
 }
 
+html[data-design='new'] {
+  --control-gray: color-mix(in srgb, var(--app-neutral-ink) 8%, transparent);
+  --control-gray-hover: color-mix(in srgb, var(--app-neutral-ink) 12%, transparent);
+  --control-gray-pressed: color-mix(in srgb, var(--app-neutral-ink) 16%, transparent);
+  --control-toggled-pressed: color-mix(in srgb, var(--primitive-text-brand) 20%, transparent);
+  --control-toggled-border: color-mix(in srgb, var(--app-neutral-ink) 20%, transparent);
+  --control-toggled-icon: color-mix(in srgb, var(--app-neutral-ink) 75%, transparent);
+  --secondary: color-mix(in srgb, var(--core-black-default) 8%, transparent);
+}
+
+html[data-design='new'][data-theme='dark'] {
+  --secondary: rgb(0 0 0 / 8%);
+}
+
 html[data-design='classic'] {
   --primary: #fc8507;
   --primary-foreground: #fff;
@@ -117,6 +131,41 @@ html[data-design='classic'] {
 :where(button[data-slot]) { background: none; border: 0 solid; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 /* The antd pages around a shadcn button may leave the text colour black; variants that need another colour set it themselves */
 [data-slot='button'] { color: var(--foreground); }
+
+@layer utilities {
+  html[data-design='new'] [data-slot='button'][data-toggle-style]:not(.button-contrast, .survey-ai-toggle, :disabled, [aria-disabled='true'], [aria-busy='true']) {
+    &[data-toggle-style='primary'] {
+      --toggle-bg: var(--app-surface);
+      --toggle-hover: color-mix(in srgb, var(--primitive-text-brand) 12%, var(--app-surface));
+      --toggle-pressed: var(--app-surface);
+      --toggle-shadow: 0 0 0 3px var(--control-toggled-pressed);
+      color: var(--primitive-text-brand) !important;
+      border-color: currentColor !important;
+    }
+
+    &[data-toggle-style='filled'] {
+      --toggle-bg: var(--primitive-text-inverse);
+      --toggle-hover: color-mix(in srgb, var(--app-neutral-ink) 4%, var(--toggle-bg));
+      --toggle-pressed: color-mix(in srgb, var(--app-neutral-ink) 8%, var(--toggle-bg));
+      color: var(--app-text) !important;
+      border-color: var(--control-toggled-border) !important;
+      background-clip: border-box !important;
+
+      & svg { color: var(--control-toggled-icon) !important; }
+    }
+
+    background-color: var(--toggle-preview, var(--toggle-bg)) !important;
+
+    &:hover:not(:active) {
+      background-color: var(--toggle-preview, var(--toggle-hover)) !important;
+    }
+
+    &:active {
+      background-color: var(--toggle-pressed) !important;
+      box-shadow: var(--toggle-shadow, none) !important;
+    }
+  }
+}
 :where(.sv-ui) button:disabled { cursor: not-allowed; }
 :where(.sv-ui, [data-slot]) a { color: inherit; text-decoration: none; }
 :where(.sv-ui) :is(h1, h2, h3, p) { margin: 0; font: inherit; }
@@ -133,9 +182,14 @@ html[data-design='classic'] {
   --field-background-hover: var(--primitive-background-subtle);
 }
 
+html[data-theme='dark'] [data-field-background='white'] {
+  --field-background-hover: var(--app-field-hover-bg);
+}
+
 [data-field-background='gray'] {
-  --field-background: var(--primitive-background-subtle);
-  --field-background-hover: var(--primitive-background-hover);
+  --field-background: var(--control-gray, var(--primitive-background-subtle));
+  --field-background-hover: var(--control-gray-hover, var(--primitive-background-hover));
+  --field-background-disabled: var(--field-background);
 }
 
 .sv-control-sm,
@@ -173,6 +227,10 @@ html[data-design='new'] :where(.sv-field) {
   color: var(--app-text);
 }
 
+html[data-design='new'] :where(.sv-field[data-field-background='gray']) {
+  border-color: transparent;
+}
+
 html[data-design='new'] :where(.sv-field)::placeholder {
   color: var(--app-text-placeholder);
   opacity: 1;
@@ -206,7 +264,7 @@ html[data-design='new'] :where(.sv-field[aria-invalid='true']) {
 }
 
 html[data-design='new'] :where(.sv-field:disabled) {
-  background: var(--field-background-hover, var(--app-field-disabled-bg));
+  background: var(--field-background-disabled, var(--field-background-hover, var(--app-field-disabled-bg)));
   color: var(--app-text-helper);
   cursor: not-allowed;
 }

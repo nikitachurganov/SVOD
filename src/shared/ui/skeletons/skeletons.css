@@ -157,6 +157,16 @@
   padding: 20px;
 }
 
+.form-editor__body .sk-editor__tools {
+  width: 220px;
+  padding-inline: 0;
+  border: 0;
+}
+
+@media (max-width: 1055px) {
+  .form-editor__body .sk-editor__tools { display: none; }
+}
+
 .sk-editor__sheet {
   display: flex;
   flex-direction: column;

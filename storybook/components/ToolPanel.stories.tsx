@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { DndContext } from '@dnd-kit/core';
 import { ToolPanel } from '@/shared/ui/ToolPanel';
 import { figmaDesignsFor } from '../figma';
@@ -9,16 +10,16 @@ const meta = {
   title: 'Form/ToolPanel',
   component: ToolPanel,
   tags: ['autodocs'],
-  args: { searchBackground: 'white', isCompact: true, allowTextBlock: true },
+  args: { isCompact: true, allowTextBlock: true },
   argTypes: { searchBackground: { name: 'Фон поиска', ...fieldBackgroundControl } },
   parameters: {
     design: figmaDesignsFor('form-toolpanel--default'),
-    sourceFiles: ['src/shared/ui/ToolPanel.tsx', 'src/shared/ui/form-builder/DraggableFieldItem.tsx'],
-    docs: { description: { component: 'Панель полей конструктора с поиском и прокруткой по группам.' } },
+    sourceFiles: ['src/shared/ui/ToolPanel.tsx', 'src/shared/ui/form-builder/DraggableFieldItem.tsx', 'src/shared/ui/survey/ResearchSearchField.tsx'],
+    docs: { description: { component: 'В светлой теме поиск использует серый вариант поля, в тёмной — белый. Фон можно выбрать вручную.' } },
   },
   render: (args) => (
     <DndContext>
-      <div style={{ display: 'flex', width: args.isCompact ? 'min(320px, 100%)' : 'min(540px, 100%)', height: 340, paddingInlineEnd: 20 }}>
+      <div className="flex h-[420px] max-w-full rounded-xl bg-background p-4" style={{ width: args.isCompact ? 252 : 540 }}>
         <ToolPanel {...args} />
       </div>
     </DndContext>
@@ -28,4 +29,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = { name: 'Поля формы' };
+export const Default: Story = {
+  name: 'Поля формы',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Страна и город')).toBeInTheDocument();
+    await expect(canvas.queryByText('Адрес')).not.toBeInTheDocument();
+    const search = canvas.getByRole('textbox', { name: 'Поиск по полям формы' });
+    await userEvent.type(search, 'телефон');
+    await expect(canvas.getByText('Номер телефона')).toBeInTheDocument();
+    await expect(canvas.queryByText('Короткий текст')).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Очистить поиск' }));
+    await expect(search).toHaveValue('');
+  },
+};

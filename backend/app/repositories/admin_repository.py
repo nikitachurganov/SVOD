@@ -310,6 +310,32 @@ class SurveyOfAuthor:
     last_response_at: datetime | None
 
 
+async def diagnostic_surveys(
+    session: AsyncSession, user_id: uuid.UUID, *, query: str = "", survey_id: uuid.UUID | None = None,
+) -> list[dict]:
+    """Include shared, archived and welcome surveys. Recheck membership on every run."""
+    stmt = (
+        select(
+            Survey.id, Survey.name, Survey.status, Survey.organization_id,
+            Organization.name.label("team_name"), SurveyProject.name.label("project_name"),
+            OrganizationMember.role_tag.label("role"),
+        )
+        .join(Organization, Organization.id == Survey.organization_id)
+        .join(OrganizationMember, OrganizationMember.organization_id == Organization.id)
+        .join(SurveyProject, SurveyProject.id == Survey.project_id)
+        .where(OrganizationMember.user_id == user_id, Organization.service == SERVICE_SURVEYS)
+    )
+    if survey_id is not None:
+        stmt = stmt.where(Survey.id == survey_id)
+    if query.strip():
+        pattern = _like_pattern(query.strip())
+        stmt = stmt.where(or_(
+            Survey.name.ilike(pattern), Organization.name.ilike(pattern), SurveyProject.name.ilike(pattern),
+        ))
+    result = await session.execute(stmt.order_by(Survey.updated_at.desc(), Survey.id).limit(100))
+    return [dict(row) for row in result.mappings()]
+
+
 async def surveys_of_author(
     session: AsyncSession, user_id: uuid.UUID, *, limit: int
 ) -> list[SurveyOfAuthor]:

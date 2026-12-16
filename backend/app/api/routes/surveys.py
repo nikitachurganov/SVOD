@@ -1,10 +1,13 @@
+import logging
 import uuid
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi.responses import JSONResponse
 
 from app.api.deps import CurrentUser, DbSession
+from app.core.metrics import SURVEY_RESULTS_FAILURES
 from app.models.user import User
 from app.schemas.survey import (
     CreateProjectRequest,
@@ -326,7 +329,21 @@ async def get_question_answers(
     )
 
 
-@router.get("/{survey_id}/results", response_model=SurveyResults)
+class _ResultsResponse(JSONResponse):
+    """FastAPI encodes the response after the service returns. Keep its strict JSON checks."""
+
+    def render(self, content: Any) -> bytes:
+        try:
+            return super().render(content)
+        except (ValueError, TypeError, OverflowError) as exc:
+            SURVEY_RESULTS_FAILURES.labels("serialize", "500").inc()
+            logging.getLogger(__name__).warning(
+                "survey_results_failed stage=serialize status=500 error=%s", type(exc).__name__
+            )
+            raise
+
+
+@router.get("/{survey_id}/results", response_model=SurveyResults, response_class=_ResultsResponse)
 async def get_results(
     survey_id: str,
     session: DbSession,

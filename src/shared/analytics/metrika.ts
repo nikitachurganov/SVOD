@@ -33,6 +33,7 @@ export const GOALS = {
   surveyCreated: 'survey_created',
   surveyPublished: 'survey_published',
   firstResponse: 'first_response',
+  surveyResultsError: 'survey_results_error',
   beginCheckout: 'ym-begin-checkout',
   purchase: 'ym-purchase',
 } as const;
