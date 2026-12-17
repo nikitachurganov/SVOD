@@ -22,7 +22,7 @@ interface SurveyOverviewTabProps {
 export const SurveyOverviewTab = ({ survey, results, onShare, onOpenTab }: SurveyOverviewTabProps) => {
   const hasResponses = results.total > 0;
   const days = results.responses_by_day;
-  const canShare = survey.status !== 'archived';
+  const canShare = survey.status !== 'archived' && Boolean(survey.public_token);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

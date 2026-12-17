@@ -27,6 +27,7 @@ class PlanInfo(BaseModel):
 
 
 class PlansResponse(BaseModel):
+    refunds_enabled: bool = False
     plans: list[PlanInfo]
     # True: the person can pay online; False: only a request for an invoice is offered
     payments_enabled: bool = False
@@ -170,7 +171,17 @@ class CheckoutResponse(BaseModel):
     confirmation_url: str
 
 
-class PaymentInfo(BaseModel):
+class RefundAvailability(BaseModel):
+    can_request_refund: bool = False
+    refund_restriction: str | None = None
+    refund_request: dict | None = None
+    organization_name: str | None = None
+    provider_payment_id: str | None = None
+    currency: str = "RUB"
+    is_test: bool = False
+
+
+class PaymentInfo(RefundAvailability):
     id: uuid.UUID
     # What the payment was for: the plan, how it was paid (month, year, one_off, seats_add, addon),
     # how many seats and how many days it gave
@@ -289,7 +300,7 @@ class TeamCheckoutRequest(BaseModel):
     return_to: str | None = None
 
 
-class TeamPaymentInfo(BaseModel):
+class TeamPaymentInfo(RefundAvailability):
     id: uuid.UUID
     plan_code: str
     term: str

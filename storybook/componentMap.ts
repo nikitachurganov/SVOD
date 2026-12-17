@@ -48,6 +48,7 @@ const bindings: Record<string, Binding> = {
   'information-snackbar': ['Toaster', 'Контейнер уже есть в приложении. Вызывайте useNotifications().'],
   'information-tag': ['Tag', 'tone, size (sm / md / lg), interactive'],
   'layout-card': ['Card', 'CardHeader, CardContent, CardFooter'],
+  'layout-homebanner': ['HomeBanner', 'greeting задаёт текст приветствия над списком тестов.'],
   'layout-researchrow': ['ResearchRow', 'name, to, status, author, actions'],
   'layout-separator': ['Separator', 'Разделитель содержимого.'],
   'layout-sidebarlimits': ['SidebarLimitsCard', 'plan, rows, collapsed'],

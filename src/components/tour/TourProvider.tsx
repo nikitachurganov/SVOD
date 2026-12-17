@@ -125,6 +125,7 @@ export const TourProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const start = useCallback(async () => {
+    if (window.location.pathname === '/support-view') return;
     const first: TourState = { step: 'project', data: {} };
     stateRef.current = first;
     setState(first);

@@ -23,7 +23,7 @@ async def get_by_id(
 ) -> Payment | None:
     stmt = select(Payment).where(Payment.id == payment_id)
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -35,7 +35,7 @@ async def get_by_provider_id(
         Payment.provider == provider, Payment.provider_payment_id == provider_payment_id
     )
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -51,12 +51,13 @@ async def list_for_user(
     user_id: uuid.UUID,
     *,
     limit: int,
+    offset: int = 0,
     exclude_statuses: tuple[str, ...] = (),
 ) -> list[Payment]:
     stmt = select(Payment).where(Payment.user_id == user_id)
     if exclude_statuses:
         stmt = stmt.where(Payment.status.not_in(exclude_statuses))
-    result = await session.execute(stmt.order_by(Payment.created_at.desc()).limit(limit))
+    result = await session.execute(stmt.order_by(Payment.created_at.desc(), Payment.id.desc()).offset(offset).limit(limit))
     return list(result.scalars().all())
 
 
@@ -97,14 +98,14 @@ async def find_open_checkout(
 
 
 async def list_for_organization(
-    session: AsyncSession, organization_id: uuid.UUID, *, limit: int
+    session: AsyncSession, organization_id: uuid.UUID, *, limit: int, offset: int = 0
 ) -> list[Payment]:
     """The purchases of a team that went through (the history shown to its owner), newest first."""
     result = await session.execute(
         select(Payment)
         .where(Payment.organization_id == organization_id, Payment.status == PAYMENT_SUCCEEDED)
-        .order_by(Payment.paid_at.desc().nulls_last(), Payment.created_at.desc())
-        .limit(limit)
+        .order_by(Payment.paid_at.desc().nulls_last(), Payment.created_at.desc(), Payment.id.desc())
+        .offset(offset).limit(limit)
     )
     return list(result.scalars().all())
 

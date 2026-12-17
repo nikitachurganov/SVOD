@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -51,7 +52,7 @@ export const AccountControls = ({ withSettings = false }: {
     { label: 'Профиль', Icon: User, onSelect: () => navigate('/profile') },
     ...(withSettings ? [{ label: 'Настройки', Icon: Settings, onSelect: () => navigate('/settings') }] : []),
     { label: 'Тарифы', Icon: CircleArrowUp, onSelect: () => navigate('/settings?tab=plans') },
-    { label: 'Пройти обучение', Icon: ClipboardList, onSelect: () => void start() },
+    ...(!isSupportView ? [{ label: 'Пройти обучение', Icon: ClipboardList, onSelect: () => void start() }] : []),
   ];
   const adminLinks = profile?.role === 'admin' ? [{ label: 'Админка', Icon: ShieldCheck, onSelect: () => navigate('/admin') }] : [];
 
@@ -115,7 +116,7 @@ export const AccountControls = ({ withSettings = false }: {
   return <TooltipProvider>
     <div className="sv-ui flex items-center gap-2">
       <WhatsNew key={user?.id} userId={user?.id} className={cn(buttonBase, tone)} />
-      <NotificationsBell open={notificationsOpen} onOpenChange={setNotificationsOpen} className={cn(buttonBase, tone)} />
+      {!isSupportView && <NotificationsBell open={notificationsOpen} onOpenChange={setNotificationsOpen} className={cn(buttonBase, tone)} />}
       {isPhone ? sheet : menu}
     </div>
   </TooltipProvider>;

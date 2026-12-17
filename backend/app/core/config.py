@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     BILLING_TRIAL_DAYS: int = 14
     # How often the worker looks for expired subscriptions, reminders and scheduled deletions
     BILLING_TICK_SECONDS: int = 300
+    SUPPORT_ADMIN_IDS: str = ""  # comma separated UUIDs, * for all platform admins
+    SUPPORT_PAYMENTS: bool = False
+    SUPPORT_VIEW: bool = False
+    SUPPORT_REFUNDS: bool = False
+    SUPPORT_TELEGRAM: bool = False
+    SUPPORT_BOT_TOKEN: str = ""
     # Where requests for a paid plan are announced (empty: they are only seen in the admin page)
     ADMIN_NOTIFY_EMAIL: str = ""
     # YooKassa online payments: both the shop id and the secret key must be set to accept money

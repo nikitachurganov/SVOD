@@ -322,7 +322,7 @@ class FeatureLimitTests(LimitsCase):
         patch.object(survey_service.survey_answers, "build_csv", MagicMock(return_value="a;b")).start()
         self.assertEqual(
             await survey_service.export_responses_csv(self.session, self.user, str(self.survey.id)),
-            ("Опрос", "a;b"),
+            ("Опрос", "a;b".encode("utf-8-sig")),
         )
 
     async def test_the_ai_chat_is_told_whether_it_may_build_a_crosstab(self):

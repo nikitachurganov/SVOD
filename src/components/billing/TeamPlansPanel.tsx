@@ -1,15 +1,18 @@
 import { Drawer } from '@/components/ui/drawer';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
-import { useEffect, useRef, useState } from 'react';
+import {RefundButton} from '../support/Refund'
+import {usePurchases} from '../support/usePurchases'
+import {AppButton} from '@/shared/ui/AppButton'
+import {SupportContact} from '../support/Refund'
+import { useState } from 'react';
 import { Collapse, Table, Tag } from 'antd';
 import { ChevronDown, History } from 'lucide-react';
-import { IconButton } from '@/components/ui/icon-button';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { TeamPlanCards } from './TeamPlanCards';
 import type { CollapseProps } from 'antd';
 import { Link } from 'react-router-dom';
-import { billingActionError, createTeamCheckout, listTeamPayments } from '../../shared/api/billing.api';
+import { billingActionError, createTeamCheckout } from '../../shared/api/billing.api';
 import { LEGAL } from '../../shared/config/legal';
 import type { QuoteTerm, TeamBillingSummary, TeamOfferInfo, TeamPaymentInfo } from '../../types/billing';
 import { formatDay, formatNumber, formatPrice } from './billingFormat';
@@ -51,12 +54,12 @@ export const TeamPlansPanel = ({
       summary={summary}
       busy={busy}
       onBuy={buy}
-      heading={inProfile ? (
-        <div className="flex items-center gap-2">
-          <h3 className="plans-page__title">Тарифы</h3>
+      heading={
+        <div className="flex flex-wrap items-center gap-2">
+          {inProfile ? <h3 className="plans-page__title">Тарифы</h3> : <h1 className="plans-page__title">Тарифы</h1>}
           {summary.can_buy && <TeamHistoryButton organizationId={summary.organization_id} />}
         </div>
-      ) : undefined}
+      }
     >
       {error && <Alert type="error" showIcon title={error} />}
       {summary.ai_mode === 'suspended' && (
@@ -156,6 +159,7 @@ export const PlansFaq = ({ title, items }: { title: string; items: CollapseProps
         className: 'min-w-0 rounded-lg bg-fill transition-colors has-[.ant-collapse-header:hover]:bg-fill-hover',
       }))}
     />
+    <SupportContact/>
   </section>
 );
 
@@ -248,13 +252,14 @@ export const TeamPlansFaq = ({ offers, freeTokens }: { offers: TeamOfferInfo[]; 
       label: 'Как вернуть деньги, если сервис не подошёл?',
       children: (
         <p className="plans-faq__answer">
-          Отправьте заявку на <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>. Возврат денежных средств потребителю
+          Если вы оплатили покупку и управляете оплатой команды, откройте «Историю покупок» и нажмите «Запросить возврат», если кнопка доступна. При смене владельца напишите нам. Отправьте заявку на <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>. Возврат денежных средств потребителю
           осуществляется в течение 10 календарных дней в соответствии со ст. 32 Закона РФ «О защите прав потребителей».
           Подробный порядок — в <Link to="/legal#refund">Условиях возврата</Link>.
         </p>
       ),
     },
     {
+
       key: 'invoice',
       label: 'Можно ли оплатить по безналичному расчёту (по счёту для юрлиц)?',
       children: (
@@ -273,15 +278,9 @@ export const TeamHistoryButton = ({ organizationId }: { organizationId: string }
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton
-        variant="ghost"
-        size="xs"
-        aria-label="История покупок"
-        title="История покупок"
-        onClick={() => setOpen(true)}
-      >
-        <History className="size-4" aria-hidden="true" />
-      </IconButton>
+      <AppButton size="small" icon={<History className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>
+        История покупок
+      </AppButton>
       <Drawer
         open={open}
         title="История покупок"
@@ -289,7 +288,7 @@ export const TeamHistoryButton = ({ organizationId }: { organizationId: string }
         onClose={() => setOpen(false)}
         destroyOnHidden
       >
-        <TeamPaymentHistory organizationId={organizationId} bare />
+        <TeamPaymentHistory key={organizationId} organizationId={organizationId} bare />
       </Drawer>
     </>
   );
@@ -307,31 +306,10 @@ const refundTag = (row: TeamPaymentInfo) =>
 
 /** The purchases of the team, each one apart (a repeated confirmation of one payment is still one row) */
 export const TeamPaymentHistory = ({ organizationId, bare = false }: { organizationId: string; bare?: boolean }) => {
-  const [rows, setRows] = useState<{ id: string; items: TeamPaymentInfo[] } | null>(null);
-  const request = useRef<{ id: string; payments: Promise<TeamPaymentInfo[]> } | null>(null);
+  const {items,error,load,more,loading}=usePurchases<TeamPaymentInfo>(organizationId)
   const narrow = useMediaQuery('(max-width: 575px)');
   const compact = bare && narrow;
-
-  useEffect(() => {
-    let cancelled = false;
-    // Share the request across effect replays only for this drawer and team.
-    if (request.current?.id !== organizationId) {
-      request.current = { id: organizationId, payments: listTeamPayments(organizationId) };
-    }
-    request.current.payments
-      .then((items) => {
-        if (!cancelled) setRows({ id: organizationId, items });
-      })
-      .catch(() => {
-        if (!cancelled) setRows({ id: organizationId, items: [] });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [organizationId]);
-
-  const items = rows && rows.id === organizationId ? rows.items : null;
-  if (!items) return <AccountSkeleton section="purchases" />;
+  if (!items&&!error) return <AccountSkeleton section="purchases" />;
   return (
     <section>
       {bare ? null : <h2 className="plans-page__section-title">Покупки команды</h2>}
@@ -350,6 +328,7 @@ export const TeamPaymentHistory = ({ organizationId, bare = false }: { organizat
             render: (_, row) => (
               <>
                 {purchaseTitle(row)}
+                <RefundButton payment={row}/>
                 {compact && (
                   <div className="mt-1 flex flex-col items-start gap-1 text-xs text-muted-foreground">
                     {purchaseDate(row)}
@@ -363,6 +342,8 @@ export const TeamPaymentHistory = ({ organizationId, bare = false }: { organizat
           { title: '', key: 'refund', hidden: compact, render: (_, row) => refundTag(row) },
         ]}
       />
+      {error?<div role="alert">Не удалось загрузить покупки. <AppButton onClick={load}>Повторить</AppButton></div>:more&&<AppButton onClick={load} loading={loading}>Показать ещё</AppButton>}
+      <SupportContact/>
     </section>
   );
 };

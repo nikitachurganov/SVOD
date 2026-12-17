@@ -2,6 +2,7 @@ import { CircleArrowUp, LogOut, Monitor, Moon, Plus, ShieldCheck, Sun, User } fr
 import { useNavigate } from 'react-router-dom';
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { IS_CLASSIC, switchDesign } from '../../shared/config/design';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useThemeMode } from '../../shared/context/theme.context';
@@ -69,7 +70,7 @@ export const HeaderProfileMenuContent = ({ onCreateOrg, showCreateOrg }: HeaderP
           Тёмная тема
         </DropdownMenuCheckboxItem>
       ) : <ProfileMenuTheme />}
-      <DropdownMenuCheckboxItem checked={!IS_CLASSIC} onCheckedChange={(on) => switchDesign(on ? 'new' : 'classic')}>
+      <DropdownMenuCheckboxItem disabled={isSupportView} checked={!IS_CLASSIC} onCheckedChange={(on) => switchDesign(on ? 'new' : 'classic')}>
         Новый дизайн
       </DropdownMenuCheckboxItem>
       <DropdownMenuSeparator />

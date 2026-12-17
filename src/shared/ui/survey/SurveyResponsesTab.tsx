@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { Tabs } from '@/components/ui/tabs';
 import { Fragment, useEffect, useState } from 'react';
 import { Empty, Grid, Pagination, Select, Skeleton, Table, Tag } from 'antd';
@@ -54,7 +55,11 @@ const FilterLabel = ({ text, count }: { text: string; count: number }) => (
 );
 
 /** Responses as a feed of respondents: newest first, grouped by day, each with what they said */
-export const SurveyResponsesTab = ({
+export const SurveyResponsesTab = (props: SurveyResponsesTabProps) => isSupportView
+  ? <Empty description="В диагностическом доступе отдельные ответы скрыты. Сводные данные доступны на вкладке «Аналитика»." />
+  : <ResponseFeed {...props} />;
+
+const ResponseFeed = ({
   surveyId,
   totalCount,
   selectedId,

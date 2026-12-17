@@ -21,11 +21,11 @@ export const AnalyticsFailure: StoryObj<typeof meta> = {
   name: 'Ошибка аналитики в архивном опросе',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByText('Диагностический режим'));
+    await userEvent.click(canvas.getByText('Проверка опроса'));
     const run = await canvas.findByRole('button', { name: 'Запустить проверку' });
     await waitFor(() => expect(run).toBeVisible());
     await userEvent.click(run);
     await expect(await canvas.findByText('Ошибка сервера.')).toBeVisible();
-    await expect(canvas.getByText('Выгрузка разрешена. Разовый пакет.')).toBeVisible();
+    await expect(canvas.getByText('Файл CSV сформирован. Разовый пакет.')).toBeVisible();
   },
 };

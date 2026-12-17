@@ -14,6 +14,7 @@ import {
   RouterProvider,
 
   createBrowserRouter,
+  createHashRouter,
 
   type RouteObject,
 
@@ -26,6 +27,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth } from './shared/hooks/auth.hooks';
+import { isSupportView } from './shared/lib/diagnosticAccess';
 
 import { HOME_PATH } from './shared/config/appMode';
 
@@ -191,7 +193,7 @@ const AppLayoutContent = () => {
 
   useEffect(() => {
 
-    if (!isDesktop) return;
+    if (!isDesktop || isSupportView) return;
 
     try {
 
@@ -317,8 +319,8 @@ const AppLayoutContent = () => {
 
     <>
 
-      <OnboardingGate onVisibilityChange={setOnboardingOpen} />
-      {user && (
+      {!isSupportView && <OnboardingGate onVisibilityChange={setOnboardingOpen} />}
+      {user && !isSupportView && (
         <McpUpdateModal
           key={user.id}
           userId={user.id}
@@ -394,7 +396,7 @@ const AppLayoutContent = () => {
 
             onCreateOrg={openCreateOrg}
 
-            showNotifications
+            showNotifications={!isSupportView}
 
             standalone
 
@@ -513,7 +515,7 @@ const ProtectedLayout = () => {
   // The note is spent by reading, so a person who cannot edit is not sent round in circles.
   const userId = user?.id;
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isSupportView) return;
     const path = takePendingDemoDraftPath();
     if (path) navigate(path, { replace: true });
   }, [userId, navigate]);
@@ -607,7 +609,7 @@ const EditSurveyRoute = () => {
   const { id } = useParams<{ id: string }>();
 
   return (
-    <EditorOnly to={id ? `/surveys/${id}` : '/surveys'}>
+    <EditorOnly to={id && !isSupportView ? `/surveys/${id}` : '/surveys'}>
       <EditSurveyPage />
     </EditorOnly>
   );
@@ -674,7 +676,7 @@ const publicLegalRoutes: RouteObject[] = [
 
 
 // Sign-in, the surveys section, teams and respondent pages
-const routes: RouteObject[] = [
+const publicRoutes: RouteObject[] = [
 
   { path: '/verify-email/:token', element: <VerifyEmailPage /> },
 
@@ -702,8 +704,9 @@ const routes: RouteObject[] = [
 
   // Buying a plan: full-page steps outside the shell (one or a team, seats, payment)
   { path: '/upgrade/:step', element: <UpgradeRoute /> },
+];
 
-  {
+const workspaceRoute: RouteObject = {
 
     path: '/',
 
@@ -734,17 +737,20 @@ const routes: RouteObject[] = [
 
     ],
 
-  },
+};
 
-];
-
-const router = createBrowserRouter(routes);
+// Keep the diagnostic tab at /support-view even on Back, Forward and reload.
+const router = isSupportView
+  ? createHashRouter([workspaceRoute])
+  : createBrowserRouter([...publicRoutes, workspaceRoute]);
 
 // Яндекс Метрика: каждая смена адреса в приложении — просмотр страницы (первый — при загрузке)
-trackPageview(router.state.location);
-router.subscribe((state) => {
-  if (state.navigation.state === 'idle') trackPageview(state.location);
-});
+if (!isSupportView) {
+  trackPageview(router.state.location);
+  router.subscribe((state) => {
+    if (state.navigation.state === 'idle') trackPageview(state.location);
+  });
+}
 
 
 

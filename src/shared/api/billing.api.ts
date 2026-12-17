@@ -120,8 +120,8 @@ export const getAiUsage = async (
   return data;
 };
 
-export const listPayments = async (): Promise<PaymentInfo[]> => {
-  const { data } = await api.get<PaymentInfo[]>('/billing/payments');
+export const listPayments = async (page=1): Promise<PaymentInfo[]> => {
+  const { data } = await api.get<PaymentInfo[]>('/billing/payments',{params:{page}});
   return data;
 };
 
@@ -137,8 +137,8 @@ export const getTeamBilling = async (organizationId: string): Promise<TeamBillin
 };
 
 /** The purchases of a team that went through (its owner sees them) */
-export const listTeamPayments = async (organizationId: string): Promise<TeamPaymentInfo[]> => {
-  const { data } = await api.get<TeamPaymentInfo[]>(`/billing/teams/${organizationId}/payments`);
+export const listTeamPayments = async (organizationId: string,page=1): Promise<TeamPaymentInfo[]> => {
+  const { data } = await api.get<TeamPaymentInfo[]>(`/billing/teams/${organizationId}/payments`,{params:{page}});
   return data;
 };
 
@@ -210,3 +210,10 @@ export const billingActionError = (err: unknown, fallback: string): string => {
   }
   return fallback;
 };
+
+import type {RefundBrief,Ticket} from '@/types/support'
+import type {Paged} from '@/types/admin'
+export const requestRefund=(id:string,body:object)=>api.post<RefundBrief>('/billing/payments/'+id+'/refund-requests',body,{timeout:15000}).then(r=>r.data)
+export const myRefunds=(page=1,payment_id?:string)=>api.get<Paged<Ticket>>('/billing/refund-requests',{params:{page,payment_id}}).then(r=>r.data)
+export const myRefund=(id:string)=>api.get<Ticket>('/billing/refund-requests/'+id).then(r=>r.data)
+export const replyToRefund=(id:string,body:object)=>api.post<RefundBrief>('/billing/refund-requests/'+id+'/replies',body,{timeout:15000}).then(r=>r.data)

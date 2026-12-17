@@ -76,11 +76,14 @@ async def list_for_user(
 
 
 async def list_requests(
-    session: AsyncSession, *, status: str | None, offset: int, limit: int
+    session: AsyncSession, *, status: str | None, offset: int, limit: int, request_id: uuid.UUID | None = None
 ) -> tuple[list[tuple[PlanRequest, User]], int]:
     """Requests with their authors, the oldest waiting first and the newest decided first."""
     base = select(PlanRequest, User).join(User, User.id == PlanRequest.user_id)
     count = select(func.count(PlanRequest.id))
+    if request_id:
+        base=base.where(PlanRequest.id==request_id)
+        count=count.where(PlanRequest.id==request_id)
     if status is not None:
         base = base.where(PlanRequest.status == status)
         count = count.where(PlanRequest.status == status)
@@ -90,7 +93,7 @@ async def list_requests(
         if status == PLAN_REQUEST_PENDING
         else PlanRequest.created_at.desc()
     )
-    rows = (await session.execute(base.order_by(order).offset(offset).limit(limit))).all()
+    rows = (await session.execute(base.order_by(order,PlanRequest.id).offset(offset).limit(limit))).all()
     total = int((await session.execute(count)).scalar_one() or 0)
     return [(request, user) for request, user in rows], total
 

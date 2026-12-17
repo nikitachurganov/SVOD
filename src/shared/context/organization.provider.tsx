@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from '../hooks/auth.hooks';
+import { diagnosticTeam, isSupportView } from '../lib/diagnosticAccess';
 import {
   getMyOrganizations,
   getDefaultOrganization,
@@ -16,12 +17,14 @@ import type { OrganizationResponse } from '../../types/organization';
 import { OrganizationContext, type OrganizationContextValue } from './organization.context';
 
 const ACTIVE_ORG_KEY = 'active_organization_id';
+const teamStorage = isSupportView ? diagnosticTeam : localStorage;
 
 /**
  * The standalone surveys service makes sure the person has a team (the server creates «Моя команда»
  * on the first call); the list says which plan each team works on, the answer about one team does not.
  */
 const fetchOrganizations = async (): Promise<OrganizationResponse[]> => {
+  if (isSupportView) return getMyOrganizations();
   const first = await getDefaultOrganization();
   const all = await getMyOrganizations().catch(() => [first]);
   const firstInList = all.find((org) => org.id === first.id);
@@ -33,7 +36,7 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
 
   const [organizations, setOrganizations] = useState<OrganizationResponse[]>([]);
   const [activeOrgId, setActiveOrgId] = useState<string | null>(
-    () => localStorage.getItem(ACTIVE_ORG_KEY),
+    () => teamStorage.getItem(ACTIVE_ORG_KEY),
   );
   const [refreshing, setRefreshing] = useState(false);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
@@ -50,16 +53,16 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
       setOrganizations(orgs);
 
       if (orgs.length > 0) {
-        const savedId = localStorage.getItem(ACTIVE_ORG_KEY);
+        const savedId = teamStorage.getItem(ACTIVE_ORG_KEY);
         const savedExists = orgs.some((o) => o.id === savedId);
         if (!savedExists) {
           const firstId = orgs[0].id;
           setActiveOrgId(firstId);
-          localStorage.setItem(ACTIVE_ORG_KEY, firstId);
+          teamStorage.setItem(ACTIVE_ORG_KEY, firstId);
         }
       } else {
         setActiveOrgId(null);
-        localStorage.removeItem(ACTIVE_ORG_KEY);
+        teamStorage.removeItem(ACTIVE_ORG_KEY);
       }
     } catch {
       setOrganizations([]);
@@ -88,16 +91,16 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
         if (cancelled) return;
         setOrganizations(orgs);
         if (orgs.length > 0) {
-          const savedId = localStorage.getItem(ACTIVE_ORG_KEY);
+          const savedId = teamStorage.getItem(ACTIVE_ORG_KEY);
           const savedExists = orgs.some((o) => o.id === savedId);
           if (!savedExists) {
             const firstId = orgs[0].id;
             setActiveOrgId(firstId);
-            localStorage.setItem(ACTIVE_ORG_KEY, firstId);
+            teamStorage.setItem(ACTIVE_ORG_KEY, firstId);
           }
         } else {
           setActiveOrgId(null);
-          localStorage.removeItem(ACTIVE_ORG_KEY);
+          teamStorage.removeItem(ACTIVE_ORG_KEY);
         }
       })
       .catch(() => {
@@ -115,7 +118,7 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
 
   const setActiveOrganizationId = useCallback((id: string) => {
     setActiveOrgId(id);
-    localStorage.setItem(ACTIVE_ORG_KEY, id);
+    teamStorage.setItem(ACTIVE_ORG_KEY, id);
   }, []);
 
   const createOrganization = useCallback(
@@ -123,7 +126,7 @@ export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
       const org = await createOrganizationApi(payload);
       setOrganizations((prev) => [org, ...prev]);
       setActiveOrgId(org.id);
-      localStorage.setItem(ACTIVE_ORG_KEY, org.id);
+      teamStorage.setItem(ACTIVE_ORG_KEY, org.id);
       return org;
     },
     [],

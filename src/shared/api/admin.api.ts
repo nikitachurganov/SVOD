@@ -136,6 +136,7 @@ export const revokeAdminPlan = async (userId: string): Promise<AdminUserDetail> 
 };
 
 export const listPlanRequests = async (query: {
+  request_id?: string;
   status?: PlanRequestStatus;
   page: number;
   page_size: number;
@@ -187,3 +188,15 @@ export const adminErrorText = (err: unknown, fallback: string): string => {
   }
   return fallback;
 };
+
+import type {Support, Projection, ViewSession, Telegram, Ticket, Payment, RefundBrief} from '@/types/support'
+
+export const supportInfo=()=>api.get<Support>('/admin/support').then(r=>r.data)
+export const adminList=<T,>(path:string,params:Record<string,unknown>,signal?:AbortSignal)=>api.get<Paged<T>&{totals?:import('@/types/support').Totals[]}>('/admin/'+path,{params,signal}).then(r=>r.data)
+export const paymentDetail=(id:string)=>api.get<Payment>('/admin/payments/'+id).then(r=>r.data)
+export const refundDetail=(id:string)=>api.get<Ticket>('/admin/refund-requests/'+id).then(r=>r.data)
+export const adminAction=<T=RefundBrief,>(path:string,body:object)=>api.post<T>('/admin/'+path,body,{timeout:30000}).then(r=>r.data)
+export const telegramState=()=>api.get<Telegram>('/admin/telegram').then(r=>r.data)
+export const startView=(id:string,reason:string)=>adminAction<ViewSession>('users/'+id+'/support-sessions',{reason})
+export const readView=(s:ViewSession,resource:string,params:object,signal:AbortSignal)=>api.get<Projection>('/admin/support-view/'+resource,{headers:{'X-Support-Session':s.session},params,signal,timeout:15000}).then(r=>r.data)
+export const endView=(s:ViewSession,body:object)=>api.post('/admin/support-sessions/'+s.id+'/end',body,{headers:{'X-Support-Session':s.session},timeout:5000})

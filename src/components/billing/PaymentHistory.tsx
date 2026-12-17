@@ -1,8 +1,9 @@
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
-import { useEffect, useState } from 'react';
+import {RefundButton} from '../support/Refund'
+import {usePurchases} from '../support/usePurchases'
+import {AppButton} from '@/shared/ui/AppButton'
 import { Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { listPayments } from '../../shared/api/billing.api';
 import type { PaymentInfo } from '../../types/billing';
 import { formatDay, formatPrice } from './billingFormat';
 import { describePayment, describeRefund } from './billingText';
@@ -59,28 +60,14 @@ const columns: ColumnsType<PaymentInfo> = [
       );
     },
   },
+  { title: 'Возврат', key:'request', render:(_,row)=><RefundButton payment={row}/> },
 ];
 
 /** The person's payments; nothing is drawn while there are none */
 export const PaymentHistory = ({ reloadKey }: { reloadKey: number }) => {
-  const [payments, setPayments] = useState<PaymentInfo[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    listPayments()
-      .then((next) => {
-        if (!cancelled) setPayments(next);
-      })
-      .catch(() => {
-        if (!cancelled) setPayments((current) => current ?? []);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  if (!payments) return <AccountSkeleton section="purchases" />;
-  if (payments.length === 0) return null;
+  const {items:payments,error,load,more,loading}=usePurchases<PaymentInfo>(undefined,reloadKey)
+  if (!payments && !error) return <AccountSkeleton section="purchases" />;
+  if (payments?.length === 0) return null;
 
   return (
     <>
@@ -95,6 +82,7 @@ export const PaymentHistory = ({ reloadKey }: { reloadKey: number }) => {
         size="small"
         scroll={{ x: 'max-content' }}
       />
+      {error?<div role="alert">Не удалось загрузить покупки. <AppButton onClick={load}>Повторить</AppButton></div>:more&&<AppButton onClick={load} loading={loading}>Показать ещё</AppButton>}
     </>
   );
 };

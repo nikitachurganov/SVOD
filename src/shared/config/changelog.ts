@@ -8,10 +8,20 @@ export interface ChangelogEntry {
   /** The day of the release, YYYY-MM-DD */
   date: string;
   changes: string[];
+  refunds?: boolean;
 }
 
 /** Newest first */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    title: 'Возврат из истории покупок',
+    date: '2026-12-16',
+    refunds: true,
+    changes: [
+      'В истории покупок можно запросить возврат и получить номер заявки',
+      'В профиле видны статус, ответы поддержки и сумма подтверждённого возврата',
+    ],
+  },
   {
     title: 'Подключение СВОДа через чат',
     date: '2026-12-14',

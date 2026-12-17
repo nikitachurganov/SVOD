@@ -56,7 +56,7 @@ export const getTrackedUserId = (): string | null => trackedUserId;
 let started = false;
 
 const ensureStarted = (): boolean => {
-  if (!isMetrikaEnabled || typeof window === 'undefined') return false;
+  if (!isMetrikaEnabled || typeof window === 'undefined' || window.location.pathname === '/support-view') return false;
   if (started) return true;
   // Пока на странице токен входа (#access_token=...), тег не стартует: страница сама уберёт его из адреса
   if (/access_token=/.test(window.location.hash)) return false;

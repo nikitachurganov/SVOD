@@ -11,6 +11,7 @@ from app.models.survey import Survey, SurveyProject, SurveyResponse
 
 # The sample project every personal workspace starts with (see welcome_seed_service)
 WELCOME_PROJECT_NAME = "Добро пожаловать"
+WELCOME_SURVEY_NAME = "Пример опроса: знакомство с СВОД"
 
 
 def _in_quota():

@@ -36,6 +36,8 @@ class Payment(Base):
             postgresql_where=text("provider_payment_id IS NOT NULL"),
         ),
         Index("uq_payments_idempotence_key", "idempotence_key", unique=True),
+        Index("ix_payments_organization_id_created_at", "organization_id", "created_at"),
+        Index("ix_payments_paid_at", "paid_at", "id"),
         Index("ix_payments_user_id_created_at", "user_id", "created_at"),
         Index("ix_payments_status_created_at", "status", "created_at"),
     )
@@ -51,6 +53,11 @@ class Payment(Base):
     organization_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
+    purchase_model: Mapped[str] = mapped_column(String(12), server_default="unknown")
+    payer_name: Mapped[str | None] = mapped_column(String(255))
+    check_error: Mapped[str | None] = mapped_column(String(100))
+    team_review_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    team_review_note: Mapped[str | None] = mapped_column(Text)
     payer_email: Mapped[str] = mapped_column(String(320), nullable=False)
     provider: Mapped[str] = mapped_column(String(32), nullable=False, default=PROVIDER_YOOKASSA)
     provider_payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

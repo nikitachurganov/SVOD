@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Table, Tag, Card, Select, Tooltip, Badge } from 'antd';
@@ -139,7 +140,7 @@ export const ParticipantsPage = () => {
   const activeOrganizationId = activeOrganization?.id;
   // The owner and the admins manage people; only the owner makes admins and runs the join link
   const isAdmin = members.some((m) => m.user.id === user?.id && m.role_tag === 'admin');
-  const canManage = isOwner || isAdmin;
+  const canManage = !isSupportView && (isOwner || isAdmin);
   const visibleTabs: ParticipantsTabKey[] = canManage ? ['members', 'requests', 'invitations'] : ['members'];
 
   const refreshSeats = useCallback(async () => {
@@ -160,7 +161,7 @@ export const ParticipantsPage = () => {
       setMembers(m);
       // Invitations, requests and places are for those who manage people; we know that only from the list
       const manages = isOwner || m.some((x) => x.user.id === user?.id && x.role_tag === 'admin');
-      if (manages) {
+      if (manages && !isSupportView) {
         const [inv, jr] = await Promise.all([
           listOrgInvitations(activeOrganizationId),
           listJoinRequests(activeOrganizationId),
@@ -172,7 +173,7 @@ export const ParticipantsPage = () => {
         setJoinRequests([]);
       }
       // The seats and the use of the plan are shown to every member (the spending of others only to managers)
-      void refreshSeats();
+      if (!isSupportView) void refreshSeats();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить данные');
     } finally { setLoading(false); }

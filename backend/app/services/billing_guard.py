@@ -215,6 +215,7 @@ async def load_analysis(
     ceiling: int,
     exclude_flagged: bool = True,
     organization_id: uuid.UUID | None = None,
+    resolved_entitlements: Entitlements | None = None,
 ) -> Analysis:
     """The responses an analysis (results, answers, AI) works on, within the plan's limits.
 
@@ -222,7 +223,8 @@ async def load_analysis(
     collected and come back with a bigger plan. The free plan marks bad responses (a failed
     attention check, too fast) but only the paid one takes them out of the analysis.
     """
-    ent = await entitlements(session, user, organization_id)
+    # Support resolves the same limits without creating a subscription on first use.
+    ent = resolved_entitlements or await entitlements(session, user, organization_id)
     enforced = _enforced(ent)
     cap = ent.plan.max_analyzed_responses
     limit = min(ceiling, cap) if enforced else ceiling

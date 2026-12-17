@@ -386,6 +386,7 @@ def _limits(plan: Plan) -> AdminLimits:
 def plan_request_view(request: PlanRequest, user: User) -> AdminPlanRequest:
     name = " ".join(part for part in (user.last_name, user.first_name, user.middle_name) if part)
     return AdminPlanRequest(
+        assignee_id=getattr(request, 'assignee_id', None),
         id=request.id,
         user_id=request.user_id,
         user_email=user.email,
@@ -710,12 +711,12 @@ async def revoke_plan(session: AsyncSession, admin: User, user_id: uuid.UUID) ->
 
 
 async def list_plan_requests(
-    session: AsyncSession, *, status_filter: str | None, page: int, page_size: int
+    session: AsyncSession, *, status_filter: str | None, page: int, page_size: int, request_id: uuid.UUID | None = None
 ) -> AdminPlanRequestList:
     page = max(page, 1)
     page_size = min(max(page_size, 1), MAX_PAGE_SIZE)
     rows, total = await plan_request_repository.list_requests(
-        session, status=status_filter, offset=(page - 1) * page_size, limit=page_size
+        session, status=status_filter, offset=(page - 1) * page_size, limit=page_size, **({'request_id': request_id} if request_id else {})
     )
     return AdminPlanRequestList(
         items=[plan_request_view(request, user) for request, user in rows],

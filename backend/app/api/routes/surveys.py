@@ -421,9 +421,9 @@ async def ai_chat(
 @router.get("/{survey_id}/responses/export.csv")
 async def export_responses_csv(survey_id: str, session: DbSession, user: CurrentUser) -> Response:
     name, content = await survey_service.export_responses_csv(session, user, survey_id)
-    filename = quote(f"{name[:80]}.csv")
+    filename = quote(f"{name[:80]}.csv", safe="")
     return Response(
-        content="﻿" + content,  # BOM so Excel opens UTF-8 correctly
+        content=content,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )

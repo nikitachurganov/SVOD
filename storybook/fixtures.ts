@@ -137,7 +137,7 @@ const requests: Record<string, unknown> = {
       { key: 'access', status: 'ok', message: 'Опрос доступен. Вопросов — 12.', elapsed_ms: 11 },
       { key: 'responses', status: 'ok', message: 'Всего ответов — 16. С замечаниями — 0.', elapsed_ms: 18 },
       { key: 'analytics', status: 'error', message: 'Ошибка сервера.', elapsed_ms: 37 },
-      { key: 'csv', status: 'ok', message: 'Выгрузка разрешена. Разовый пакет.', elapsed_ms: 7 },
+      { key: 'csv', status: 'ok', message: 'Файл CSV сформирован. Разовый пакет.', elapsed_ms: 7 },
     ],
   } satisfies DiagnosticReport,
   '/admin/plan-requests': { ...emptyPage, page: 1, page_size: 20 },

@@ -11,7 +11,7 @@ const steps = {
   access: 'Доступ к опросу',
   responses: 'Ответы',
   analytics: 'Аналитика',
-  csv: 'Право на выгрузку CSV',
+  csv: 'Выгрузка CSV',
 };
 const states = {
   ok: ['success', 'В норме'],
@@ -20,7 +20,7 @@ const states = {
 };
 const muted = { color: 'var(--app-text-secondary)', fontSize: 13 };
 
-type Props = { userId: string; onEvent: (event: AdminEvent) => void };
+type Props = { actions?: React.ReactNode; userId: string; onEvent: (event: AdminEvent) => void };
 
 function DiagnosticPanel({ userId, onEvent }: Props) {
   const [query, setQuery] = useState('');
@@ -134,7 +134,7 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
             </div>
           ))}
           {report.checks.every((check) => check.status === 'ok') && (
-            <p style={muted}>Серверные проверки прошли. Если ошибка повторяется, уточните время сбоя и версию браузера.</p>
+            <p style={muted}>Серверные проверки прошли. Сохранение файла на устройстве не проверялось. Уточните время сбоя, браузер и текст ошибки.</p>
           )}
         </div>
       )}
@@ -144,16 +144,19 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
 
 export function AdminDiagnostics(props: Props) {
   return (
+    <>
+    {props.actions}
     <Collapse
       size="small"
       style={{ marginBottom: 16 }}
       items={[{
         key: 'diagnostics',
         label: <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Stethoscope size={16} aria-hidden />Диагностический режим
+          <Stethoscope size={16} aria-hidden />Проверка опроса
         </span>,
         children: <DiagnosticPanel key={props.userId} {...props} />,
       }]}
     />
+    </>
   );
 }

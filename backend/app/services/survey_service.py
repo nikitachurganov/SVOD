@@ -874,14 +874,15 @@ async def ai_chat(
 
 
 async def export_responses_csv(
-    session: AsyncSession, user: User, survey_id: str
-) -> tuple[str, str]:
-    survey = await _get_for_member(session, survey_id, user)
+    session: AsyncSession, user: User, survey_id: str, *, organization_id: uuid.UUID | None = None,
+) -> tuple[str, bytes]:
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     await billing_guard.ensure_feature(
         session, user, FEATURE_CSV_EXPORT, organization_id=survey.organization_id
     )
     rows = await survey_repository.list_responses(session, survey.id)
-    return survey.name, survey_answers.build_csv(survey.pages, list(reversed(rows)))
+    content = survey_answers.build_csv(survey.pages, list(reversed(rows)))
+    return survey.name, content.encode("utf-8-sig")  # BOM for Excel
 
 
 # ─── Public (respondent) ──────────────────────────────────────────────────────

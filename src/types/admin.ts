@@ -181,6 +181,7 @@ export interface AdminAiLogRow {
 }
 
 export interface AdminPlanRequest {
+  assignee_id?: string | null;
   id: string;
   user_id: string;
   user_email: string;

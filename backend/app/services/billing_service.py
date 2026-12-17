@@ -493,6 +493,16 @@ async def get_ai_usage(
 async def get_subscription_summary(session: AsyncSession, user: User) -> SubscriptionResponse:
     """Plan, period and usage for the profile page. Commits: it may have created the subscription."""
     ent = await get_entitlements(session, user.id)
+    summary = await read_subscription_summary(session, user, ent)
+    if ent.billing_enabled:
+        await session.commit()
+    return summary
+
+
+async def read_subscription_summary(
+    session: AsyncSession, user: User, ent: Entitlements
+) -> SubscriptionResponse:
+    """Read usage without initializing or rolling over a subscription."""
     used: dict[str, int] = {}
     open_surveys = projects = locked = 0
     pending = None
@@ -508,7 +518,6 @@ async def get_subscription_summary(session: AsyncSession, user: User) -> Subscri
         open_surveys = await survey_repository.count_open_surveys_for_owner(session, user.id)
         projects = await survey_repository.count_projects_for_owner(session, user.id)
         locked = await survey_repository.count_locked_for_owner(session, user.id)
-        await session.commit()
     scheduled = user.deletion_requested_at is not None
     return SubscriptionResponse(
         billing_enabled=ent.billing_enabled,

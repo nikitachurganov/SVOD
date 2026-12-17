@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 
+from app.api.routes.support import admin as support_router
 from app.api.deps import AdminUser, DbSession, get_admin_user
 from app.schemas.admin import (
     AdminApproveRequest,
@@ -37,6 +38,7 @@ from app.services import (
 )
 
 router = APIRouter(dependencies=[Depends(get_admin_user)])
+router.include_router(support_router)
 
 
 @router.get("/users", response_model=AdminUserList)
@@ -161,6 +163,9 @@ async def update_user(
     user_id: uuid.UUID, payload: AdminUserPatch, session: DbSession, admin: AdminUser
 ) -> AdminUserDetail:
     await admin_service.update_user(session, admin, user_id, payload)
+    if payload.role is not None or payload.is_active is False:
+        from app.services.support_view import revoke
+        await revoke(session,user_id)
     await session.commit()
     return await admin_service.get_user_detail(session, user_id)
 
@@ -196,12 +201,13 @@ async def revoke_subscription(
 @router.get("/plan-requests", response_model=AdminPlanRequestList)
 async def list_plan_requests(
     session: DbSession,
+    request_id: uuid.UUID | None = None,
     status: Literal["pending", "approved", "rejected"] | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=admin_service.MAX_PAGE_SIZE),
 ) -> AdminPlanRequestList:
     return await admin_service.list_plan_requests(
-        session, status_filter=status, page=page, page_size=page_size
+        session, status_filter=status, page=page, page_size=page_size, **({'request_id': request_id} if request_id else {})
     )
 
 

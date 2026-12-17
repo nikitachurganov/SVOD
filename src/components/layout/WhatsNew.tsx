@@ -1,7 +1,9 @@
 import { Button as UiButton } from '@/components/ui/button';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { DotBadge } from '@/components/ui/dot-badge';
 import { useEffect, useState } from 'react';
 import { Newspaper } from 'lucide-react';
+import {getPlans} from '@/shared/api/billing.api';
 import { CHANGELOG } from '../../shared/config/changelog';
 import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
@@ -9,14 +11,12 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { cn } from '@/lib/utils';
 
 const TITLE = 'Что нового?';
-const latestRelease = CHANGELOG[0];
-const latestReleaseKey = latestRelease ? `${latestRelease.date}:${latestRelease.title}` : null;
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 // The time keeps the day from slipping back in time zones west of Greenwich
 const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00`)).replace(' г.', '');
 
-const entries = CHANGELOG.map(({ title, date, changes }) => (
+const renderEntries = (list: typeof CHANGELOG) => list.map(({ title, date, changes }) => (
   <article key={`${date}-${title}`} className="border-0 border-t border-solid border-black/10 py-4 first:border-t-0 first:pt-0 last:pb-0 dark:border-white/10">
     <h3 className="m-0 text-sm font-semibold text-foreground">{title}</h3>
     <time dateTime={date} className="mt-0.5 block text-xs text-muted-foreground">{formatDate(date)}</time>
@@ -28,9 +28,14 @@ const entries = CHANGELOG.map(({ title, date, changes }) => (
 
 /** The header button with the service's changelog: a dialog on a computer, a bottom sheet on a phone */
 export const WhatsNew = ({ className, userId }: { className?: string; userId?: string }) => {
+  const [refunds,showRefunds]=useState(false)
+  useEffect(()=>{ if(userId) void getPlans().then(p=>showRefunds(!!p.refunds_enabled)).catch(()=>{}) },[userId])
+  const list=CHANGELOG.filter(r=>!r.refunds||refunds)
+  const entries=renderEntries(list)
+  const latestReleaseKey=list[0].date+':'+list[0].title
   const isPhone = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
-  const storageKey = userId ? `svod.changelog-read:${userId}` : null;
+  const storageKey = userId && !isSupportView ? `svod.changelog-read:${userId}` : null;
   const [readRelease, setReadRelease] = useState<string | null>(() => {
     try { return storageKey ? window.localStorage.getItem(storageKey) : null; }
     catch { return null; }

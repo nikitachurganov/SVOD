@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { FormPageNavigation } from '@/shared/ui/form-builder/FormPageNavigation';
 import type { FormPageInstance } from '@/shared/types/form-builder.types';
+import { figmaDesignsFor } from '../figma';
 import '@/research-platform.css';
 
 function Example({ count }: { count: number }) {
@@ -15,10 +16,12 @@ function Example({ count }: { count: number }) {
   );
   const [activeId, setActiveId] = useState(pages[0].id);
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-2xl bg-background p-4">
+    <div className="form-editor-layout flex min-w-0 flex-col gap-3 rounded-2xl bg-background p-4">
       <FormPageNavigation pages={pages} activeId={activeId} onSelect={setActiveId}
         onChange={setPages} problemPages={new Set()} />
-      <div className="form-builder-canvas h-40 rounded-2xl bg-[var(--app-surface-dim)]" />
+      <div className="form-builder-canvas h-40 rounded-2xl bg-[var(--app-surface-dim)] p-5">
+        <div className="rounded-xl bg-background p-4 text-foreground">{pages.find(page => page.id === activeId)?.title}</div>
+      </div>
     </div>
   );
 }
@@ -29,7 +32,10 @@ const meta = {
   tags: ['autodocs'],
   args: { count: 3 },
   argTypes: { count: { name: 'Количество страниц', control: { type: 'range', min: 1, max: 30 } } },
-  parameters: { sourceFiles: ['src/shared/ui/form-builder/FormPageNavigation.tsx'] },
+  parameters: {
+    design: figmaDesignsFor('form-formpagenavigation--default'),
+    sourceFiles: ['src/shared/ui/form-builder/FormPageNavigation.tsx'],
+  },
   render: ({ count }) => <Example key={count} count={count} />,
 } satisfies Meta<{ count: number }>;
 
@@ -48,7 +54,8 @@ export const Default: Story = {
     await expect(rect.width).toBeCloseTo(surface.width);
     await expect(rect.height).toBeCloseTo(surface.height);
     await expect(getComputedStyle(contacts).cursor).toBe('pointer');
-    await expect(getComputedStyle(contacts).borderColor).toBe(getComputedStyle(welcome).borderColor);
+    await expect(getComputedStyle(contacts).borderWidth).toBe('0px');
+    await expect(getComputedStyle(welcome).borderWidth).toBe('0px');
     await expect(getComputedStyle(contacts).backgroundColor).not.toBe(activeFill);
     await userEvent.click(contacts);
     await expect(contacts).toHaveAttribute('aria-current', 'page');

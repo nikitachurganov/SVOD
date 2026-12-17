@@ -2,6 +2,7 @@
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Empty, Grid, Modal, Spin, Switch, Tabs, Tag } from 'antd';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Archive, Download, Pause, Play } from 'lucide-react';
@@ -55,6 +56,7 @@ const GLASS_KEY = 'svod-survey-glass';
 const useSurveyGlass = (search: string): boolean => {
   const flag = new URLSearchParams(search).get('glass');
   useEffect(() => {
+    if (isSupportView) return;
     try {
       if (flag === '1') localStorage.setItem(GLASS_KEY, '1');
       else if (flag === '0') localStorage.removeItem(GLASS_KEY);
@@ -383,6 +385,7 @@ export const SurveyViewPageClassic = () => {
         ) : (
           <Spin spinning={resultsLoading}>
             <SurveyAnalyticsTab
+              readOnly={isSupportView}
               qualityControl={qualityFilter}
               surveyId={survey.id}
               results={results}
@@ -395,7 +398,7 @@ export const SurveyViewPageClassic = () => {
             />
           </Spin>
         )}
-        <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
+        {!isSupportView && <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />}
       </>
     ),
   };
@@ -450,7 +453,7 @@ export const SurveyViewPageClassic = () => {
                 Сгенерировать тестовые ответы
               </Button>
             )}
-            {!isArchived && (
+            {!isArchived && !isSupportView && (
               <Button
                 type="primary"
                 size={controlSize}
@@ -465,12 +468,13 @@ export const SurveyViewPageClassic = () => {
               <Button
                 size={controlSize}
                 icon={<MessageOutlined />}
+                disabled={isSupportView}
                 onClick={() => setChatOpen(true)}
               >
                 {glass ? 'Агент' : 'Спросить ИИ'}
               </Button>
             )}
-            <Menu trigger={<Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} disabled={busy} />}>
+            <Menu trigger={<Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} disabled={busy || isSupportView} />}>
               {statusAction && canChange && (
                 <DropdownMenuItem icon={statusAction.status === 'closed' ? Pause : Play} onSelect={() => void changeStatus(statusAction.status)}>
                   {statusAction.label}

@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
 import { FormPageNavigation } from './FormPageNavigation';
 import { SurveyBuilderHeader } from './SurveyBuilderHeader';
@@ -572,7 +573,7 @@ export const FormEditor = ({
   const hasUnsavedChanges = JSON.stringify({ title: formTitle, pages, methodology }) !== initialState.current;
   // A conversation that was not saved is lost on leaving, so it counts as unsaved work too
   const aiChatChanged = aiEntries.length !== initialAiCount || Boolean(pendingAiPrompt);
-  useResearchUnsavedChanges(hasUnsavedChanges || aiChatChanged || aiDraft.trim().length > 0, savingNavigation);
+  useResearchUnsavedChanges(!isSupportView && (hasUnsavedChanges || aiChatChanged || aiDraft.trim().length > 0), savingNavigation);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -1062,6 +1063,7 @@ export const FormEditor = ({
 
   // ── Save ─────────────────────────────────────────────────────────────────────
   const handleSave = useCallback(async () => {
+    if (isSupportView) return;
     if (!formTitle.trim()) {
       setTitleError(`Укажите название ${entityName}`);
       return;
@@ -1162,7 +1164,7 @@ export const FormEditor = ({
       title={isMobile ? aiLabel : undefined}
       type={IS_CLASSIC ? (isAiPanelOpen && !isMobile ? 'default' : 'text') : undefined}
       onClick={() => setIsAiPanelOpen((prev) => !prev)}
-      disabled={isSaving}
+      disabled={isSaving || isSupportView}
     >
       {isMobile ? null : aiLabel}
     </AiButton>
@@ -1203,7 +1205,8 @@ export const FormEditor = ({
                 compact={isPhone}
                 backLabel={backLabel}
                 onBack={onBack}
-                saveStatus={isSurvey && !isMobile && (headerMode === 'edit' || isSaving || saveError)
+                saveDisabled={isSupportView}
+                saveStatus={isSupportView ? undefined : isSurvey && !isMobile && (headerMode === 'edit' || isSaving || saveError)
                   ? isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : 'Сохранено'
                   : undefined}
                 onUndo={pendingDeletion && !isMobile ? handleUndoDelete : undefined}
@@ -1298,7 +1301,7 @@ export const FormEditor = ({
                 aria-label={saveButtonLabel}
                 aria-busy={isSaving}
                 onClick={handleSave}
-                disabled={isSaving}
+                disabled={isSaving || isSupportView}
               >
                 {isSaving ? 'Сохранение...' : saveButtonLabel}
               </Button>

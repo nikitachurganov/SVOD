@@ -28,7 +28,7 @@ from app.models.usage_counter import UsageCounter
 from app.models.user import User
 from app.models.user_login import UserLogin
 from app.models.user_onboarding import UserOnboarding
-from app.repositories.survey_repository import WELCOME_PROJECT_NAME
+from app.repositories.survey_repository import WELCOME_PROJECT_NAME, WELCOME_SURVEY_NAME
 
 TIER_FREE = "free"
 TIER_PAID = "paid"
@@ -41,7 +41,12 @@ SORT_COLUMNS = ("created_at", "last_login_at", "email", "name", "plan_ends_at")
 
 def _not_the_sample() -> ColumnElement[bool]:
     """Leaves out the sample survey every personal workspace starts with: it is not the person's own."""
-    return or_(SurveyProject.id.is_(None), SurveyProject.name != WELCOME_PROJECT_NAME)
+    # Users can also create their own surveys in the welcome project.
+    return or_(
+        SurveyProject.id.is_(None),
+        SurveyProject.name != WELCOME_PROJECT_NAME,
+        Survey.name != WELCOME_SURVEY_NAME,
+    )
 
 
 def _like_pattern(text_value: str) -> str:
@@ -430,7 +435,6 @@ async def survey_counts_by_owner(
         .outerjoin(SurveyProject, SurveyProject.id == Survey.project_id)
         .where(
             Organization.owner_user_id.in_(owner_ids),
-            Survey.status != "archived",
             _not_the_sample(),
         )
         .group_by(Organization.owner_user_id)

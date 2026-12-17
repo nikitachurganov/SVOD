@@ -148,7 +148,7 @@ export const ThemeProvider = ({ children, mode, documentTheme = true }: ThemePro
   const themeMode: ThemeMode = mode ?? (themePreference === 'system' ? systemTheme : themePreference);
 
   const setThemePreference = useCallback((preference: ThemePreference) => {
-    localStorage.setItem(STORAGE_KEY, preference);
+    if (window.location.pathname !== '/support-view') localStorage.setItem(STORAGE_KEY, preference);
     setPreference(preference);
   }, []);
 

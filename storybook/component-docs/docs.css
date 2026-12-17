@@ -322,12 +322,17 @@ body:has(.component-docs__frame-preview) {
   background-color: var(--field-background-hover, var(--app-field-hover-bg));
 }
 
+.component-docs__sample[data-docs-state="hover"] :is(.sv-field, .app-phone-input)[data-field-background="white"] {
+  border-color: var(--app-field-hover-border);
+}
+
 .component-docs__sample[data-docs-state="hover"] :is(.ant-checkbox-inner, .ant-radio-inner),
 .component-docs__sample[data-docs-state="hover"] [role="switch"] {
   border-color: var(--app-border-strong);
 }
 
 .component-docs__sample[data-docs-state="focus"] :is(.sv-field, .app-phone-input) {
+  background-color: var(--app-input-bg);
   border-color: var(--app-field-focus-border);
   box-shadow: none;
 }

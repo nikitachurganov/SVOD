@@ -1,3 +1,5 @@
+import api from '../lib/api';
+import { isSupportView, SUPPORT_STOP } from '../lib/diagnosticAccess';
 import {
   useCallback,
   useEffect,
@@ -39,9 +41,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (p) {
       setUser({ id: p.id, email: p.email });
       setProfile(p);
+      if (isSupportView) return;
       // Метрика: кто смотрит (администраторы не считаются) и, если человек только что зарегистрировался, цель
       setTrackedUser({ id: p.id, role: p.role });
       flushRegistration(p.id, attributionGoalParams());
+      return;
+    }
+    if (isSupportView) {
+      window.dispatchEvent(new Event(SUPPORT_STOP));
       return;
     }
     setTrackedUser(null);
@@ -109,10 +116,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const signOut = useCallback(async () => {
+    if (isSupportView) {
+      window.dispatchEvent(new Event(SUPPORT_STOP));
+      return;
+    }
+    if (profile?.role === 'admin') {
+      await api.post('/admin/support-sessions/sign-out', {}, {timeout: 3000}).catch(() => undefined);
+    }
     await signOutRequest();
     setUser(null);
     setProfile(null);
-  }, []);
+  }, [profile?.role]);
 
   const refreshProfile = useCallback(async () => {
     // A refresh that cannot reach the server changes nothing: what is on screen stays

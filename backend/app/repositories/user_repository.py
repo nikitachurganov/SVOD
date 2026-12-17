@@ -46,4 +46,6 @@ async def create(session: AsyncSession, user: User) -> User:
     session.add(user)
     await session.flush()
     await session.refresh(user)
+    from app.services.support_common import notify
+    notify(session, "registration", user.id, user_id=str(user.id))
     return user

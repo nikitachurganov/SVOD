@@ -1,8 +1,10 @@
 import logging
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, status
 
+from app.api.routes.support import billing as support_router
 from app.api.deps import CurrentUser, DbSession
 from app.core.client_ip import client_ip
 from app.core.config import settings
@@ -29,6 +31,7 @@ from app.schemas.billing import (
 )
 from app.services import (
     billing_service,
+    refund_service,
     payment_service,
     plan_request_service,
     team_billing_service,
@@ -39,6 +42,7 @@ from app.services import subscription_lifecycle_service as lifecycle
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+router.include_router(support_router)
 
 PAYMENT_HISTORY_LIMIT = 20
 
@@ -71,6 +75,7 @@ def _require_person_model() -> None:
 @router.get("/plans", response_model=PlansResponse)
 async def get_plans() -> PlansResponse:
     response = billing_service.build_plans_response()
+    response.refunds_enabled = settings.SUPPORT_REFUNDS
     if _team_model_on():
         response.team_billing_enabled = True
         response.team_offers = team_billing_service.offers()
@@ -182,11 +187,13 @@ async def buy_addon(session: DbSession, user: CurrentUser) -> CheckoutResponse:
 
 
 @router.get("/payments", response_model=list[PaymentInfo])
-async def list_payments(session: DbSession, user: CurrentUser) -> list[Payment]:
+async def list_payments(session: DbSession, user: CurrentUser, page: Annotated[int, Query(ge=1)] = 1) -> list[PaymentInfo]:
     # Attempts that never reached the provider are the operator's business, not the person's history
-    return await payment_repository.list_for_user(
-        session, user.id, limit=PAYMENT_HISTORY_LIMIT, exclude_statuses=(PAYMENT_NEW, PAYMENT_FAILED)
+    rows = await payment_repository.list_for_user(
+        session, user.id, limit=PAYMENT_HISTORY_LIMIT, offset=(page-1)*PAYMENT_HISTORY_LIMIT,
+        exclude_statuses=(PAYMENT_NEW, PAYMENT_FAILED)
     )
+    return await refund_service.history(session,user,rows,PaymentInfo)
 
 
 @router.get("/payments/{payment_id}", response_model=PaymentInfo)
@@ -313,17 +320,16 @@ async def create_team_checkout(
 
 @router.get("/teams/{organization_id}/payments", response_model=list[TeamPaymentInfo])
 async def list_team_payments(
-    organization_id: uuid.UUID, session: DbSession, user: CurrentUser
-) -> list[Payment]:
-    """The purchases of the team that went through. Who may see the history is not decided yet (spec,
-    section 6, item 5), so it is the owner who does."""
+    organization_id: uuid.UUID, session: DbSession, user: CurrentUser, page: Annotated[int, Query(ge=1)] = 1
+) -> list[TeamPaymentInfo]:
     _require_team_billing()
     member = await _team_member(session, user, organization_id)
     if not team_roles.can_manage_billing(member.role_tag):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "billing_forbidden"})
-    return await payment_repository.list_for_organization(
-        session, organization_id, limit=PAYMENT_HISTORY_LIMIT
+    rows = await payment_repository.list_for_organization(
+        session, organization_id, limit=PAYMENT_HISTORY_LIMIT, offset=(page-1)*PAYMENT_HISTORY_LIMIT
     )
+    return await refund_service.history(session,user,rows,TeamPaymentInfo)
 
 
 @router.post("/trial", response_model=SubscriptionResponse)

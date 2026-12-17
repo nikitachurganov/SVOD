@@ -69,7 +69,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
           {status === 'open' && survey.closes_at ? ` Сбор запланирован до ${new Date(survey.closes_at).toLocaleString('ru-RU')}.` : ''}
         </p>
 
-        {(status === 'open' || status === 'closed') && (
+        {survey.public_token && (status === 'open' || status === 'closed') && (
           <div className="research-publication__link">
             <label htmlFor="research-public-link">Ссылка для респондентов</label>
             <div>
@@ -81,7 +81,8 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
           </div>
         )}
 
-        {!canEdit && !archived && <p>Публикацией управляют владелец и редакторы команды.</p>}
+        {!survey.public_token ? <p>В диагностическом доступе нельзя менять статус, копировать ссылки и выгружать ответы.</p>
+          : !canEdit && !archived && <p>Публикацией управляют владелец и редакторы команды.</p>}
       </div>
 
       {/* The checklist and the publish button are what a draft needs; an open survey does not repeat them */}
@@ -105,7 +106,7 @@ export const SurveyPublicationTab = ({ survey, canEdit, busy, totalResponses, on
       <div className="research-publication__checklist">
         <h3>Ответы</h3>
         <p>{totalResponses > 0 ? `Собрано ответов: ${totalResponses}. Выгрузка содержит все ответы в формате CSV.` : 'Ответов пока нет: выгружать нечего.'}</p>
-        <Button variant="outline" disabled={totalResponses === 0} onClick={onDownloadCsv}><Download aria-hidden="true" />Скачать ответы (CSV)</Button>
+        <Button variant="outline" disabled={!survey.public_token || totalResponses === 0} onClick={onDownloadCsv}><Download aria-hidden="true" />Скачать ответы (CSV)</Button>
       </div>
       {canEdit && !archived && <div className="research-publication__checklist">
         <h3>Архив</h3>

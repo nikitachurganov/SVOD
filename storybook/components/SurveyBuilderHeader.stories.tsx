@@ -14,6 +14,7 @@ import { figmaDesignsFor } from '../figma';
 type Args = {
   mode: SurveyBuilderHeaderProps['mode'];
   canEdit: boolean;
+  diagnostic?: boolean;
   loading?: boolean;
   title: string;
   onBack: () => void;
@@ -21,7 +22,7 @@ type Args = {
   onShare: () => void;
 };
 
-function Example({ mode: initialMode, title: initialTitle, canEdit, loading, onBack, onPreview, onShare }: Args) {
+function Example({ mode: initialMode, title: initialTitle, canEdit, loading, diagnostic, onBack, onPreview, onShare }: Args) {
   const [mode, setMode] = useState(initialMode);
   const [saved, setSaved] = useState(initialTitle);
   const [title, setTitle] = useState(saved);
@@ -35,7 +36,7 @@ function Example({ mode: initialMode, title: initialTitle, canEdit, loading, onB
     title, compact, onPreview, onBack,
     badge: mode !== 'create' && <SurveyStatusTag survey={{ status: 'draft' }} className="survey-page__status" />,
     aiAction: (mode !== 'read' || canEdit) && (
-      <AiButton size="small" disabled={loading} aria-label={aiLabel} aria-pressed={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+      <AiButton size="small" disabled={loading || diagnostic} aria-label={aiLabel} aria-pressed={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
         {mobile ? null : aiLabel}
       </AiButton>
     ),
@@ -51,7 +52,8 @@ function Example({ mode: initialMode, title: initialTitle, canEdit, loading, onB
             backLabel={mode === 'create' ? 'Назад' : 'Вернуться к опросу'}
             titleLabel="Название опроса" titleError={error}
             onTitleChange={(next) => { setTitle(next); setError(''); }}
-            saveStatus={mode === 'edit' && !mobile ? title === saved ? 'Сохранено' : 'Не сохранено' : undefined}
+            saveDisabled={diagnostic}
+            saveStatus={!diagnostic && mode === 'edit' && !mobile ? title === saved ? 'Сохранено' : 'Не сохранено' : undefined}
             onSave={() => {
               if (!title.trim()) return setError('Введите название опроса');
               setSaved(title);
@@ -158,6 +160,16 @@ export const Edit: Story = {
     await userEvent.type(input, '!');
     await userEvent.keyboard('{Backspace}{Enter}');
     await expect(input).toHaveValue('Опыт покупки в интернет-магазине');
+  },
+};
+
+export const Diagnostic: Story = {
+  name: 'Диагностический доступ',
+  args: { mode: 'edit', diagnostic: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Предпросмотр' })).toBeEnabled();
   },
 };
 

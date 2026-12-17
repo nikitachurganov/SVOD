@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router-dom';
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { teamBilling } from '../fixtures';
 import { TeamPlansFaq, TeamPlansPanel } from '@/components/billing/TeamPlansPanel';
+import { LEGAL } from '@/shared/config/legal';
 import type { TeamBillingSummary } from '@/types/billing';
 
 const summary: TeamBillingSummary = {
@@ -34,6 +35,11 @@ export const TeamPlans: StoryObj<typeof meta> = {
       <TeamPlansFaq offers={summary.offers} freeTokens={summary.free.quota} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const email = within(canvasElement).getByRole('link', { name: LEGAL.email });
+    await expect(email).toHaveAttribute('href', `mailto:${LEGAL.email}`);
+    await expect(email).toHaveStyle({ textDecorationLine: 'none' });
+  },
 };
 
 export const ProfileSubscription: StoryObj<typeof meta> = {

@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { SurveyBuilderHeader } from '@/shared/ui/form-builder/SurveyBuilderHeader';
 import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type ReactNode, type UIEvent } from 'react';
@@ -61,6 +62,7 @@ const GLASS_KEY = 'svod-survey-glass';
 const useSurveyGlass = (search: string): boolean => {
   const flag = new URLSearchParams(search).get('glass');
   useEffect(() => {
+    if (isSupportView) return;
     try {
       if (flag === '1') localStorage.setItem(GLASS_KEY, '1');
       else if (flag === '0') localStorage.removeItem(GLASS_KEY);
@@ -494,7 +496,7 @@ const SurveyViewContent = () => {
   const aiToggle = (iconOnly: boolean) => canChange && (
     <AiButton
       size="small"
-      disabled={loading}
+      disabled={loading || isSupportView}
       data-ai-toggle
       aria-pressed={aiOpen}
       aria-label={iconOnly ? aiLabel : undefined}
@@ -529,7 +531,7 @@ const SurveyViewContent = () => {
                 loading={demoBusy} onClick={() => void generateDemo()}>Сгенерировать тестовые ответы</Button>
             )}
             onPreview={hasQuestions ? () => setPreviewOpen(true) : undefined}
-            onShare={isArchived ? undefined : () => setShareOpen(true)}
+            onShare={isArchived || isSupportView ? undefined : () => setShareOpen(true)}
             aiAction={aiToggle(isMobile)}
             onEdit={canChange ? startEditing : undefined}
             editDisabled={isArchived}
@@ -552,7 +554,7 @@ const SurveyViewContent = () => {
               {/* On a phone the header scrolls away; the pinned tabs row then repeats the header actions as icons, in the same order */}
               {!loading && compactRow && (
                 <div className="survey-page__pinned-actions">
-                  {!isArchived && <IconButton size="sm" variant="outline" aria-label="Поделиться" title="Поделиться" onClick={() => setShareOpen(true)}><Share2 aria-hidden="true" /></IconButton>}
+                  {!isArchived && !isSupportView && <IconButton size="sm" variant="outline" aria-label="Поделиться" title="Поделиться" onClick={() => setShareOpen(true)}><Share2 aria-hidden="true" /></IconButton>}
                   {aiToggle(true)}
                   {canChange && !isArchived && <IconButton size="sm" aria-label="Редактировать" title="Редактировать" onClick={startEditing}><Pencil aria-hidden="true" /></IconButton>}
                 </div>
@@ -614,7 +616,7 @@ const SurveyViewContent = () => {
 
   // Before the first answer: what the survey needs to start collecting, by its status
   const isOpen = survey.status === 'open';
-  const collectAction = isOpen ? (
+  const collectAction = isSupportView ? null : isOpen ? (
     <Button type="primary" icon={<ShareAltOutlined />} onClick={() => setShareOpen(true)}>Поделиться опросом</Button>
   ) : canChange && !isArchived ? (
     <Button onClick={() => navigateInResearch(tabPath('publication'))}>{survey.status === 'draft' ? 'Перейти к публикации' : 'Открыть приём ответов'}</Button>
@@ -641,7 +643,7 @@ const SurveyViewContent = () => {
       <Button onClick={() => navigateInResearch(tabPath('form'))}>Посмотреть форму</Button>,
     )
   ) : (
-    <Spin spinning={resultsLoading}><SurveyAnalyticsTab view={view} readOnly={!canChange} onOpenQuestion={openQuestion} qualityControl={qualityFilter} surveyId={survey.id} results={results} excludeFlagged={excludeFlagged} aiSummary={aiSummary} aiLoading={aiLoading} aiError={aiError} onGenerateAiSummary={generateAiSummary} onOpenResponse={(responseId) => navigateInResearch(`${tabPath('responses')}/${responseId}`)} /></Spin>
+    <Spin spinning={resultsLoading}><SurveyAnalyticsTab view={view} readOnly={!canChange || isSupportView} onOpenQuestion={openQuestion} qualityControl={qualityFilter} surveyId={survey.id} results={results} excludeFlagged={excludeFlagged} aiSummary={aiSummary} aiLoading={aiLoading} aiError={aiError} onGenerateAiSummary={generateAiSummary} onOpenResponse={(responseId) => navigateInResearch(`${tabPath('responses')}/${responseId}`)} /></Spin>
   );
   const overviewPanel = !results ? resultError : results.total === 0 ? (
     // Until the first answer only the known figures and one invitation; the other metrics come with the data
@@ -670,10 +672,10 @@ const SurveyViewContent = () => {
     overview: (
       <>
         {overviewPanel}
-        <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
+        {!isSupportView && <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />}
       </>
     ),
-    publication: <SurveyPublicationTab key={survey.id} survey={survey} canEdit={canChange} busy={busy} totalResponses={totalResponses} onChangeStatus={(status) => void changeStatus(status)} onDownloadCsv={() => void downloadCsv()} onArchive={() => setArchiveOpen(true)} />,
+    publication: <SurveyPublicationTab key={survey.id} survey={survey} canEdit={canChange && !isSupportView} busy={busy} totalResponses={totalResponses} onChangeStatus={(status) => void changeStatus(status)} onDownloadCsv={() => void downloadCsv()} onArchive={() => setArchiveOpen(true)} />,
     form: (
       <SurveyFormTab
         survey={survey}

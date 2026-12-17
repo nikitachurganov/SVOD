@@ -19,15 +19,17 @@ import './components/billing/billing.classic.css';
 import './components/billing/upgrade-flow.classic.css';
 import './components/billing/upgrade-modal.classic.css';
 import './components/organization/team-quota.classic.css';
+import { SupportView } from './components/support/SupportView';
 import App from './App.tsx';
 import { ThemeProvider } from './shared/context/theme.context.tsx';
 import { Toaster } from './components/ui/sonner';
 import { AuthProvider } from './shared/context/auth.provider.tsx';
 import { OrganizationProvider } from './shared/context/organization.provider.tsx';
 import { captureAttribution } from './shared/analytics/attribution';
+import { isSupportView } from './shared/lib/diagnosticAccess';
 
 // UTM-метки и yclid сохраняются до первого перехода внутри приложения: после него адрес уже без них
-captureAttribution();
+if (!isSupportView) captureAttribution();
 
 document.title = 'Опросы — СВОД';
 
@@ -41,14 +43,18 @@ if (!faviconLink.parentElement) {
   document.head.appendChild(faviconLink);
 }
 
+const application = (
+  <AuthProvider>
+    <OrganizationProvider>
+      <App />
+    </OrganizationProvider>
+  </AuthProvider>
+);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <AuthProvider>
-        <OrganizationProvider>
-          <App />
-        </OrganizationProvider>
-      </AuthProvider>
+      {isSupportView ? <SupportView>{application}</SupportView> : application}
       <Toaster />
     </ThemeProvider>
   </StrictMode>,

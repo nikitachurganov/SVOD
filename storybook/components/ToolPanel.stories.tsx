@@ -15,7 +15,7 @@ const meta = {
   parameters: {
     design: figmaDesignsFor('form-toolpanel--default'),
     sourceFiles: ['src/shared/ui/ToolPanel.tsx', 'src/shared/ui/form-builder/DraggableFieldItem.tsx', 'src/shared/ui/survey/ResearchSearchField.tsx'],
-    docs: { description: { component: 'В светлой теме поиск использует серый вариант поля, в тёмной — белый. Фон можно выбрать вручную.' } },
+    docs: { description: { component: 'В обеих темах поиск по умолчанию использует тот же серый фон, что и кнопка Filled. Можно выбрать белый вариант.' } },
   },
   render: (args) => (
     <DndContext>

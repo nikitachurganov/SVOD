@@ -69,6 +69,7 @@ type EditorProps = {
   onUndo?: () => void;
   saveLabel?: string;
   saving?: boolean;
+  saveDisabled?: boolean;
   saveStatus?: string;
 } & (
   | { loading: true; mode: 'edit'; titleSkeleton?: ReactNode }
@@ -129,7 +130,7 @@ export function SurveyBuilderHeader(props: SurveyBuilderHeaderProps) {
           </Button>
         ) : (
           <Button type="primary" size="small" data-tour="save-survey" aria-label={props.saveLabel ?? 'Сохранить'}
-            loading={saving} onClick={props.loading ? undefined : props.onSave} disabled={saving || loading}>
+            loading={saving} onClick={props.loading ? undefined : props.onSave} disabled={saving || loading || props.saveDisabled}>
             {saving ? 'Сохранение…' : props.saveLabel ?? 'Сохранить'}
           </Button>
         )}
