@@ -12,6 +12,8 @@ export const PLAN_TITLES: Record<string, string> = {
   start: 'Старт',
   pack: 'Тест',
   researcher: 'Исследователь',
+  plus: 'Plus',
+  pro: 'Pro',
 };
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -55,6 +57,7 @@ export const EVENT_LABELS: Record<string, string> = {
   survey_diagnostics: 'Диагностика опроса',
   created: 'Подписка создана',
   manual_grant: 'Тариф выдан вручную',
+  team_plan_granted: 'Команде выдан тариф',
   trial_started: 'Начался пробный период',
   trial_ending_notified: 'Напоминание об окончании пробного периода',
   expiring_notified: 'Напоминание об окончании тарифа',

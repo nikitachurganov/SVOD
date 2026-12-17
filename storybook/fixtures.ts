@@ -102,11 +102,21 @@ const adminUser: AdminUserRow = {
   teams: [], surveys_count: 1, responses_count: 2, deletion_requested_at: null,
   created_survey: true, used_ai: true, onboarding: null,
 };
-const adminDetail: AdminUserDetail = {
+export const adminDetail: AdminUserDetail = {
   user: adminUser,
   subscription: { ...subscription, plan_code: plan.code, plan_title: plan.title, limit_overrides: null, limits: plan.limits },
   usage: { ...subscription.usage, ai_cost_usd_30d: 0.1 },
-  teams: [], events: [], ai_usage: [], plan_requests: [], payments: [],
+  team_plans: [
+    { kind: 'plus', title: 'Plus', price_kopecks: 49900, tokens: 2000000, seats: 3, days: 30, available: true },
+    { kind: 'pro', title: 'Pro', price_kopecks: 139900, tokens: 6000000, seats: 10, days: 30, available: true },
+  ],
+  teams: [{
+    id: organization.id, name: organization.name, role: 'owner', is_owner: true, ai_mode: 'free',
+    plan_code: null, plan_title: null, plan_ends_at: null, plan_tokens: 0, plan_quota: 0, purchased_tokens: 0,
+    free_tokens: 150000, free_quota: 150000, free_resets_at: null, members_count: 1, spent_30d: 0,
+    user_spent_30d: 0, member_cap: null, created_at: timestamp,
+  }],
+  events: [], ai_usage: [], plan_requests: [], payments: [],
 };
 const period = { date_from: '2026-11-04', date_to: '2026-11-10', total: 40, new: 6, verified: 35, logins: 25 };
 const adminStats: AdminStats = {

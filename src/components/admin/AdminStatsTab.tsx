@@ -98,7 +98,7 @@ export const AdminStatsTab = ({ refreshKey }: Props) => {
       <Group title="Тарифы сейчас">
         <Tile title="«Старт»" value={stats.plans.free} />
         <Tile title="Пробный период" value={stats.plans.trial} />
-        <Tile title="«Исследователь»" value={stats.plans.paid} />
+        <Tile title="Платный тариф" value={stats.plans.paid} />
         <Tile title="Ожидают оплаты" value={stats.plans.past_due} />
         <Tile title="Заявок ждут решения" value={stats.pending_plan_requests} />
       </Group>

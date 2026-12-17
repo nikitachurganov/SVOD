@@ -153,6 +153,10 @@ const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
 const eventDetails = (event: AdminEvent): string => {
   const p = event.payload ?? {};
   const parts: string[] = [];
+  if (event.kind === 'team_plan_granted') {
+    if (typeof p.team_name === 'string') parts.push(p.team_name);
+    if (typeof p.plan === 'string') parts.push(PLAN_TITLES[p.plan] ?? p.plan);
+  }
   if (event.kind === 'survey_diagnostics' && typeof p.survey_id === 'string') {
     parts.push(`ID опроса — ${p.survey_id}`);
   }
@@ -307,6 +311,7 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
 
   useEffect(() => {
     setDetail(null);
+    setGrantOpen(false);
     if (userId) void load(userId);
   }, [userId, load]);
 
@@ -328,6 +333,8 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
   const usage = detail?.usage;
   const isSelf = !!user && user.id === me?.id;
   const paid = !!subscription && subscription.plan_code !== 'start';
+  const teamBilling = !!detail?.team_plans?.length;
+  const owned = detail?.teams.filter((team) => team.is_owner) ?? [];
 
   const overview = detail && user && subscription && usage && (
     <>
@@ -420,8 +427,17 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
         <div style={{ color: 'var(--app-text-secondary)' }}>Не заполнена</div>
       )}
 
-      <h3 className="admin-section">Тариф</h3>
-      <Descriptions
+      <h3 className="admin-section">{teamBilling ? 'Тарифы команд владельца' : 'Тариф'}</h3>
+      {teamBilling ? (
+        owned.length ? <Descriptions size="small" column={1} items={owned.map((team) => ({
+          key: team.id,
+          label: team.name,
+          children: <Space size={4} wrap>
+            <Tag color={team.plan_code ? 'blue' : 'default'}>{team.plan_title ?? 'Старт'}</Tag>
+            {team.plan_ends_at && `до ${formatDateTime(team.plan_ends_at)}`}
+          </Space>,
+        }))} /> : <p>Пользователь не владеет командами. Выдать тариф можно в карточке владельца.</p>
+      ) : <Descriptions
         size="small"
         column={1}
         items={[
@@ -455,8 +471,8 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
               ]
             : []),
         ]}
-      />
-      {subscription.limit_overrides && Object.keys(subscription.limit_overrides).length > 0 ? (
+      />}
+      {!teamBilling && subscription.limit_overrides && Object.keys(subscription.limit_overrides).length > 0 ? (
         <div className="admin-overrides">
           <div style={{ fontSize: 12, ...muted }}>Личные лимиты</div>
           {Object.entries(subscription.limit_overrides).map(([key, value]) => (
@@ -571,10 +587,11 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
           </Tooltip>
         </div>
         <Space wrap>
-          <Button type="primary" disabled={busy} onClick={() => setGrantOpen(true)}>
+          <Button type="primary" disabled={busy || !teamBilling || !owned.length || userId !== user.id} onClick={() => setGrantOpen(true)}>
             Выдать тариф
           </Button>
-          {paid ? (
+          {!teamBilling && <span style={muted}>Командные тарифы отключены</span>}
+          {!teamBilling && paid ? (
             <Popconfirm
               title="Снять платный тариф?"
               description="Человек сразу перейдёт на «Старт». Лишние открытые опросы будут закрыты, данные сохранятся."
@@ -672,11 +689,9 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
         />
       )}
 
-      {detail ? (
+      {detail && grantOpen && detail.user.id === userId ? (
         <GrantPlanModal
-          open={grantOpen}
-          userId={detail.user.id}
-          overrides={detail.subscription.limit_overrides}
+          detail={detail}
           onClose={() => setGrantOpen(false)}
           onGranted={(next) => {
             setDetail(next);

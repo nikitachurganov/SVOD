@@ -23,6 +23,7 @@ from app.constants.billing_plans import (
     PLAN_START,
     STATUS_ACTIVE,
     TEAM_FREE_TOKENS,
+    TEAM_PLANS,
     Plan,
     get_plan,
 )
@@ -55,6 +56,7 @@ from app.schemas.admin import (
     AdminStats,
     AdminSubscription,
     AdminTeamBalance,
+    AdminTeamGrantRequest,
     AdminTierStats,
     AdminTokenPackRequest,
     AdminUsage,
@@ -136,6 +138,7 @@ def _balance_fields(team: admin_repository.TeamOfUser, user_id: uuid.UUID, now: 
         role=team.role_tag,
         is_owner=team.owner_user_id == user_id,
         ai_mode=state.ai_mode,
+        plan_code=state.plan.code if state.plan else None,
         plan_title=state.plan.title if state.plan else None,
         plan_ends_at=state.period_end,
         plan_tokens=state.plan_tokens,
@@ -200,9 +203,18 @@ def _row(
     used_ai: bool = False,
     onboarding: UserOnboarding | None = None,
 ) -> AdminUserRow:
-    paid = ent.plan.code != PLAN_START
     teams = teams or []
     owned = [team for team in teams if team.is_owner]
+    plan_code, plan_title = ent.plan.code, ent.plan.title
+    plan_end = ent.period_end if plan_code != PLAN_START else None
+    subscription_status = ent.status
+    if _team_model_on():
+        # A single summary for sorting and export. The card lists each owned team separately.
+        running = max((t for t in owned if t.plan_code and t.plan_ends_at), key=lambda t: t.plan_ends_at, default=None)
+        plan_code = running.plan_code if running else PLAN_START
+        plan_title = running.plan_title if running else get_plan(PLAN_START).title
+        plan_end = running.plan_ends_at if running else None
+        subscription_status = STATUS_ACTIVE
     # Without a team of their own the personal numbers stay; with teams the totals are over the owned ones
     if owned:
         ai_used = sum(team.free_quota - team.free_tokens for team in owned)
@@ -224,10 +236,10 @@ def _row(
         is_active=user.is_active,
         ai_enabled=user.ai_enabled,
         role=user.role,
-        plan_code=ent.plan.code,
-        plan_title=ent.plan.title,
-        subscription_status=ent.status,
-        plan_ends_at=ent.period_end if paid else None,
+        plan_code=plan_code,
+        plan_title=plan_title,
+        subscription_status=subscription_status,
+        plan_ends_at=plan_end,
         ai_tokens_used=ai_used,
         ai_tokens_max=ai_max,
         ai_extra_tokens=ai_extra,
@@ -321,6 +333,7 @@ async def list_users(
         descending=descending,
         offset=(page - 1) * page_size,
         limit=page_size,
+        team_model=_team_model_on(),
         created_survey=created_survey,
         used_ai=used_ai,
     )
@@ -362,6 +375,7 @@ async def export_users(
         descending=descending,
         offset=0,
         limit=MAX_EXPORT_ROWS,
+        team_model=_team_model_on(),
         created_survey=created_survey,
         used_ai=used_ai,
     )
@@ -461,6 +475,7 @@ async def get_user_detail(session: AsyncSession, user_id: uuid.UUID) -> AdminUse
     )
     return AdminUserDetail(
         user=user_row,
+        team_plans=[o for o in team_billing_service.offers() if o.kind in TEAM_PLANS] if _team_model_on() else [],
         subscription=AdminSubscription(
             plan_code=plan.code,
             plan_title=plan.title,
@@ -627,11 +642,44 @@ def _check_overrides(overrides: dict[str, int] | None) -> None:
             )
 
 
+async def _grant_team_plan(
+    session: AsyncSession, admin: User, target: User, payload: AdminTeamGrantRequest
+) -> team_billing_service.TeamState:
+    if not _team_model_on():
+        raise _error(409, "team_billing_disabled", "Командные тарифы отключены.")
+    team = await admin_repository.lock_owned_team(session, target.id, payload.organization_id)
+    if team is None:
+        raise _error(404, "team_not_owned", "Пользователь не владеет этой командой. Обновите карточку.")
+    now = _now()
+    current = await team_billing_service.get_state(session, team.id, now)
+    if current.period_end != payload.expected_period_end:
+        raise _error(409, "team_plan_changed", "Срок тарифа изменился. Откройте карточку заново.")
+    try:
+        state = await team_billing_service.grant(session, team.id, payload.plan, now, term=payload.term)
+    except ValueError as exc:
+        raise _error(409, "team_plan_conflict", "У команды уже действует другой тариф.") from exc
+
+    # Keep the action in the owner's event history without granting a personal paid subscription.
+    sub = await billing_service.ensure_subscription(session, target.id, now)
+    await billing_repository.add_event(
+        session, subscription_id=sub.id, actor_user_id=admin.id, kind="team_plan_granted",
+        payload={
+            "organization_id": str(team.id), "team_name": team.name, "plan": payload.plan,
+            "term": payload.term, "until": state.period_end.isoformat(), "note": payload.note or None,
+        },
+    )
+    return state
+
+
 async def grant_plan(
-    session: AsyncSession, admin: User, user_id: uuid.UUID, payload: AdminGrantRequest
-) -> Subscription:
+    session: AsyncSession, admin: User, user_id: uuid.UUID, payload: AdminGrantRequest | AdminTeamGrantRequest
+) -> Subscription | team_billing_service.TeamState:
     """Give a paid plan by hand, the same way the command line does."""
     target = await _require_user(session, user_id)
+    if isinstance(payload, AdminTeamGrantRequest):
+        return await _grant_team_plan(session, admin, target, payload)
+    if _team_model_on():
+        raise _error(422, "team_required", "Обновите карточку и выберите команду и тариф Plus или Pro.")
     _check_overrides(payload.limit_overrides)
     until = payload.until
     if until is not None and until.tzinfo is None:
@@ -822,9 +870,20 @@ async def get_stats(session: AsyncSession) -> AdminStats:
     now = _now()
     grace = settings.BILLING_PAST_DUE_GRACE_DAYS
     users = await admin_repository.user_totals(session, now)
-    tiers = await admin_repository.tier_totals(session, now, grace)
-    paying = await admin_repository.paid_by_interval(session, now)
-    revenue = sum(_monthly_kopecks(plan, interval, count) for plan, interval, count in paying)
+    if _team_model_on():
+        # Count each owner once, but each subscription contributes its own monthly value.
+        running = await admin_repository.active_team_plans(session, now)
+        paid = len({owner for owner, _, _ in running})
+        tiers = dict(free=users["total"] - paid, paid=paid, trial=0, past_due=0)
+        revenue = 0
+        for _, created, billing in running:
+            state = team_billing_service.state_of(billing, created, now)
+            plan = TEAM_PLANS[billing.plan_code]
+            revenue += plan.price_year_kopecks // 12 if state.term == INTERVAL_YEAR else plan.price_kopecks
+    else:
+        tiers = await admin_repository.tier_totals(session, now, grace)
+        paying = await admin_repository.paid_by_interval(session, now)
+        revenue = sum(_monthly_kopecks(plan, interval, count) for plan, interval, count in paying)
     cost_usd: Decimal = await billing_repository.sum_ai_cost_usd(
         session, since=now - timedelta(days=30)
     )

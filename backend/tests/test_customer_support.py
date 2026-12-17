@@ -177,6 +177,54 @@ class Flows(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code, status, r.text[:900])
         return r.json()
 
+    async def test_team_plans_from_owner_card(self):
+        path = f"/admin/users/{self.customer.id}"
+        details = await self.call(path)
+        self.assertEqual([o["kind"] for o in details["team_plans"]], ["plus", "pro"])
+        grant = path + "/subscription"
+        request = dict(organization_id=str(self.teams[0]), plan="plus", term="month",
+                       expected_period_end=None, note="support case")
+        await self.call(grant, request, user=self.customer, status=403)
+        await self.call(grant, {**request, "organization_id": str(self.teams[1])}, status=404)
+        await self.call(grant, {"plan": "researcher", "days": 30}, status=422)
+        await self.call(grant, {**request, "plan": "pack"}, status=422)
+        await self.call(grant, {**request, "term": "week"}, status=422)
+        granted = await self.call(grant, request)
+        team = granted["teams"][0]
+        self.assertEqual((team["plan_code"], team["plan_tokens"]), ("plus", 2_000_000))
+        self.assertEqual(granted["user"]["plan_code"], "plus")
+        self.assertEqual(granted["subscription"]["plan_code"], "start")
+        self.assertIsNone(granted["teams"][1]["plan_code"])
+        event = next(e for e in granted["events"] if e["kind"] == "team_plan_granted")
+        self.assertEqual(event["actor_user_id"], str(self.admin.id))
+        self.assertEqual(event["payload"]["note"], "support case")
+        await self.call(grant, request, status=409)
+        request["expected_period_end"] = team["plan_ends_at"]
+        await self.call(grant, {**request, "plan": "pro"}, status=409)
+        renewed = await self.call(grant, request)
+        self.assertEqual(datetime.fromisoformat(renewed["teams"][0]["plan_ends_at"]),
+                         datetime.fromisoformat(team["plan_ends_at"]) + timedelta(days=30))
+        paid = await self.call("/admin/users?tier=paid&sort=plan_ends_at&q=" + self.customer.email)
+        self.assertEqual(paid["items"][0]["plan_code"], "plus")
+        free = await self.call("/admin/users?tier=free&q=" + self.customer.email)
+        self.assertEqual(free["total"], 0)
+        self.assertGreaterEqual((await self.call("/admin/stats"))["plans"]["paid"], 1)
+
+    async def test_team_pro_year_is_scoped_to_the_chosen_workspace(self):
+        async with session.begin() as db:
+            team = Organization(name="Second", service="surveys", owner_user_id=self.customer.id)
+            db.add(team)
+            await db.flush()
+            db.add(OrganizationMember(organization_id=team.id, user_id=self.customer.id, role_tag="owner"))
+        detail = await self.call(f"/admin/users/{self.customer.id}/subscription", dict(
+            organization_id=str(team.id), plan="pro", term="year", expected_period_end=None,
+        ))
+        teams = {t["id"]: t for t in detail["teams"]}
+        self.assertIsNone(teams[str(self.teams[0])]["plan_code"])
+        pro = teams[str(team.id)]
+        self.assertEqual((pro["plan_code"], pro["plan_quota"]), ("pro", 6_000_000))
+        self.assertGreater(datetime.fromisoformat(pro["plan_ends_at"]), now() + timedelta(days=364))
+
     async def test_private_view(self):
         start = f"/admin/users/{self.customer.id}/support-sessions"
         await self.call(

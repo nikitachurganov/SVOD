@@ -292,7 +292,14 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         sorter: true,
         sortOrder: sortOrder('plan_ends_at'),
         width: 200,
-        render: (_, row) => (
+        render: (_, row) => row.teams.length > 1 ? (
+          <TeamLines row={row} more cell={(team) => team.is_owner ? (
+            <>
+              <Tag color={team.plan_code ? 'blue' : 'default'}>{team.plan_title ?? 'Старт'}</Tag>
+              {team.plan_ends_at && <span style={muted}> до {formatDate(team.plan_ends_at)}</span>}
+            </>
+          ) : <span style={muted}>—</span>} />
+        ) : (
           <div>
             <Tag color={row.plan_code === 'start' ? 'default' : 'blue'}>
               {PLAN_TITLES[row.plan_code] ?? row.plan_title}

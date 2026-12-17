@@ -15,6 +15,7 @@ from app.api.deps import AdminUser, DbSession, get_admin_user
 from app.schemas.admin import (
     AdminApproveRequest,
     AdminGrantRequest,
+    AdminTeamGrantRequest,
     AdminPlanRequest,
     AdminPlanRequestList,
     AdminRejectRequest,
@@ -172,7 +173,7 @@ async def update_user(
 
 @router.post("/users/{user_id}/subscription", response_model=AdminUserDetail)
 async def grant_subscription(
-    user_id: uuid.UUID, payload: AdminGrantRequest, session: DbSession, admin: AdminUser
+    user_id: uuid.UUID, payload: AdminTeamGrantRequest | AdminGrantRequest, session: DbSession, admin: AdminUser
 ) -> AdminUserDetail:
     await admin_service.grant_plan(session, admin, user_id, payload)
     await session.commit()

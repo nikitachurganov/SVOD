@@ -17,6 +17,7 @@ from app.constants.billing_plans import (
     STATUS_ACTIVE,
     STATUS_PAST_DUE,
     STATUS_TRIALING,
+    TEAM_PLANS,
 )
 from app.models.ai_usage_log import AIUsageLog
 from app.models.organization import Organization, OrganizationMember
@@ -99,13 +100,31 @@ def _tier_condition(tier: str, now: datetime, grace_days: int) -> ColumnElement[
     return ~func.coalesce(or_(active, trial, past_due), false())
 
 
-def _order_by(sort: str, descending: bool, now: datetime, grace_days: int) -> list[ColumnElement]:
+def _active_team_plans(now: datetime):
+    return (
+        select(Organization.owner_user_id, Organization.created_at, TeamBilling)
+        .join(TeamBilling, TeamBilling.organization_id == Organization.id)
+        .where(
+            Organization.service == SERVICE_SURVEYS,
+            TeamBilling.plan_code.in_(TEAM_PLANS.keys()),
+            TeamBilling.period_end > now,
+        )
+    )
+
+
+async def active_team_plans(session: AsyncSession, now: datetime):
+    return (await session.execute(_active_team_plans(now))).all()
+
+
+def _order_by(sort: str, descending: bool, now: datetime, grace_days: int, team_end=None) -> list[ColumnElement]:
     if sort == "name":
         columns = [func.lower(User.last_name), func.lower(User.first_name)]
     elif sort == "email":
         columns = [func.lower(User.email)]
     elif sort == "last_login_at":
         columns = [User.last_login_at]
+    elif sort == "plan_ends_at" and team_end is not None:
+        columns = [team_end]
     elif sort == "plan_ends_at":
         # The table shows the end of the plan that applies now; a free person has none, whatever
         # date the stored period carries
@@ -135,6 +154,7 @@ async def list_users(
     limit: int | None,
     created_survey: bool | None = None,
     used_ai: bool | None = None,
+    team_model: bool = False,
 ) -> tuple[list[tuple[User, Subscription | None]], int]:
     """One page of people with their subscription rows and how many match the filters in all."""
     conditions: list[ColumnElement[bool]] = []
@@ -148,7 +168,16 @@ async def list_users(
                 User.last_name.ilike(pattern, escape="\\"),
             )
         )
-    if tier is not None:
+    team_end = None
+    if team_model and (tier or sort == "plan_ends_at"):
+        team_end = (
+            _active_team_plans(now).with_only_columns(func.max(TeamBilling.period_end))
+            .select_from(Organization).where(Organization.owner_user_id == User.id)
+            .scalar_subquery()
+        )
+    if tier is not None and team_end is not None:
+        conditions.append({TIER_PAID: team_end.is_not(None), TIER_FREE: team_end.is_(None)}.get(tier, false()))
+    elif tier is not None:
         conditions.append(_tier_condition(tier, now, grace_days))
     if email_verified is not None:
         conditions.append(
@@ -177,7 +206,7 @@ async def list_users(
         stmt = stmt.where(condition)
         count_stmt = count_stmt.where(condition)
 
-    stmt = stmt.order_by(*_order_by(sort, descending, now, grace_days)).offset(offset)
+    stmt = stmt.order_by(*_order_by(sort, descending, now, grace_days, team_end)).offset(offset)
     if limit is not None:
         stmt = stmt.limit(limit)
     rows = (await session.execute(stmt)).all()
@@ -238,6 +267,21 @@ class TeamOfUser:
     member_cap: int | None
     members_count: int
     billing: TeamBilling | None
+
+
+async def lock_owned_team(session: AsyncSession, user_id: uuid.UUID, org_id: uuid.UUID) -> Organization | None:
+    """Only the current owner's card may grant a plan to a surveys workspace."""
+    return await session.scalar(
+        select(Organization)
+        .join(OrganizationMember, OrganizationMember.organization_id == Organization.id)
+        .where(
+            Organization.id == org_id,
+            Organization.service == SERVICE_SURVEYS,
+            Organization.owner_user_id == user_id,
+            OrganizationMember.user_id == user_id,
+        )
+        .with_for_update(of=Organization)
+    )
 
 
 async def teams_of_users(

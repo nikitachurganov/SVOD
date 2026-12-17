@@ -1,6 +1,7 @@
 /** Shapes of the administrator API (backend/app/schemas/admin.py); the server speaks snake_case */
 
 import type { SurveyResponseItem, SurveyStatus } from '../shared/api/surveys.api';
+import type { TeamOfferInfo } from './billing';
 
 export type AdminTier = 'free' | 'paid' | 'trial' | 'past_due';
 
@@ -39,6 +40,7 @@ export interface AdminTeamBalance {
   /** paid / free / suspended: which balance pays for the AI now */
   ai_mode: string;
   /** null: the team is on the free tokens */
+  plan_code: 'plus' | 'pro' | null;
   plan_title: string | null;
   plan_ends_at: string | null;
   /** Токены+ left of the paid month and its quota */
@@ -267,6 +269,7 @@ export interface AdminUserDetail {
   usage: AdminUsage;
   /** Empty while the team model is off */
   teams: AdminUserTeam[];
+  team_plans: (TeamOfferInfo & { kind: 'plus' | 'pro' })[];
   events: AdminEvent[];
   ai_usage: AdminAiLogRow[];
   plan_requests: AdminPlanRequest[];
@@ -280,10 +283,11 @@ export interface AdminUserPatch {
 }
 
 export interface AdminGrantPayload {
-  plan: string;
-  days: number;
+  organization_id: string;
+  plan: 'plus' | 'pro';
+  term: 'month' | 'year';
+  expected_period_end: string | null;
   note?: string;
-  limit_overrides?: LimitOverrides;
 }
 
 export interface AdminPeriodCounts {
