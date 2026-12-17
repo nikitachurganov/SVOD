@@ -17,6 +17,12 @@ export const readResearchFilters = (params: URLSearchParams): ResearchFilters =>
   };
 };
 
+const byLastUpdate = (a: SurveyListItem, b: SurveyListItem) =>
+  b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id);
+
+export const selectRecentSurveys = (surveys: SurveyListItem[], limit: number) =>
+  [...surveys].sort(byLastUpdate).slice(0, limit);
+
 export const selectResearch = (surveys: SurveyListItem[], userId: string | undefined, filters: ResearchFilters) => {
   const needle = filters.query.trim().toLocaleLowerCase('ru');
   return surveys.filter((survey) =>
@@ -24,5 +30,5 @@ export const selectResearch = (surveys: SurveyListItem[], userId: string | undef
     (filters.status === 'all' ? survey.status !== 'archived' : survey.status === filters.status) &&
     (!filters.project || survey.project_id === filters.project) &&
     (!needle || survey.name.toLocaleLowerCase('ru').includes(needle)),
-  ).sort((a, b) => b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id));
+  ).sort(byLastUpdate);
 };

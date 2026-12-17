@@ -81,5 +81,6 @@ export const Session: StoryObj = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('button', { name: 'Диагностический доступ' })).toBeVisible();
     await expect(canvas.getByText(/Изменения не сохраняются/)).toBeVisible();
+    await expect(canvas.getByText(/Видны ответы и аналитика/)).toBeVisible();
   },
 };

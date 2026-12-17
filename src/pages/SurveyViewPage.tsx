@@ -672,7 +672,7 @@ const SurveyViewContent = () => {
     overview: (
       <>
         {overviewPanel}
-        {!isSupportView && <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />}
+        <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
       </>
     ),
     publication: <SurveyPublicationTab key={survey.id} survey={survey} canEdit={canChange && !isSupportView} busy={busy} totalResponses={totalResponses} onChangeStatus={(status) => void changeStatus(status)} onDownloadCsv={() => void downloadCsv()} onArchive={() => setArchiveOpen(true)} />,

@@ -17,6 +17,7 @@ from app.models.subscription import Subscription
 from app.models.support import SupportSession, now
 from app.models.survey import Survey, SurveyProject
 from app.models.user import User
+from app.schemas.support import ViewOptions
 from app.repositories import (
     billing_repository,
     token_grant_repository,
@@ -128,8 +129,8 @@ async def quotas(db, user, oid):
     )
 
 
-# Only survey definitions may leave the server. In particular no saved form values, URLs,
-# file metadata, answer samples or respondent-provided option labels.
+# Strip saved values, URLs and file metadata from form definitions.
+# Responses are read separately through the same scoped services as the customer's UI.
 SAFE_KEYS = set(
     "id title fields next ending type label description required options children config isOther min max minLabel maxLabel jumps rules logic show fallback branches when then to op match values conditions target operator optionId fieldId mode methodology step scale from to".split()
 )
@@ -315,7 +316,7 @@ def safe_survey(row):
     return item
 
 
-async def workspace(db, user, screen, filters, template_id, oid, project_id, survey_id, exclude_flagged):
+async def workspace(db, user, screen, filters, template_id, oid, project_id, survey_id, exclude_flagged, options: ViewOptions):
     """Normal UI response shapes. Only explicit read operations can run for the customer."""
     if screen == "account":
         return dict(
@@ -388,15 +389,42 @@ async def workspace(db, user, screen, filters, template_id, oid, project_id, sur
     if screen == "list":
         surveys = await survey_service.list_surveys(db, user, oid, project_id=pid, **filters)
         return [safe_survey(row) for row in surveys]
-    if screen == "detail" and survey_id:
-        return safe_survey(await survey_service.get_survey(db, user, str(survey_id), organization_id=oid))
-    if screen == "analytics" and survey_id:
-        data = await projection(db, user, "results", oid, project_id, survey_id, exclude_flagged)
-        return data["results"]
+    require(survey_id, 404, "Опрос недоступен")
+    sid = str(survey_id)
+    if screen == "detail":
+        return safe_survey(await survey_service.get_survey(db, user, sid, organization_id=oid))
+    if screen == "responses":
+        return await survey_service.list_responses(
+            db, user, sid, organization_id=oid, limit=options.limit or 50, offset=options.offset,
+            flagged=options.flagged, newest_first=options.order == "newest",
+        )
+    if screen == "response" and options.response_id:
+        return await survey_service.get_response_detail(
+            db, user, sid, str(options.response_id), organization_id=oid
+        )
+    if screen == "summary":
+        return await survey_service.get_ai_summary(db, user, sid, organization_id=oid)
+    if screen == "external":
+        require(not options.limit or options.limit <= 10, 422)
+        return await survey_service.list_external_analyses(
+            db, user, sid, organization_id=oid, limit=options.limit or 5, offset=options.offset
+        )
+    if screen in ("analytics", "answers", "crosstab"):
+        # The normal personal billing lookup can create a subscription. Resolve it read-only.
+        ent, _ = await quotas(db, user, oid)
+        analysis = dict(organization_id=oid, exclude_flagged=exclude_flagged, resolved_entitlements=ent)
+        if screen == "analytics":
+            return await survey_service.get_results(db, user, sid, **analysis)
+        if screen == "answers" and options.field_id:
+            return await survey_service.get_question_answers(
+                db, user, sid, options.field_id, limit=options.limit or 20, offset=options.offset, **analysis
+            )
+        if screen == "crosstab" and options.row and options.col:
+            return await survey_service.get_crosstab(db, user, sid, options.row, options.col, **analysis)
     raise HTTPException(404, "Раздел недоступен")
 
 
-async def view(db, admin, secret, auth, resource, *, screen="", filters=None, template_id=None, **params):
+async def view(db, admin, secret, auth, resource, *, options, screen="", filters=None, template_id=None, **params):
     s = await lookup(db, admin, secret, auth)
     user = await db.get(User, s.customer_id)
     if (
@@ -411,7 +439,7 @@ async def view(db, admin, secret, auth, resource, *, screen="", filters=None, te
     if resource != "session":
         try:
             if resource == "workspace":
-                data["payload"] = await workspace(db, user, screen, filters, template_id, **params)
+                data["payload"] = await workspace(db, user, screen, filters, template_id, options=options, **params)
             else:
                 data.update(await projection(db, user, resource, **params))
         except HTTPException as exc:
@@ -422,13 +450,16 @@ async def view(db, admin, secret, auth, resource, *, screen="", filters=None, te
             close(db, s, "expired")
             await db.commit()
             raise HTTPException(410, "Просмотр завершён")
+        target = params.get("survey_id") or params.get("project_id") or params.get("oid") or data.get("team_id")
+        if resource == "workspace" and screen == "response":
+            target = options.response_id
         data["request_id"] = audit(
             db,
             "view." + (screen if resource == "workspace" else resource),
             s.id,
             admin.id,
             user.id,
-            reason=str(params.get("survey_id") or params.get("project_id") or params.get("oid") or data.get("team_id") or ""),
+            reason=str(target or ""),
         )
     await db.commit()
     return data

@@ -55,11 +55,7 @@ const FilterLabel = ({ text, count }: { text: string; count: number }) => (
 );
 
 /** Responses as a feed of respondents: newest first, grouped by day, each with what they said */
-export const SurveyResponsesTab = (props: SurveyResponsesTabProps) => isSupportView
-  ? <Empty description="В диагностическом доступе отдельные ответы скрыты. Сводные данные доступны на вкладке «Аналитика»." />
-  : <ResponseFeed {...props} />;
-
-const ResponseFeed = ({
+export const SurveyResponsesTab = ({
   surveyId,
   totalCount,
   selectedId,
@@ -240,7 +236,7 @@ const ResponseFeed = ({
             <SelectContent position="popper"><SelectItem value="newest">Сначала новые</SelectItem><SelectItem value="oldest">Сначала старые</SelectItem></SelectContent>
           </UiSelect>
         </div>
-        <UiButton variant="outline" size="sm" onClick={onDownloadCsv} disabled={totalCount === 0}>
+        <UiButton variant="outline" size="sm" onClick={onDownloadCsv} disabled={isSupportView || totalCount === 0}>
           <Download aria-hidden="true" />
           Скачать CSV
         </UiButton>
@@ -280,7 +276,7 @@ const ResponseFeed = ({
               { label: 'Сначала старые', value: 'oldest' },
             ]}
           />
-          <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={totalCount === 0}>
+          <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={isSupportView || totalCount === 0}>
             Скачать CSV
           </Button>
         </div>

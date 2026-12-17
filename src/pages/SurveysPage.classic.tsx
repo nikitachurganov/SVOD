@@ -1,6 +1,7 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectRecentSurveys } from '../shared/utils/surveyCatalog';
 import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
 import { Empty, Grid, Input, Modal } from 'antd';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -67,8 +68,7 @@ export const SurveysPageClassic = () => {
     setLoading(true);
     setSurveysLoading(true);
     setLoadFailed(false);
-    // The survey list only feeds the stats; the page still works without it
-    getSurveys(organizationId)
+    getSurveys(organizationId, { includeArchived: true })
       .then(setSurveys)
       .catch(() => setSurveys([]))
       .finally(() => setSurveysLoading(false));
@@ -93,11 +93,7 @@ export const SurveysPageClassic = () => {
   );
 
   const recentSurveys = useMemo(
-    () =>
-      surveys
-        .filter((survey) => survey.status !== 'archived')
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-        .slice(0, RECENT_SURVEYS),
+    () => selectRecentSurveys(surveys, RECENT_SURVEYS),
     [surveys],
   );
 

@@ -131,11 +131,12 @@ def question_cap(ent: Entitlements) -> int | None:
 
 
 async def ensure_feature(
-    session: AsyncSession, user: User, feature: str, organization_id: uuid.UUID | None = None
+    session: AsyncSession, user: User, feature: str, organization_id: uuid.UUID | None = None,
+    *, resolved_entitlements: Entitlements | None = None,
 ) -> None:
     """The team's right to a tool. It does not look at any balance: the last Токен+ may be spent on
     an analysis and the answers exported right after it."""
-    ent = await entitlements(session, user, organization_id)
+    ent = resolved_entitlements or await entitlements(session, user, organization_id)
     if not ent.billing_enabled or feature in ent.plan.features:
         return
     if _broken(ent, f"feature_{feature}"):

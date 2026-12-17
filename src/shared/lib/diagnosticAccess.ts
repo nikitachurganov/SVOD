@@ -30,12 +30,26 @@ const screens: Record<string, string> = {
   '/methodologies': 'methodologies',
 };
 
+const surveyScreens: Record<string, string> = {
+  results: 'analytics',
+  responses: 'responses',
+  crosstab: 'crosstab',
+  'ai-summary': 'summary',
+  'external-analyses': 'external',
+};
+
 function workspaceRequest(path: string) {
   if (Object.hasOwn(screens, path)) return { screen: screens[path] };
   const project = /^\/survey-projects\/([\da-f-]+)$/.exec(path);
   if (project) return { screen: 'project', project_id: project[1] };
-  const survey = /^\/surveys\/([\da-f-]+)(\/results)?$/.exec(path);
-  if (survey) return { screen: survey[2] ? 'analytics' : 'detail', survey_id: survey[1] };
+  const survey = /^\/surveys\/([\da-f-]+)(?:\/([a-z-]+))?$/.exec(path);
+  if (survey && (!survey[2] || Object.hasOwn(surveyScreens, survey[2]))) {
+    return { screen: survey[2] ? surveyScreens[survey[2]] : 'detail', survey_id: survey[1] };
+  }
+  const response = /^\/surveys\/([\da-f-]+)\/responses\/([\da-f-]+)$/.exec(path);
+  if (response) return { screen: 'response', survey_id: response[1], response_id: response[2] };
+  const answers = /^\/surveys\/([\da-f-]+)\/questions\/([^/]+)\/answers$/.exec(path);
+  if (answers) return { screen: 'answers', survey_id: answers[1], field_id: decodeURIComponent(answers[2]) };
   const billing = /^\/billing\/teams\/([\da-f-]+)$/.exec(path);
   if (billing) return { screen: 'billing', organization_id: billing[1] };
   const members = /^\/organizations\/([\da-f-]+)\/members$/.exec(path);

@@ -398,7 +398,7 @@ export const SurveyViewPageClassic = () => {
             />
           </Spin>
         )}
-        {!isSupportView && <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />}
+        <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
       </>
     ),
   };

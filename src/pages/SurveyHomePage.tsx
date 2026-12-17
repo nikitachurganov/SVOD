@@ -2,7 +2,7 @@ import { ScrollArea } from 'radix-ui';
 import { useAuth } from '../shared/hooks/auth.hooks';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useSurveyCatalog } from '../shared/hooks/useSurveyCatalog';
-import { selectResearch } from '../shared/utils/surveyCatalog';
+import { selectRecentSurveys } from '../shared/utils/surveyCatalog';
 import { QuickTestTypes } from '../shared/ui/survey/TestTypePicker';
 import { ResearchList } from '../shared/ui/survey/ResearchList';
 import { SeeAllButton } from '../shared/ui/survey/SeeAllButton';
@@ -18,11 +18,11 @@ const getGreeting = () => {
 };
 
 export const SurveyHomePage = () => {
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
   const { activeOrganization, canEdit } = useOrganization();
   const catalog = useSurveyCatalog(activeOrganization?.id ?? null);
   // The whole team's studies: whose each one is shows the author's avatar in its row
-  const recent = selectResearch(catalog.surveys, user?.id, { scope: 'team', query: '', project: '', status: 'all' }).slice(0, 5);
+  const recent = selectRecentSurveys(catalog.surveys, 5);
   const name = profile?.firstName?.trim();
   const greeting = getGreeting();
   return <ScrollArea.Root className="app-survey-home sv-ui" type="auto">

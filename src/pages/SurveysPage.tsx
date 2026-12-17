@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectRecentSurveys } from '../shared/utils/surveyCatalog';
 import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
 import { Empty, Grid, Input } from 'antd';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
@@ -66,8 +67,7 @@ export const SurveysPage = () => {
     setSurveysLoading(true);
     setSurveysFailed(false);
     setLoadFailed(false);
-    // The survey list only feeds the stats; the page still works without it
-    getSurveys(organizationId)
+    getSurveys(organizationId, { includeArchived: true })
       .then(setSurveys)
       .catch(() => { setSurveys([]); setSurveysFailed(true); })
       .finally(() => setSurveysLoading(false));
@@ -92,11 +92,7 @@ export const SurveysPage = () => {
   );
 
   const recentSurveys = useMemo(
-    () =>
-      surveys
-        .filter((survey) => survey.status !== 'archived')
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-        .slice(0, RECENT_SURVEYS),
+    () => selectRecentSurveys(surveys, RECENT_SURVEYS),
     [surveys],
   );
 

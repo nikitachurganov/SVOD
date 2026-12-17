@@ -72,6 +72,11 @@ const survey = {
   description: '', created_at: date, updated_at: date, author: customer,
   pages: [{ id: 'p', title: 'Вопросы', fields: [{ id: 'q', type: 'longText', label: 'Ваш отзыв' }] }],
 };
+const feedback = 'Удобно выбирать дату доставки';
+const response = {
+  id: 'd1', number: 1, submitted_at: date, duration_seconds: 31, quality_status: 'ok',
+  answers: { q: feedback }, preview: [{ kind: 'text', label: 'Ваш отзыв', text: feedback }],
+};
 let teamMode = true;
 let submitted = 0;
 const ticket = {
@@ -225,8 +230,12 @@ try {
       });
       const screen = params.get('screen');
       const team = params.get('organization_id');
-      if (['list', 'projects', 'detail', 'analytics'].includes(screen))
+      if (['list', 'projects', 'detail', 'analytics', 'responses', 'response', 'answers'].includes(screen))
         assert(['a1', 'a2'].includes(team));
+      if (screen === 'list') assert.equal(params.get('include_archived'), 'true');
+      if (['responses', 'response', 'answers'].includes(screen)) assert.equal(params.get('survey_id'), 'c1');
+      if (screen === 'response') assert.equal(params.get('response_id'), response.id);
+      if (screen === 'answers') assert.equal(params.get('field_id'), 'q');
       if (team === 'a2' && ['detail', 'analytics'].includes(screen)) return route.fulfill({ status: 404 });
       const payload = {
         account: { id: 'abc', firstName: 'Анна', lastName: 'Иванова', role: 'user', email: '', createdAt: date },
@@ -234,10 +243,18 @@ try {
           { ...org, id: 'a1', name: 'Команда Анны', owner_user_id: 'abc' },
           { ...org, id: 'a2', name: 'Другая команда', my_role: 'reader' },
         ],
-        projects: [{ id: 'b1', name: survey.project_name, surveys_count: 1, organization_id: team }],
-        list: team === 'a2' ? [{ ...survey, organization_id: team, name: 'Тест другой команды' }] : [survey],
+        projects: [{ id: 'b1', name: survey.project_name, surveys_count: team === 'a1' ? 2 : 1, organization_id: team }],
+        list: team === 'a2' ? [{ ...survey, organization_id: team, name: 'Тест другой команды' }] : [
+          survey, { ...survey, id: 'c2', name: 'Архив Анны', status: 'archived' },
+        ],
         detail: survey,
-        analytics: { total: 1, used: 1, excluded: 0, questions: [], metrics: [], responses_by_day: [] },
+        analytics: { total: 1, used: 1, excluded: 0, metrics: [], responses_by_day: [], questions: [
+          { field_id: 'q', type: 'longText', kind: 'text', label: 'Ваш отзыв', answered: 1, shown: 1, samples: [feedback] },
+        ] },
+        external: { items: [], next_offset: null },
+        responses: { items: [response], total: 1, flagged: 0 },
+        response: { ...response, total: 1, questions: [{ ...survey.pages[0].fields[0], options: [] }], quality_reasons: [] },
+        answers: { field_id: 'q', total: 1, items: [{ response_id: response.id, number: 1, text: feedback, submitted_at: date }] },
         plans: { plans: [], payments_enabled: false },
       }[screen] ?? null;
       return reply({
@@ -297,7 +314,15 @@ try {
       sample.remove();
       const selectors = ['.support-filters label', '.support-list strong', '.support-list article > div'];
       const rows = selectors.flatMap((s) => [...document.querySelectorAll(s)]);
-      return rows.length >= 7 && rows.every((el) => getComputedStyle(el).color === primary);
+      // The same colour can be serialized as rgba() and color(srgb ...) in different components.
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgba = (color) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return ctx.getImageData(0, 0, 1, 1).data.join(',');
+      };
+      return rows.length >= 7 && rows.every((el) => rgba(getComputedStyle(el).color) === rgba(primary));
     });
   }
   assert(await fit(), 'Mobile refund row overflow');
@@ -388,15 +413,27 @@ try {
   tab.setDefaultTimeout(9000);
   await tab.getByText(/Просмотр как Анна/).waitFor({ timeout: 9000 });
   await tab.getByRole('region', { name: 'Главная' }).waitFor();
+  await tab.getByText('Архив Анны', { exact: true }).first().waitFor();
   await tab.getByText('Тест Анны', { exact: true }).first().click();
   await tab.getByText('Аналитика', { exact: true }).first().click();
   await tab.waitForURL(/support-view#\/surveys\/c1\/results\/questions/);
+  await tab.getByText(feedback, { exact: true }).first().waitFor();
+  await tab.getByRole('button', { name: 'Ответ №1', exact: true }).first().click();
+  const drawer = tab.getByRole('dialog').filter({ hasText: feedback });
+  await drawer.waitFor();
+  await tab.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
   await tab.getByRole('button', { name: 'Сводка', exact: true }).click();
   await tab.getByText('Скопировать диагностику').waitFor();
   await tab.getByRole('button', { name: 'Вернуться в аккаунт' }).click();
   await tab.getByText('Аналитика', { exact: true }).first().waitFor();
   await tab.getByText('Ответы (1)', { exact: true }).first().click();
-  await tab.getByText(/отдельные ответы скрыты/).waitFor();
+  assert(await tab.getByRole('button', { name: 'Скачать CSV', exact: true }).isDisabled());
+  await tab.getByRole('button', { name: 'Открыть ответ №1', exact: true }).click();
+  await drawer.waitFor();
+  await tab.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
+  console.log('Archived recent survey, analytics, individual response and disabled CSV passed');
   await tab.getByRole('button', { name: 'Редактировать', exact: true }).first().click();
   await tab.getByRole('button', { name: 'Открыть редактор' }).click();
   const save = tab.getByRole('button', { name: 'Сохранить', exact: true });

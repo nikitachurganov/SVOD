@@ -40,7 +40,7 @@ export function LaunchView({ id }: { id: string }) {
       <Button type="primary" icon={<ExternalLink size={16} aria-hidden />} onClick={launch}>
         Диагностический доступ
       </Button>
-      <div className="support-note">В новой вкладке на 15 минут. Изменения не сохраняются. Просмотр попадёт в журнал.</div>
+      <div className="support-note">В новой вкладке на 15 минут. Видны ответы и аналитика. Изменения не сохраняются. Просмотр попадёт в журнал.</div>
       {error && <div role="alert">{error}</div>}
     </div>
   );
@@ -349,8 +349,7 @@ function Viewer({ session: s, stop, children }: { session: ViewSession; stop: ()
                 </>
               )}
               <p>
-                Ограничения просмотра · изменения, оплата, отправка, ИИ и экспорт отключены. Индивидуальные ответы
-                скрыты.
+                Ответы и аналитика доступны в опросе. Изменения, оплата, отправка, генерация с ИИ и экспорт отключены.
               </p>
             </details>
             {d.projects && (

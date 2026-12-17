@@ -146,12 +146,12 @@ async def delete_project(session: AsyncSession, project: SurveyProject) -> None:
 async def survey_counts_by_project(
     session: AsyncSession, project_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, int]:
-    """Surveys per project, archived ones not counted (as in the project's table)."""
+    """Count every survey visible under the project's All filter, including archived ones."""
     if not project_ids:
         return {}
     result = await session.execute(
         select(Survey.project_id, func.count(Survey.id))
-        .where(Survey.project_id.in_(project_ids), Survey.status != "archived")
+        .where(Survey.project_id.in_(project_ids))
         .group_by(Survey.project_id)
     )
     return {pid: int(count) for pid, count in result.all()}

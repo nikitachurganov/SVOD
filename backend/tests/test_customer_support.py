@@ -229,8 +229,10 @@ class Flows(unittest.IsolatedAsyncioTestCase):
                 "counts" + team, "list" + team, "detail" + team + survey, "analytics" + team + survey,
             ):
                 data = (await self.call(url + screen, **h))["payload"]
-                for private in ("PRIVATE", self.survey.public_token, self.customer.email):
+                for private in (self.survey.public_token, self.customer.email):
                     self.assertNotIn(private, str(data))
+                if not screen.startswith("analytics"):
+                    self.assertNotIn("PRIVATE", str(data))
                 if screen == "account":
                     self.assertEqual(data["id"], str(self.customer.id))
                 if screen == "teams":
@@ -240,10 +242,11 @@ class Flows(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(data[0]["author"]["id"], str(self.customer.id))
                 if screen == "analytics" + team + survey:
                     self.assertEqual(data["total"], 1)
-                    self.assertEqual(data["questions"][0]["samples"], [])
+                    self.assertEqual(data["questions"][0]["samples"], ["PRIVATE"])
             await self.call(url + "detail" + survey + f"&organization_id={self.teams[1]}", status=404, **h)
             await self.call(url + "list&organization_id=" + uid(), status=404, **h)
-            await self.call(url + "responses" + team + survey, status=404, **h)
+            await self.call(url + "responses" + team + survey + "&limit=201", status=422, **h)
+            await self.call(url + "export" + team + survey, status=404, **h)
             for method, path in (
                 ("GET", f"/surveys/{self.survey.id}/responses"),
                 ("POST", "/organizations/default"),
@@ -261,6 +264,50 @@ class Flows(unittest.IsolatedAsyncioTestCase):
                 )))
             await self.call(f"/admin/support-sessions/{s['id']}/end", {}, **h)
             await self.call(url + "account", status=410, **h)
+
+    async def test_archived_responses_follow_customer_access(self):
+        async with session.begin() as db:
+            row = await db.get(Survey, self.survey.id)
+            row.status = "archived"
+            row.ai_summary = {"bullets": ["Saved"], "responses_used": 1}
+        token = create_access_token(str(self.admin.id), timedelta(hours=2))
+        with patch(__name__ + ".create_access_token", return_value=token), patch.object(
+            settings, "TEAM_BILLING_ENABLED", False
+        ):
+            s = await self.call(f"/admin/users/{self.customer.id}/support-sessions", {"reason": "case"})
+            h = {"X-Support-Session": s["session"]}
+            url = f"/admin/support-view/workspace?organization_id={self.teams[0]}&survey_id={row.id}&screen="
+            async def read(screen):
+                return (await self.call(url + screen, **h))["payload"]
+
+            self.assertEqual((await read("projects"))[0]["surveys_count"], 1)
+            self.assertEqual(await read("list"), [])
+            self.assertEqual((await read("list&include_archived=true"))[0]["status"], "archived")
+            page = await read("responses&limit=1&order=oldest&flagged=false")
+            self.assertEqual(page["total"], 1)
+            self.assertEqual((await read("responses&offset=1"))["items"], [])
+            self.assertEqual((await read("responses&flagged=true"))["total"], 0)
+            rid = page["items"][0]["id"]
+            detail = await read("response&response_id=" + rid)
+            self.assertEqual(detail["answers"], {"f": "PRIVATE"})
+            self.assertEqual(detail["questions"][0]["label"], "q")
+            self.assertEqual((await read("summary"))["bullets"], ["Saved"])
+            self.assertEqual((await read("external"))["items"], [])
+            answers = await read("answers&field_id=f&exclude_flagged=false")
+            self.assertEqual(answers["items"][0]["text"], "PRIVATE")
+            self.assertEqual(answers["items"][0]["response_id"], rid)
+            self.assertEqual((await read("analytics"))["questions"][0]["samples"], ["PRIVATE"])
+            await self.call(url + "response&response_id=" + uid(), status=404, **h)
+            wrong_team = url.replace(str(self.teams[0]), str(self.teams[1]))
+            for screen in ("analytics", "responses", "response&response_id=" + rid, "answers&field_id=f",
+                           "crosstab&row=f&col=g", "summary", "external"):
+                await self.call(wrong_team + screen, status=404, **h)
+            async with session.begin() as db:
+                self.assertIsNone(await db.scalar(select(Subscription).where(Subscription.user_id == self.customer.id)))
+                audit = await db.scalar(select(Audit).where(Audit.event == "view.response", Audit.object_id == s["id"]))
+                self.assertEqual(audit.reason, rid)
+            await self.call(f"/admin/support-sessions/{s['id']}/end", {}, **h)
+            await self.call(url + "responses", status=410, **h)
 
     async def test_workspace_rechecks_permissions(self):
         start = f"/admin/users/{self.customer.id}/support-sessions"

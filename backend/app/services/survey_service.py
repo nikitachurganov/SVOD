@@ -52,6 +52,7 @@ from app.schemas.user import PublicAuthorResponse
 from app.services import (
     ai_meter,
     billing_guard,
+    billing_service,
     survey_ai_analysis_service,
     survey_answers,
     survey_methodology_service,
@@ -603,9 +604,11 @@ async def get_question_answers(
     limit: int,
     offset: int,
     exclude_flagged: bool = True,
+    organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> QuestionAnswersPage:
     """All answers to one open question, each linked to the response it came from."""
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     field = next((f for f in survey_answers.answerable_fields(survey.pages) if f["id"] == field_id), None)
     if field is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="question_not_found")
@@ -620,6 +623,7 @@ async def get_question_answers(
         ceiling=MAX_RESULTS_ROWS,
         exclude_flagged=exclude_flagged,
         organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     rows = analysis.rows
     exclude_flagged = analysis.exclude_flagged
@@ -650,6 +654,7 @@ async def get_question_answers(
 async def get_results(
     session: AsyncSession, user: User, survey_id: str, *, exclude_flagged: bool = True,
     organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> SurveyResults:
     stage = "access"
     survey = None
@@ -664,6 +669,7 @@ async def get_results(
             ceiling=MAX_RESULTS_ROWS,
             exclude_flagged=exclude_flagged,
             organization_id=survey.organization_id,
+            resolved_entitlements=resolved_entitlements,
         )
         stage = "aggregate"
         return survey_results.build_results(
@@ -724,10 +730,13 @@ async def get_crosstab(
     col_id: str,
     *,
     exclude_flagged: bool = True,
+    organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> CrosstabResult:
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     await billing_guard.ensure_feature(
-        session, user, FEATURE_CROSSTABS, organization_id=survey.organization_id
+        session, user, FEATURE_CROSSTABS, organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     analysis = await billing_guard.load_analysis(
         session,
@@ -736,6 +745,7 @@ async def get_crosstab(
         ceiling=MAX_RESULTS_ROWS,
         exclude_flagged=exclude_flagged,
         organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     try:
         return survey_results.build_crosstab(
@@ -771,10 +781,10 @@ def _to_ai_summary(stored: dict[str, Any], *, stale: bool) -> SurveyAiSummary:
 
 
 async def get_ai_summary(
-    session: AsyncSession, user: User, survey_id: str
+    session: AsyncSession, user: User, survey_id: str, *, organization_id: uuid.UUID | None = None,
 ) -> SurveyAiSummary | None:
     """The cached summary (``stale`` when responses arrived since), None if never generated."""
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     stored = _stored_summary(survey)
     if stored is None:
         return None
