@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
-import { Empty, Skeleton } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { Empty } from '@/components/ui/display';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -11,7 +12,7 @@ import { useOrganization } from '../shared/hooks/organization.hooks';
 import { useSurveyCatalog } from '../shared/hooks/useSurveyCatalog';
 import { useNotifications } from '../shared/context/notifications.context';
 import { ProjectFormModal } from '../shared/ui/survey/ProjectFormModal';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/ui/materialIcons';
 import { Plus } from 'lucide-react';
 import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { IS_CLASSIC } from '../shared/config/design';
@@ -48,7 +49,7 @@ export const SurveyProjectsPage = () => {
   const visible = catalog.projects;
   return <div className="app-dashboard-page">
     <header className="app-dashboard-section-header"><h1>Проекты</h1>{canEdit && <Button type="primary" icon={square ? <Plus aria-hidden="true" /> : <PlusOutlined aria-hidden="true" />}  aria-label={square ? 'Новый проект' : undefined} data-tour="new-project" onClick={() => openForm(null)}>{square ? null : 'Новый проект'}</Button>}</header>
-    {catalog.projectsLoading ? <Skeleton active paragraph={{ rows: 5 }} /> : catalog.projectsFailed ? <Alert type="error" title="Не удалось загрузить проекты" action={<Button onClick={catalog.refresh}>Повторить</Button>} /> : !visible.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Проектов пока нет">{<><p>Проект — это папка для опросов одной темы. В ней собираются опросы, ответы и аналитика.</p>{canEdit && <Button onClick={() => openForm(null)}>Создать первый проект</Button>}</>}</Empty> : <ul className="project-grid" aria-label="Проекты">{visible.map((project) => <li key={project.id} className="project-env" data-folder-color={resolveFolderColor(project.color, project.id)}>
+    {catalog.projectsLoading ? <LoadingBlock rows={5} /> : catalog.projectsFailed ? <Alert type="error" title="Не удалось загрузить проекты" action={<Button onClick={catalog.refresh}>Повторить</Button>} /> : !visible.length ? <Empty description="Проектов пока нет">{<><p>Проект — это папка для опросов одной темы. В ней собираются опросы, ответы и аналитика.</p>{canEdit && <Button onClick={() => openForm(null)}>Создать первый проект</Button>}</>}</Empty> : <ul className="project-grid" aria-label="Проекты">{visible.map((project) => <li key={project.id} className="project-env" data-folder-color={resolveFolderColor(project.color, project.id)}>
       <div className="project-env__tab" aria-hidden /><div className="project-env__shell" aria-hidden /><div className="project-env__sheet" aria-hidden />
       <div className="project-env__panel"><div className="project-env__head"><Link to={`/surveys/projects/${project.id}`} className="project-env__link" title={project.description ?? undefined}>{project.name}</Link>{canEdit && <ProjectMenu name={project.name} onEdit={() => openForm(project)} onDelete={() => setDeleting(project)} />}</div><div className="project-env__count">{pluralizeSurveys(project.surveys_count)}</div></div>
     </li>)}</ul>}

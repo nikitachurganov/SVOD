@@ -1,13 +1,20 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Table, Tag, Card, Select, Tooltip, Badge } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Table } from '@/components/ui/DataTable';
+import { Select } from '@/components/ui/fields/select';
+import { Badge } from '@/components/ui/badge';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Gauge, Link2, MailX, Send, UserPlus, UserMinus } from 'lucide-react';
 import { Menu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import {
   CopyOutlined,
   DownOutlined,
@@ -139,7 +146,7 @@ export const ParticipantsPage = () => {
   const activeOrganizationId = activeOrganization?.id;
   // The owner and the admins manage people; only the owner makes admins and runs the join link
   const isAdmin = members.some((m) => m.user.id === user?.id && m.role_tag === 'admin');
-  const canManage = isOwner || isAdmin;
+  const canManage = !isSupportView && (isOwner || isAdmin);
   const visibleTabs: ParticipantsTabKey[] = canManage ? ['members', 'requests', 'invitations'] : ['members'];
 
   const refreshSeats = useCallback(async () => {
@@ -160,7 +167,7 @@ export const ParticipantsPage = () => {
       setMembers(m);
       // Invitations, requests and places are for those who manage people; we know that only from the list
       const manages = isOwner || m.some((x) => x.user.id === user?.id && x.role_tag === 'admin');
-      if (manages) {
+      if (manages && !isSupportView) {
         const [inv, jr] = await Promise.all([
           listOrgInvitations(activeOrganizationId),
           listJoinRequests(activeOrganizationId),
@@ -172,7 +179,7 @@ export const ParticipantsPage = () => {
         setJoinRequests([]);
       }
       // The seats and the use of the plan are shown to every member (the spending of others only to managers)
-      void refreshSeats();
+      if (!isSupportView) void refreshSeats();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить данные');
     } finally { setLoading(false); }
@@ -356,7 +363,7 @@ export const ParticipantsPage = () => {
             </span>
             {record.kind === 'invitation' ? (
               <div>
-                <Tag color="gold" style={{ marginTop: 4 }}>
+                <Tag tone={statusTone("gold")} style={{ marginTop: 'var(--space-4px)' }}>
                   Приглашён, ждёт ответа
                 </Tag>
               </div>
@@ -373,9 +380,9 @@ export const ParticipantsPage = () => {
       },
       {
         title: (
-          <Tooltip title="Владелец, администраторы и редакторы занимают оплаченное место. Наблюдатели бесплатны.">
+          <AppTooltip title="Владелец, администраторы и редакторы занимают оплаченное место. Наблюдатели бесплатны.">
             <span>Место и роль</span>
-          </Tooltip>
+          </AppTooltip>
         ),
         dataIndex: 'role',
         key: 'role',
@@ -401,16 +408,16 @@ export const ParticipantsPage = () => {
               />
             );
           }
-          return <Tag color={takesSeat(role) ? 'blue' : 'green'}>{roleWithSeat(role)}</Tag>;
+          return <Tag tone={statusTone(takesSeat(role) ? 'blue' : 'green')}>{roleWithSeat(role)}</Tag>;
         },
       },
       ...(hasPool
         ? [
             {
               title: (
-                <Tooltip title={teamBilling ? 'Сколько Токенов+ человек потратил в этом периоде и какая это доля квоты команды' : 'Сколько кредитов ИИ человек потратил в этом месяце и какая это доля общего тарифа команды'}>
+                <AppTooltip title={teamBilling ? 'Сколько Токенов+ человек потратил в этом периоде и какая это доля квоты команды' : 'Сколько кредитов ИИ человек потратил в этом месяце и какая это доля общего тарифа команды'}>
                   <span>Расход ИИ</span>
-                </Tooltip>
+                </AppTooltip>
               ),
               dataIndex: 'spent',
               key: 'spent',
@@ -491,7 +498,7 @@ export const ParticipantsPage = () => {
         render: (email: string, record) => (
           <div>
             <div>{record.invited_user ? buildDisplayName(record.invited_user) : email}</div>
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
               {[email, record.job_title].filter(Boolean).join(' · ')}
             </div>
           </div>
@@ -502,9 +509,9 @@ export const ParticipantsPage = () => {
         key: 'status',
         render: (_, record) =>
           isExpired(record) ? (
-            <Tag color="error">Ссылка истекла</Tag>
+            <Tag tone={statusTone("error")}>Ссылка истекла</Tag>
           ) : record.kind === 'new_account' ? (
-            <Tag color="gold">Ждём активации аккаунта</Tag>
+            <Tag tone={statusTone("gold")}>Ждём активации аккаунта</Tag>
           ) : (
             <Tag>Ждём ответа</Tag>
           ),
@@ -518,7 +525,7 @@ export const ParticipantsPage = () => {
           <div>
             <div>{formatDate(value)}</div>
             {record.expires_at ? (
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                 до {formatDate(record.expires_at)}
               </div>
             ) : null}
@@ -529,9 +536,9 @@ export const ParticipantsPage = () => {
         title: 'Действия',
         key: 'actions',
         render: (_, record) => (
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-4px)', alignItems: 'center', flexWrap: 'wrap' }}>
             {record.activation_url && !isExpired(record) ? (
-              <Tooltip title="Скопировать ссылку для активации">
+              <AppTooltip title="Скопировать ссылку для активации">
                 <Button
                   type="text"
                   size="small"
@@ -543,7 +550,7 @@ export const ParticipantsPage = () => {
                     else toast.error('Не удалось скопировать ссылку');
                   }}
                 />
-              </Tooltip>
+              </AppTooltip>
             ) : null}
             <Button
               type="text"
@@ -627,9 +634,10 @@ export const ParticipantsPage = () => {
           tabs={visibleTabs.map((key) => ({ key, label: TAB_LABELS[key], count: key === 'requests' ? joinRequests.length : undefined }))}
           renderClassicLabel={(tab) =>
             tab.count ? (
-              <Badge count={tab.count} size="small" offset={[8, -2]}>
-                <span style={{ color: 'inherit' }}>{tab.label}</span>
-              </Badge>
+              <span className="inline-flex items-center gap-1">
+                {tab.label}
+                <Badge variant="destructive">{tab.count > 99 ? '99+' : tab.count}</Badge>
+              </span>
             ) : (
               tab.label
             )
@@ -640,14 +648,14 @@ export const ParticipantsPage = () => {
       <div className="registry-page__content">
         <ReturnedPaymentNotice onSettled={refreshSeats} />
         {error ? (
-          <Card className="registry-page__card">
+          <AppCard className="registry-page__card">
             <Alert type="error" title="Ошибка загрузки" description={error} showIcon />
-            <Button type="text" size="small" onClick={() => void load()} style={{ marginTop: 8 }}>
+            <Button type="text" size="small" onClick={() => void load()} style={{ marginTop: 'var(--space-8px)' }}>
               Повторить
             </Button>
-          </Card>
+          </AppCard>
         ) : (
-          <Card className="registry-page__card">
+          <AppCard className="registry-page__card">
             {activeTab === 'members' ? (
               <>
               {seatUsage?.billing_enabled ? (
@@ -731,7 +739,7 @@ export const ParticipantsPage = () => {
                 size="middle"
               />
             )}
-          </Card>
+          </AppCard>
         )}
       </div>
 
@@ -769,7 +777,6 @@ export const ParticipantsPage = () => {
         title={limitFor ? `Личный лимит ИИ: ${limitFor.participant}` : ''}
         footer={<Button onClick={() => setLimitFor(null)}>Готово</Button>}
         onCancel={() => setLimitFor(null)}
-        destroyOnHidden
       >
         <p style={{ marginTop: 0, color: 'var(--app-text-secondary)' }}>
           {teamBilling
@@ -802,7 +809,7 @@ export const ParticipantsPage = () => {
         footer={<Button type="primary" onClick={() => setResendResult(null)}>Готово</Button>}
       >
         {resendResult ? <InvitationResult invitation={resendResult} /> : null}
-        <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <p style={{ margin: 'var(--space-12px) 0 0', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           Прежняя ссылка больше не действует.
         </p>
       </Modal>

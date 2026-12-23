@@ -1,6 +1,8 @@
-import { Table, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Table } from '@/components/ui/DataTable';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/DataTable';
 
 import type { CrosstabGroup, CrosstabResult } from '../../api/surveys.api';
 import { GroupMeansChart } from './SurveyCharts';
@@ -38,7 +40,7 @@ const MeansTable = ({ result }: { result: CrosstabResult }) => {
   ];
   return (
     <>
-      <div style={{ marginBottom: 8, fontSize: 13 }}>
+      <div style={{ marginBottom: 'var(--space-8px)', fontSize: 13 }}>
         Среднее значение «<strong>{result.row_label}</strong>» по группам «{result.col_label}»
         (респондентов: {result.n})
       </div>
@@ -49,7 +51,7 @@ const MeansTable = ({ result }: { result: CrosstabResult }) => {
         dataSource={result.groups}
         pagination={false}
       />
-      <div style={{ marginTop: 12 }}>
+      <div style={{ marginTop: 'var(--space-12px)' }}>
         <GroupMeansChart groups={result.groups} />
       </div>
     </>
@@ -117,13 +119,13 @@ const CountsTable = ({ result }: { result: CrosstabResult }) => {
         scroll={{ x: `calc(260px + ${result.col_labels.length} * 110px)` }}
       />
       {result.chi2 !== null && result.p_value !== null && (
-        <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: 10, display: 'flex', gap: 'var(--space-8px)', alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 13 }}>
             χ²({result.dof}) = {formatNumber(result.chi2)}, p = {formatP(result.p_value)}
             {result.cramers_v !== null && <>, V Крамера = {formatNumber(result.cramers_v)}</>}
           </span>
           {result.p_value < 0.05 ? (
-            <Tag color="green" style={{ margin: 0 }}>
+            <Tag tone={statusTone("green")} style={{ margin: 0 }}>
               Различия статистически значимы (p &lt; 0,05)
             </Tag>
           ) : (

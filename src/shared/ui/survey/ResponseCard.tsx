@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
-import { Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
 import { ArrowRightOutlined } from '../materialIcons';
 import { IS_CLASSIC } from '../../config/design';
 
@@ -66,7 +67,7 @@ export const ResponseCard = ({ response, selected, onOpen }: ResponseCardProps) 
           </span>
         </div>
         {response.quality_status !== 'ok' && (
-          <Tag color={QUALITY_STATUS_COLOR[response.quality_status]} style={{ margin: 0 }}>
+          <Tag tone={statusTone(QUALITY_STATUS_COLOR[response.quality_status])} style={{ margin: 0 }}>
             {QUALITY_STATUS_LABEL[response.quality_status]}
           </Tag>
         )}

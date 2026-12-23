@@ -35,6 +35,32 @@ from app.services import (
 router = APIRouter()
 
 
+@router.get("/analytics-status")
+async def analytics_status(user: CurrentUser, request: Request, response: Response) -> dict[str, bool]:
+    from app.services.author_funnel import browser
+    response.headers["Cache-Control"] = "private, no-store"
+    state = browser.get()
+    return {"excluded": bool(request.cookies.get("svod_internal") == "1"
+                             or (user.is_internal and not (state and state.paused)))}
+
+
+@router.post("/analytics-exclusion")
+async def analytics_exclusion(enabled: bool, user: CurrentUser, request: Request, response: Response):
+    from app.services.author_funnel import browser, digest
+    state = browser.get()
+    if not user.is_internal or not state:
+        raise HTTPException(status_code=403)
+    state.renew = state.reset = enabled
+    if not enabled:
+        host = request.url.hostname or ""
+        public = host == "svodservice.ru" or host.endswith(".svodservice.ru")
+        response.delete_cookie("svod_internal", domain="svodservice.ru" if public else None)
+        response.set_cookie("svod_pause", digest(state.token), secure=public, httponly=True,
+                            max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, samesite="strict")
+    return {"excluded": enabled}
+
+
+
 # ---------------------------------------------------------------------------
 # Sign-in through Yandex ID (the browser is redirected, so these are GET and answer 302)
 # ---------------------------------------------------------------------------

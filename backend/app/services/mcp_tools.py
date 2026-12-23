@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.schemas.survey import (
-    CreateProjectRequest, CreateSurveyRequest, ExternalAnalysisInput, SurveyStatus, UpdateProjectRequest,
+    CreateProjectFields, CreateProjectRequest, CreateSurveyRequest, ExternalAnalysisInput, SurveyStatus,
 )
 from app.services import organization_service, survey_service
 from app.services.mcp_oauth_service import SCOPE, TeamAccess, app_url
@@ -51,7 +51,7 @@ class ResultsInput(SurveyInput):
     exclude_flagged: bool = True
 
 
-class ProjectInput(UpdateProjectRequest, TeamInput):
+class ProjectInput(CreateProjectFields, TeamInput):
     pass
 
 
@@ -240,7 +240,7 @@ async def create_survey(ctx: ToolContext, params: DraftInput) -> dict:
         organization_id=str(ctx.organization_id),
         project_id=str(params.project_id) if params.project_id else None,
         name=params.name, description=params.description, anonymous=params.anonymous, pages=pages,
-    ))
+    ), method="mcp")
     return _survey_data(data)
 
 

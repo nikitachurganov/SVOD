@@ -5,12 +5,14 @@ import {usePurchases} from '../support/usePurchases'
 import {AppButton} from '@/shared/ui/AppButton'
 import {SupportContact} from '../support/Refund'
 import { useState } from 'react';
-import { Collapse, Table, Tag } from 'antd';
-import { ChevronDown, History } from 'lucide-react';
+import { Collapse } from '@/components/ui/display';
+import { Table } from '@/components/ui/DataTable';
+import { Tag } from '@/components/ui/tag';
+import { History } from 'lucide-react';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { TeamPlanCards } from './TeamPlanCards';
-import type { CollapseProps } from 'antd';
+import type { CollapseProps } from '@/components/ui/display';
 import { Link } from 'react-router-dom';
 import { billingActionError, createTeamCheckout } from '../../shared/api/billing.api';
 import { LEGAL } from '../../shared/config/legal';
@@ -144,20 +146,12 @@ export const PlansFaq = ({ title, items }: { title: string; items: CollapseProps
   <section className="plans-page__faq">
     <h2 className="plans-page__section-title">{title}</h2>
     <Collapse
-      ghost
-      expandIconPlacement="end"
-      expandIcon={({ isActive }) => (
-        <ChevronDown aria-hidden="true" className={`size-4 text-muted-foreground transition-transform ${isActive ? 'rotate-180' : ''}`} />
-      )}
       className="flex min-w-0 flex-col gap-2.5"
       classNames={{
         header: 'items-center rounded-lg px-5 py-3 text-sm font-medium text-foreground',
         body: 'px-5 pt-0 pb-4',
       }}
-      items={items?.map(item => ({
-        ...item,
-        className: 'min-w-0 rounded-lg bg-fill transition-colors has-[.ant-collapse-header:hover]:bg-fill-hover',
-      }))}
+      items={items}
     />
     <SupportContact/>
   </section>
@@ -171,7 +165,7 @@ export const TeamPlansFaq = ({ offers, freeTokens }: { offers: TeamOfferInfo[]; 
       key: 'comparison',
       label: 'Подробное сравнение: что входит в каждый вариант (таблица)',
       children: (
-        <div className="plans-page__table" style={{ marginTop: 8 }}>
+        <div className="plans-page__table" style={{ marginTop: 'var(--space-8px)' }}>
           <Table<Row>
             rowKey="key"
             pagination={false}
@@ -286,7 +280,6 @@ export const TeamHistoryButton = ({ organizationId }: { organizationId: string }
         title="История покупок"
         size={640}
         onClose={() => setOpen(false)}
-        destroyOnHidden
       >
         <TeamPaymentHistory key={organizationId} organizationId={organizationId} bare />
       </Drawer>

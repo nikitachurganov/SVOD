@@ -1,4 +1,5 @@
-import { Card, Flex, Spin, Typography } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { AppCard } from '@/shared/ui/AppCard';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { isAxiosError } from 'axios';
@@ -46,28 +47,28 @@ function ConsentForm({ request }: { request: string }) {
   };
 
   return (
-    <Flex vertical gap={16}>
+    <div className="flex flex-col" style={{ gap: 16 }}>
       {error && <Alert type="error" showIcon message={error} />}
-      {!preview && !error && <Spin aria-label="Загружаем запрос на подключение" />}
+      {!preview && !error && <Loading aria-label="Загружаем запрос на подключение" />}
       {preview && (
         <>
-          <Typography.Text>
+          <span>
             <strong>{preview.client_name}</strong> запрашивает доступ к СВОДу.
             После подтверждения вы вернётесь в <strong>{preview.callback_host}</strong>.
-          </Typography.Text>
+          </span>
           {preview.teams.length > 0 ? (
             <McpAccess teams={preview.teams} value={access} onChange={setAccess} disabled={busy} />
           ) : (
             <Alert type="info" message="Сначала создайте команду в СВОДе или вступите в неё." />
           )}
-          <Flex gap={8} wrap>
+          <div className="flex flex-wrap" style={{ gap: 8 }}>
             <Button type="primary" disabled={!preview.teams.length} loading={busy} onClick={() => void decide(true)}>Подключить</Button>
             <Button disabled={busy} onClick={() => void decide(false)}>Отклонить</Button>
-          </Flex>
+          </div>
         </>
       )}
       {!preview && error && <Link to={MCP_PROFILE_PATH}>К интеграциям</Link>}
-    </Flex>
+    </div>
   );
 }
 
@@ -82,10 +83,10 @@ export function McpConsentPage() {
     return <Navigate to="/auth" replace state={{ from: location.pathname + location.search }} />;
   }
   return (
-    <Flex align="center" justify="center" style={{ minHeight: '100dvh', padding: 20 }}>
-      <Card title="Подключение к СВОДу через MCP" style={{ width: '100%', maxWidth: 520 }}>
-        {isAuthLoading ? <Spin /> : <ConsentForm key={request} request={request} />}
-      </Card>
-    </Flex>
+    <div className="flex items-center justify-center" style={{ minHeight: '100dvh', padding: 'var(--space-20px)' }}>
+      <AppCard title="Подключение к СВОДу через MCP" style={{ width: '100%', maxWidth: 520 }}>
+        {isAuthLoading ? <Loading /> : <ConsentForm key={request} request={request} />}
+      </AppCard>
+    </div>
   );
 }

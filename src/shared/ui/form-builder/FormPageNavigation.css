@@ -1,0 +1,69 @@
+.form-page-tabs {
+  --tab-gutter: var(--space-8px);
+  gap: var(--tab-gutter);
+}
+
+.form-page-tabs__viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--space-20px);
+}
+
+.form-page-tabs__viewport::before,
+.form-page-tabs__viewport::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: var(--space-20px);
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.form-page-tabs__viewport::before {
+  left: 0;
+  background: linear-gradient(to right, var(--app-surface), transparent);
+}
+
+.form-page-tabs__viewport::after {
+  right: 0;
+  background: linear-gradient(to left, var(--app-surface), transparent);
+}
+
+.form-page-tabs__viewport[data-overflow-left]::before,
+.form-page-tabs__viewport[data-overflow-right]::after {
+  opacity: 1;
+}
+
+.form-page-tabs__list {
+  gap: var(--tab-gutter);
+  padding: 0 var(--tab-gutter);
+  scroll-padding-inline: var(--tab-gutter);
+}
+
+.form-page-tabs__list > * {
+  max-width: calc(100% - 2 * var(--tab-gutter));
+}
+
+/* The two concave corners sit in the gutter, outside the adjacent hit targets. */
+.form-page-tabs__button[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: auto calc(-1 * var(--tab-gutter)) 0;
+  height: var(--tab-gutter);
+  background-color: inherit;
+  mask:
+    radial-gradient(circle at top left, transparent calc(var(--tab-gutter) - .5px), black var(--tab-gutter)) left / var(--tab-gutter) 100% no-repeat,
+    radial-gradient(circle at top right, transparent calc(var(--tab-gutter) - .5px), black var(--tab-gutter)) right / var(--tab-gutter) 100% no-repeat;
+}
+
+.form-page-tabs + .form-builder-canvas {
+  border-radius: var(--app-radius-md);
+}
+
+@media (max-width: 640px) {
+  .form-page-tabs__viewport { margin-left: 0; }
+}

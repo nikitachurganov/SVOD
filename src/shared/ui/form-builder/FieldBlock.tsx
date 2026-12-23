@@ -1,17 +1,18 @@
-import { useState } from 'react';
-import { Switch } from 'antd';
+import { Switch } from '@/components/ui/fields/choices';
+import { Trash2 } from 'lucide-react';
+import { IconButton } from '@/components/ui/icon-button';
 import { IS_CLASSIC } from '@/shared/config/design';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { AppPopconfirm } from '@/shared/ui/AppConfirm';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { DragHandle } from './DragHandle';
-import { AutoGrowInput } from './AutoGrowInput';
+import { FieldTextInputs } from './FieldTextInputs';
 import { FieldPreview } from './FieldPreview';
 import { FieldTypeSettings } from './FieldTypeSettings';
 import { FieldMoveControls } from './FieldMoveControls';
 import { FieldJumpsEditor } from './FieldJumpsEditor';
 import type { FieldOption, FormFieldInstance } from '../../types/form-builder.types';
-import { CANVAS_CARD_BACKGROUND, CANVAS_CARD_BORDER } from './canvasStyle';
+import { canvasCardStyle, CANVAS_CARD_BORDER } from './canvasStyle';
 
 interface FieldBlockProps {
   field: FormFieldInstance;
@@ -36,7 +37,6 @@ export const FieldBlock = ({
   onMoveUp,
   onMoveDown,
 }: FieldBlockProps) => {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const isMobile = useMediaQuery('(max-width: 1055px)');
 
   const handleOptionsChange = (options: FieldOption[]) => {
@@ -45,6 +45,7 @@ export const FieldBlock = ({
 
   // «Текст без вопроса»: a heading and free text, nothing to answer
   const isTextBlock = field.type === 'textBlock';
+  const showMoveControls = IS_CLASSIC || canMoveUp || canMoveDown;
   const requiredControl = !isTextBlock && (
     <label
       htmlFor={`required-${field.id}`}
@@ -64,54 +65,28 @@ export const FieldBlock = ({
   return (
     <div
       style={{
-        // A filled card like the question rows of the survey page (classic: white framed card); lifted only while dragged
-        background: CANVAS_CARD_BACKGROUND,
+        ...canvasCardStyle,
         border: `1px solid ${isDraggingOverlay ? 'var(--app-primary)' : CANVAS_CARD_BORDER}`,
-        borderRadius: 'var(--app-radius-md)',
         boxShadow: isDraggingOverlay ? 'var(--app-elevation-2)' : 'none',
         overflow: 'hidden',
       }}
     >
-      <DragHandle dragProps={dragHandleProps} />
+      <DragHandle dragProps={showMoveControls ? dragHandleProps : {
+        ...dragHandleProps,
+        className: '[@media(hover:hover)]:opacity-0 hover:opacity-100 focus-visible:opacity-100',
+      }} />
 
-      <div style={{ padding: '0px 16px 12px' }}>
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-          <AutoGrowInput
-            placeholder={isTextBlock ? 'Заголовок (необязательно)' : 'Напишите название'}
-            value={field.label}
-            onChange={(next) => onChange({ label: next })}
-            style={{
-              padding: '0 4px',
-              fontSize: '1rem',
-              fontWeight: 600,
-              color: 'var(--app-text)',
-              flex: '1 1 180px',
-              minWidth: 0,
-              marginBottom: 2,
-              border: 'none',
-              outline: 'none',
-              background: 'transparent',
-            }}
+      <div style={{ padding: '0px var(--space-16px) var(--space-12px)' }}>
+        <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-1">
+          <FieldTextInputs
+            title={field.label}
+            description={field.description}
+            isTextBlock={isTextBlock}
+            onTitleChange={(label) => onChange({ label })}
+            onDescriptionChange={(description) => onChange({ description })}
           />
           {!IS_CLASSIC && requiredControl}
         </div>
-
-        <AutoGrowInput
-          placeholder={isTextBlock ? 'Текст, который увидит респондент' : 'Напишите описание'}
-          value={field.description}
-          multiline={isTextBlock}
-          onChange={(next) => onChange({ description: next })}
-          style={{
-            padding: '0 4px',
-            fontSize: isTextBlock ? '0.875rem' : '0.75rem',
-            color: 'var(--app-text-secondary)',
-            width: '100%',
-            marginBottom: 12,
-            border: 'none',
-            outline: 'none',
-            background: 'transparent',
-          }}
-        />
 
         <FieldPreview field={field} onOptionsChange={handleOptionsChange} />
         <FieldTypeSettings field={field} onChange={onChange} />
@@ -130,11 +105,11 @@ export const FieldBlock = ({
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 8,
+            gap: 'var(--space-8px)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            {onMoveUp && onMoveDown && (
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-8px)' }}>
+            {onMoveUp && onMoveDown && showMoveControls && (
               <FieldMoveControls
                 canMoveUp={canMoveUp}
                 canMoveDown={canMoveDown}
@@ -147,29 +122,19 @@ export const FieldBlock = ({
             {!isTextBlock && <FieldJumpsEditor field={field} onChange={onChange} />}
           </div>
 
-          <Button
-            type="text"
-            danger
-            size={isMobile ? 'middle' : 'small'}
-            onClick={() => setConfirmDelete(true)}
-          >
-            Удалить поле
-          </Button>
+          <AppPopconfirm title="Удалить поле?" okText="Удалить" okButtonProps={{ danger: true }} onConfirm={onDelete}>
+            {IS_CLASSIC ? (
+              <Button type="text" danger size={isMobile ? 'middle' : 'small'}>Удалить поле</Button>
+            ) : (
+              <IconButton variant="ghost" size={isMobile ? 'md' : 'sm'}
+                aria-label="Удалить поле" title="Удалить поле" className="text-[color:var(--app-error)]">
+                <Trash2 aria-hidden="true" />
+              </IconButton>
+            )}
+          </AppPopconfirm>
         </div>
       </div>
 
-      <Modal
-        open={confirmDelete}
-        title="Удалить поле?"
-        okText="Удалить"
-        cancelText="Отмена"
-        okButtonProps={{ danger: true }}
-        onCancel={() => setConfirmDelete(false)}
-        onOk={() => {
-          onDelete();
-          setConfirmDelete(false);
-        }}
-      />
     </div>
   );
 };

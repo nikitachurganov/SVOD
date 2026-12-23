@@ -1,11 +1,16 @@
+import { testPath } from '@/shared/utils/testPath';
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectRecentSurveys } from '../shared/utils/surveyCatalog';
 import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
-import { Empty, Grid, Input, Modal } from 'antd';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { Empty } from '@/components/ui/display';
+import { Input } from '@/components/ui/fields/text';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import { FileTextOutlined, FolderOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { FileTextOutlined, FolderOutlined, PlusOutlined, SearchOutlined } from '@/shared/ui/materialIcons';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -54,7 +59,7 @@ export const SurveysPageClassic = () => {
   const [editing, setEditing] = useState<SurveyProject | null>(null);
   const [deleting, setDeleting] = useState<SurveyProject | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const isMobile = Grid.useBreakpoint().md === false;
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   const load = useCallback(() => {
     if (!organizationId) {
@@ -67,8 +72,7 @@ export const SurveysPageClassic = () => {
     setLoading(true);
     setSurveysLoading(true);
     setLoadFailed(false);
-    // The survey list only feeds the stats; the page still works without it
-    getSurveys(organizationId)
+    getSurveys(organizationId, { includeArchived: true })
       .then(setSurveys)
       .catch(() => setSurveys([]))
       .finally(() => setSurveysLoading(false));
@@ -93,11 +97,7 @@ export const SurveysPageClassic = () => {
   );
 
   const recentSurveys = useMemo(
-    () =>
-      surveys
-        .filter((survey) => survey.status !== 'archived')
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-        .slice(0, RECENT_SURVEYS),
+    () => selectRecentSurveys(surveys, RECENT_SURVEYS),
     [surveys],
   );
 
@@ -152,7 +152,6 @@ export const SurveysPageClassic = () => {
     if (!organizationId) {
       return (
         <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
           description="Пространство ещё загружается."
         />
       );
@@ -247,7 +246,7 @@ export const SurveysPageClassic = () => {
         <h2 className="home-section__title">Проекты</h2>
         {projects.length > SEARCH_FROM && (
           <Input
-            allowClear
+            allowClear onClear={() => setSearch('')}
             prefix={<SearchOutlined />}
             placeholder="Поиск по названию проекта"
             aria-label="Поиск проекта по названию"
@@ -258,7 +257,7 @@ export const SurveysPageClassic = () => {
           />
         )}
         {visibleProjects.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Ничего не найдено" />
+          <Empty description="Ничего не найдено" />
         ) : (
           <ul className="project-grid" aria-label="Проекты">
             {visibleProjects.map((project) => (
@@ -308,7 +307,7 @@ export const SurveysPageClassic = () => {
                 </div>
               </div>
               {canEdit && (
-                <Button onClick={() => setCreateOpen(true)}>Создать опрос</Button>
+                <><Button onClick={() => navigate('/surveys/new/screens')}>Экраны</Button><Button onClick={() => setCreateOpen(true)}>Создать опрос</Button></>
               )}
             </div>
           ) : (
@@ -316,11 +315,11 @@ export const SurveysPageClassic = () => {
               {recentSurveys.map((survey) => (
                 <li key={survey.id} className="recent-surveys__item">
                   <div className="recent-surveys__main">
-                    <Link to={`/surveys/${survey.id}`} className="recent-surveys__name">
+                    <Link to={testPath(survey)} className="recent-surveys__name">
                       {survey.name}
                     </Link>
                     <div className="recent-surveys__meta">
-                      {pluralizeResponses(survey.responses_count)}
+                      {survey.kind === 'screens' ? 'Экраны' : pluralizeResponses(survey.responses_count)}
                     </div>
                   </div>
                   <div className="recent-surveys__side">

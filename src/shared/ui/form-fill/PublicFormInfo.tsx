@@ -1,6 +1,8 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
-import { Drawer, Popover } from 'antd';
+import { Dialog, DialogTitle } from '@/components/ui/dialog';
+import { BottomSheetContent } from '@/components/ui/bottom-sheet';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import { LEGAL } from '../../config/legal';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -45,22 +47,20 @@ export const PublicFormInfo = () => {
     return (
       <>
         {button}
-        <Drawer
-          placement="bottom"
-          height="auto"
-          open={open}
-          onClose={() => setOpen(false)}
-          title="О платформе"
-        >
-          {content}
-        </Drawer>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <BottomSheetContent close={() => { setOpen(false); return true; }}>
+            <DialogTitle>О платформе</DialogTitle>
+            {content}
+          </BottomSheetContent>
+        </Dialog>
       </>
     );
   }
 
   return (
-    <Popover content={content} trigger="click" placement="topRight" open={open} onOpenChange={setOpen}>
-      {button}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{button}</PopoverTrigger>
+      <PopoverContent side="top" align="end">{content}</PopoverContent>
     </Popover>
   );
 };

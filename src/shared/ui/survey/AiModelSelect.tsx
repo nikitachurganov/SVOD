@@ -1,8 +1,8 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { Menu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
-import { Select } from 'antd';
-import { DownOutlined } from '@ant-design/icons';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { DownOutlined } from '@/shared/ui/materialIcons';
 import { useTeamBilling } from '../../hooks/teamBilling.hooks';
 import { getAiModel, setAiModel } from '../../lib/aiModel';
 
@@ -66,14 +66,13 @@ export const AiModelSelect = ({
   }
 
   return (
-    <Select
+    <OptionsSelect
       className={className}
       size="small"
       aria-label="Модель ИИ"
       value={selected}
       onChange={choose}
       options={models.map((model, index) => ({ value: model, label: label(model, index) }))}
-      popupMatchSelectWidth={false}
     />
   );
 };

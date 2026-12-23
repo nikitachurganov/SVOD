@@ -7,7 +7,7 @@ function ConsentDemo() {
   const [open, setOpen] = useState(true);
   const [text, setText] = useState('Какие главные выводы по результатам опроса?');
   return (
-    <div style={{ maxWidth: 340, margin: '420px auto 0' }}>
+    <div style={{ maxWidth: 340, margin: 'clamp(0px, 100dvh - 160px, 420px) auto 0' }}>
       <MessageInput value={text} onChange={setText} placeholder="Спросите об ответах опроса"
         onSend={() => setOpen(true)}
         renderSendButton={button => (

@@ -1,8 +1,9 @@
+import { ScreenAnnouncement } from './screens/ScreenAnnouncement';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { useMediaQuery } from './shared/hooks/useMediaQuery';
 
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 
 
 import {
@@ -14,6 +15,7 @@ import {
   RouterProvider,
 
   createBrowserRouter,
+  createHashRouter,
 
   type RouteObject,
 
@@ -26,6 +28,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth } from './shared/hooks/auth.hooks';
+import { isSupportView } from './shared/lib/diagnosticAccess';
 
 import { HOME_PATH } from './shared/config/appMode';
 
@@ -63,7 +66,6 @@ import { CreateOrganizationModal } from './components/layout/CreateOrganizationM
 import { WorkspaceUnavailableState } from './components/layout/WorkspaceUnavailableState';
 import { lazyPage, preloadWhenIdle } from './shared/lib/lazyPage';
 import { takePendingDemoDraftPath } from './shared/lib/pendingDemoDraft';
-import { trackPageview } from './shared/analytics/metrika';
 import { AppShellSkeleton, PublicFormSkeleton, RouteSkeleton } from './shared/ui/skeletons/PageSkeletons';
 import './research-platform.css';
 import './survey-home.css';
@@ -73,6 +75,9 @@ const ContentHeader = IS_CLASSIC ? AppContentHeaderClassic : AppContentHeader;
 
 // Every page is a separate chunk: the first screen downloads only the shell and the page it shows
 
+const StudyPage = lazyPage(() => import('./screens/StudyPage'), 'StudyPage');
+const NewScreenStudy = lazyPage(() => import('./screens/StudyPage'), 'NewScreenStudy');
+const PublicPlayer = lazyPage(() => import('./screens/Player'), 'PublicPlayer');
 const ParticipantsPage = lazyPage(() => import('./pages/ParticipantsPage'), 'ParticipantsPage');
 const SurveysPage = lazyPage(() => import('./pages/SurveysPage'), 'SurveysPage');
 // The production design (IS_CLASSIC) shows the screens as they were before the redesign
@@ -191,7 +196,7 @@ const AppLayoutContent = () => {
 
   useEffect(() => {
 
-    if (!isDesktop) return;
+    if (!isDesktop || isSupportView) return;
 
     try {
 
@@ -317,8 +322,8 @@ const AppLayoutContent = () => {
 
     <>
 
-      <OnboardingGate onVisibilityChange={setOnboardingOpen} />
-      {user && (
+      {!isSupportView && <OnboardingGate onVisibilityChange={setOnboardingOpen} />}
+      {user && !isSupportView && (
         <McpUpdateModal
           key={user.id}
           userId={user.id}
@@ -326,6 +331,8 @@ const AppLayoutContent = () => {
         />
       )}
 
+      {user && !isSupportView && isSurveyHome && !onboardingOpen && !profile?.onboarding?.needsSurvey &&
+        <ScreenAnnouncement key={user.id} userId={user.id} />}
       <PaywallModalHost />
 
 
@@ -394,7 +401,7 @@ const AppLayoutContent = () => {
 
             onCreateOrg={openCreateOrg}
 
-            showNotifications
+            showNotifications={!isSupportView}
 
             standalone
 
@@ -492,7 +499,7 @@ const FullPageLoader = () => (
 
   <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
 
-    <Spin size="large" />
+    <Loading size="large" />
 
   </div>
 
@@ -513,7 +520,7 @@ const ProtectedLayout = () => {
   // The note is spent by reading, so a person who cannot edit is not sent round in circles.
   const userId = user?.id;
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isSupportView) return;
     const path = takePendingDemoDraftPath();
     if (path) navigate(path, { replace: true });
   }, [userId, navigate]);
@@ -584,6 +591,7 @@ const PublicOnlyAuthPage = () => {
 
 // Respondent-facing routes: no authentication, no author's shell
 const publicSurveyRoutes: RouteObject[] = [
+  { path: '/screens/:token', element: withSkeleton(<PublicPlayer />) },
 
   // Public: respondent page of a survey
   { path: '/survey/:token', element: withSkeleton(<PublicSurveyPage />) },
@@ -607,7 +615,7 @@ const EditSurveyRoute = () => {
   const { id } = useParams<{ id: string }>();
 
   return (
-    <EditorOnly to={id ? `/surveys/${id}` : '/surveys'}>
+    <EditorOnly to={id && !isSupportView ? `/surveys/${id}` : '/surveys'}>
       <EditSurveyPage />
     </EditorOnly>
   );
@@ -615,6 +623,8 @@ const EditSurveyRoute = () => {
 
 // Author's surveys section (children of the protected layout)
 const surveyRoutes: RouteObject[] = [
+  { path: 'surveys/new/screens', element: <EditorOnly to="/surveys">{withSkeleton(<NewScreenStudy />)}</EditorOnly> },
+  { path: 'surveys/screens/:id/:tab?', element: withSkeleton(<StudyPage />) },
 
   { path: 'surveys', element: IS_CLASSIC ? <SurveysPageClassic /> : <SurveyHomePage /> },
   // The production design has no research home, studies, templates or resources: they lead to the list
@@ -674,7 +684,7 @@ const publicLegalRoutes: RouteObject[] = [
 
 
 // Sign-in, the surveys section, teams and respondent pages
-const routes: RouteObject[] = [
+const publicRoutes: RouteObject[] = [
 
   { path: '/verify-email/:token', element: <VerifyEmailPage /> },
 
@@ -702,8 +712,9 @@ const routes: RouteObject[] = [
 
   // Buying a plan: full-page steps outside the shell (one or a team, seats, payment)
   { path: '/upgrade/:step', element: <UpgradeRoute /> },
+];
 
-  {
+const workspaceRoute: RouteObject = {
 
     path: '/',
 
@@ -734,17 +745,13 @@ const routes: RouteObject[] = [
 
     ],
 
-  },
+};
 
-];
+// Keep the diagnostic tab at /support-view even on Back, Forward and reload.
+const router = isSupportView
+  ? createHashRouter([workspaceRoute])
+  : createBrowserRouter([...publicRoutes, workspaceRoute]);
 
-const router = createBrowserRouter(routes);
-
-// Яндекс Метрика: каждая смена адреса в приложении — просмотр страницы (первый — при загрузке)
-trackPageview(router.state.location);
-router.subscribe((state) => {
-  if (state.navigation.state === 'idle') trackPageview(state.location);
-});
 
 
 

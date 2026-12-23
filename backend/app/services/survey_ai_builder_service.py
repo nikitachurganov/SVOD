@@ -178,10 +178,12 @@ def _user_text(payload: SurveyAiBuildRequest) -> str:
     return "\n".join(m.content for m in payload.messages if m.role == "user")[-4000:]
 
 
-async def _call_llm(messages: list[dict[str, str]], *, max_tokens: int, timeout: float) -> str:
+async def _call_llm(
+    messages: list[dict[str, str]], *, max_tokens: int, timeout: float, reasoning_effort: str | None = None
+) -> str:
     try:
         return await post_chat_completion(
-            messages, max_tokens=max_tokens, temperature=0.3, timeout=timeout
+            messages, max_tokens=max_tokens, temperature=0.3, timeout=timeout, reasoning_effort=reasoning_effort
         )
     except httpx.HTTPError as exc:
         logger.exception("OpenRouter HTTP error during AI survey building")
@@ -394,6 +396,7 @@ async def build_survey(
     *,
     allowed_methodologies: frozenset[str] | None = None,
     max_questions: int | None = None,
+    reasoning_effort: str | None = None,
 ) -> SurveyAiBuildResponse:
     """``allowed_methodologies`` and ``max_questions`` carry the plan's limits (None: no limit)."""
     existing_meta = payload.methodology_meta if isinstance(payload.methodology_meta, dict) else {}
@@ -443,7 +446,7 @@ async def build_survey(
     for msg in payload.messages[-12:]:
         messages.append({"role": msg.role, "content": msg.content})
 
-    raw = await _call_llm(messages, max_tokens=7000, timeout=120.0)
+    raw = await _call_llm(messages, max_tokens=7000, timeout=120.0, reasoning_effort=reasoning_effort)
     parsed = _parse_payload(raw)
     if parsed is None:
         logger.warning("AI survey builder: unparseable LLM output: %s", raw[:500])

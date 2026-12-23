@@ -22,15 +22,15 @@ function TestingMapView({ map, title, showHeat, showClicks }: MapLayers & { map:
   const gradientId = useId();
 
   return (
-    <div className="relative overflow-hidden rounded-lg bg-white">
+    <div className="relative overflow-hidden rounded-lg bg-[var(--primitive-text-always-white)]">
       <img src={assetUrl(map.image)} alt={`Снимок экрана «${title}»`} width={1440} height={1000} className="block h-auto w-full" />
       <svg viewBox="0 0 1440 1000" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
         <defs>
           <radialGradient id={gradientId}>
-            <stop offset="0" stopColor="#de301c" />
-            <stop offset=".45" stopColor="#f9691d" stopOpacity=".76" />
-            <stop offset=".74" stopColor="#ffb834" stopOpacity=".45" />
-            <stop offset="1" stopColor="#ffcd45" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--primitive-background-danger-pressed)" />
+            <stop offset=".45" stopColor="var(--primitive-background-brand)" stopOpacity=".76" />
+            <stop offset=".74" stopColor="var(--semantic-surface-warning)" stopOpacity=".45" />
+            <stop offset="1" stopColor="var(--semantic-surface-warning)" stopOpacity="0" />
           </radialGradient>
         </defs>
         {showHeat && [...map.zones].sort((a, b) => a.weight - b.weight).map((zone) => (
@@ -45,7 +45,7 @@ function TestingMapView({ map, title, showHeat, showClicks }: MapLayers & { map:
           />
         ))}
         {showClicks && map.clicks.map(({ x, y, n }) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r={6 + Math.min(n - 1, 5) * 1.7} fill="#13509b" stroke="#fff" strokeWidth={2} />
+          <circle key={`${x}-${y}`} cx={x} cy={y} r={6 + Math.min(n - 1, 5) * 1.7} fill="var(--semantic-surface-blue-pressed)" stroke="var(--primitive-text-always-white)" strokeWidth={2} />
         ))}
       </svg>
     </div>

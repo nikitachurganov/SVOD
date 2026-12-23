@@ -1,8 +1,11 @@
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useMemo, useState } from 'react';
-import { Card, Select, Spin, Table } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Loading } from '@/shared/ui/Loading';
+import { Select } from '@/components/ui/fields/select';
+import { Table } from '@/components/ui/DataTable';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import axios from 'axios';
 
 import {
@@ -83,7 +86,7 @@ const ChoiceBody = ({ question, view }: { question: QuestionStat; view: View }) 
         />
       )}
       {multiple && (
-        <div style={{ marginTop: 12, fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <div style={{ marginTop: 'var(--space-12px)', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           Можно выбрать несколько вариантов: доля — это часть ответивших на вопрос, поэтому сумма
           долей может превышать 100%. Всего отметок: {marks}.
         </div>
@@ -101,7 +104,7 @@ const ScaleBody = ({ question, view }: { question: QuestionStat; view: View }) =
   ];
   return (
     <>
-      <dl className="survey-stat-row" style={{ marginBottom: 12 }}>
+      <dl className="survey-stat-row" style={{ marginBottom: 'var(--space-12px)' }}>
         {stats.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -270,9 +273,9 @@ export const SurveyQuantTab = ({ surveyId, results, excludeFlagged, onOpenRespon
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-24px)' }}>
       {scaleQuestions.length > 0 && (
-        <Card size="small" title="Описательная статистика">
+        <AppCard size="small" title="Описательная статистика">
           <Table<QuestionStat>
             rowKey="field_id"
             size="small"
@@ -281,15 +284,15 @@ export const SurveyQuantTab = ({ surveyId, results, excludeFlagged, onOpenRespon
             pagination={false}
             scroll={{ x: 'max-content' }}
           />
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-secondary)' }}>
+          <div style={{ marginTop: 'var(--space-8px)', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
             σ — стандартное отклонение (выборочное, n − 1).
           </div>
-        </Card>
+        </AppCard>
       )}
 
       {comparable.length >= 2 && (
-        <Card size="small" title="Кросстабуляция">
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <AppCard size="small" title="Кросстабуляция">
+          <div style={{ display: 'flex', gap: 'var(--space-12px)', flexWrap: 'wrap' }}>
             <Select
               style={{ flex: '1 1 260px', minWidth: 0 }}
               placeholder="Первый вопрос"
@@ -311,7 +314,7 @@ export const SurveyQuantTab = ({ surveyId, results, excludeFlagged, onOpenRespon
               aria-label="Второй вопрос кросстабуляции"
             />
           </div>
-          <div style={{ marginTop: 12 }}>
+          <div style={{ marginTop: 'var(--space-12px)' }}>
             {!rowId || !colId ? (
               <span style={{ color: 'var(--app-text-secondary)' }}>
                 Выберите два вопроса, например «Курс» и «Оценка сервиса», чтобы увидеть, как ответы
@@ -322,12 +325,12 @@ export const SurveyQuantTab = ({ surveyId, results, excludeFlagged, onOpenRespon
             ) : crosstabErr ? (
               <Alert type="error" showIcon message={crosstabErr} />
             ) : (
-              <Spin spinning={crosstabLoading}>
+              <Loading spinning={crosstabLoading}>
                 {crosstab && <CrosstabView result={crosstab} />}
-              </Spin>
+              </Loading>
             )}
           </div>
-        </Card>
+        </AppCard>
       )}
 
       {shown.length > 0 && (

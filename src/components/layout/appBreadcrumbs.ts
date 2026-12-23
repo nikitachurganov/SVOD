@@ -46,14 +46,18 @@ export const getBreadcrumbsForPath = (
   if (pathname === studies.path) return [home, { title: studies.title }];
   if (pathname === projects.path) return [home, { title: projects.title }];
   if (pathname === examples.path) return [home, { title: examples.title }];
+  if (pathname.startsWith('/surveys/screens/')) {
+    return [home, { title: 'Тесты', path: '/surveys/studies' }, { title: 'Экраны' }];
+  }
   if (pathname === '/surveys/templates') return [home, { title: 'Шаблоны опросов' }];
-  if (pathname === '/surveys/new' || pathname === '/surveys/new/survey') {
+  if (pathname === '/surveys/new' || pathname === '/surveys/new/survey' || pathname === '/surveys/new/screens') {
     const project = new URLSearchParams(location.search).get('project');
     const parents = project
       ? [home, ...(classic ? [] : [projects]), { title: 'Проект', path: `/surveys/projects/${encodeURIComponent(project)}` }]
       : [home];
     if (pathname === '/surveys/new') return [...parents, { title: 'Новый тест' }];
-    return [...parents, { title: 'Новый тест', path: '/surveys/new' + location.search }, { title: 'Опрос' }];
+    const query = pathname.endsWith('/survey') ? location.search : project ? '?' + new URLSearchParams({ project }) : '';
+    return [...parents, { title: 'Новый тест', path: '/surveys/new' + query }, { title: pathname.endsWith('/screens') ? 'Экраны' : 'Опрос' }];
   }
 
   const exampleMatch = pathname.match(/^\/surveys\/examples\/([^/]+)$/);

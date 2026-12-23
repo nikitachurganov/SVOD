@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { PageControls } from '@/shared/ui/PageControls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as Pagination from '@/components/ui/pagination';
 import { figmaDesignsFor } from '../figma';
@@ -9,7 +11,7 @@ const meta = {
   parameters: {
     design: figmaDesignsFor('navigation-pagination--default'),
     docs: { description: { component: 'Позволяет перейти к соседней или конкретной странице списка.' } },
-    sourceFiles: ['src/components/ui/pagination.tsx'],
+    sourceFiles: ['src/shared/ui/PageControls.tsx', 'src/components/ui/pagination.tsx'],
   },
   render: ({ page = 1 }) => (
     <Pagination.Pagination>
@@ -29,3 +31,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: 'Pagination' };
+
+function ResultsPager() {
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(20);
+  return <PageControls current={page} total={243} pageSize={size} pageSizeOptions={[20, 50, 100]}
+    onChange={(next, limit) => { setPage(next); setSize(limit); }} />;
+}
+
+export const Results: StoryObj = { name: 'Страницы ответов', render: () => <ResultsPager /> };

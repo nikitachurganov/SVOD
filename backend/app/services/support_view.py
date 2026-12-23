@@ -5,7 +5,7 @@ import secrets
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.constants import team_roles
 from app.constants.roles import ROLE_ADMIN
@@ -17,12 +17,20 @@ from app.models.subscription import Subscription
 from app.models.support import SupportSession, now
 from app.models.survey import Survey, SurveyProject
 from app.models.user import User
+from app.schemas.support import ViewOptions
 from app.repositories import (
     billing_repository,
-    survey_repository,
     token_grant_repository,
 )
-from app.services import billing_guard, billing_service, survey_results
+from app.services import (
+    billing_guard,
+    billing_service,
+    organization_service,
+    survey_methodology_service,
+    survey_results,
+    survey_service,
+    survey_template_service,
+)
 from app.services import team_billing_service as team
 from app.services.support_common import allowed, audit, digest, require
 
@@ -88,15 +96,10 @@ async def lookup(db, admin, secret, auth):
     return s
 
 
-async def quotas(db, user, oid):
-    current = now()
-    if oid and settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED:
-        state = await team.get_state(db, oid, current)
-        used, limit, _ = team.spent_of(state)
-        return team.entitlements_of(state), dict(used=used, limit=limit, extra=state.purchased_tokens)
+async def personal_entitlements(db, uid, current):
     if not settings.BILLING_ENABLED:
-        return billing_service.unlimited_entitlements(current), {}
-    sub = await billing_repository.get_subscription(db, user.id)
+        return billing_service.unlimited_entitlements(current)
+    sub = await billing_repository.get_subscription(db, uid)
     if not sub:
         sub = Subscription(
             plan_code="start",
@@ -106,7 +109,18 @@ async def quotas(db, user, oid):
             current_period_end=current + timedelta(days=30),
             cancel_at_period_end=False,
         )
-    ent = billing_service.resolve_entitlements(sub, current, settings.BILLING_PAST_DUE_GRACE_DAYS)
+    return billing_service.resolve_entitlements(sub, current, settings.BILLING_PAST_DUE_GRACE_DAYS)
+
+
+async def quotas(db, user, oid):
+    current = now()
+    if oid and settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED:
+        state = await team.get_state(db, oid, current)
+        used, limit, _ = team.spent_of(state)
+        return team.entitlements_of(state), dict(used=used, limit=limit, extra=state.purchased_tokens)
+    ent = await personal_entitlements(db, user.id, current)
+    if not ent.billing_enabled:
+        return ent, {}
     usage = await billing_repository.get_usage(db, user.id, ent.ai_window_start)
     return ent, dict(
         used=usage.get(billing_service.METRIC_AI_TOKENS, 0),
@@ -115,8 +129,8 @@ async def quotas(db, user, oid):
     )
 
 
-# Only survey definitions may leave the server. In particular no saved form values, URLs,
-# file metadata, answer samples or respondent-provided option labels.
+# Strip saved values, URLs and file metadata from form definitions.
+# Responses are read separately through the same scoped services as the customer's UI.
 SAFE_KEYS = set(
     "id title fields next ending type label description required options children config isOther min max minLabel maxLabel jumps rules logic show fallback branches when then to op match values conditions target operator optionId fieldId mode methodology step scale from to".split()
 )
@@ -160,7 +174,11 @@ def question_counts(pages, results):
                 labels[field.get("id")].update(["Да", "Нет"])
     for q in results:
         # Unknown option values can contain free text. Only authored labels are safe.
-        item = q.model_dump(include={"label", "answered", "shown", "mean", "median", "kind"})
+        item = q.model_dump(include={
+            "field_id", "label", "type", "methodology", "answered", "shown", "mean",
+            "median", "kind", "mode", "std", "distribution",
+        })
+        item["samples"] = []
         item["options"] = [o.model_dump() for o in q.options if o.label in labels.get(q.field_id, set())]
         yield item
 
@@ -247,7 +265,7 @@ async def projection(db, user, resource, oid, project_id, survey_id, exclude_fla
                     Survey.project_id,
                     Survey.anonymous,
                     Survey.closes_at,
-                ).where(Survey.id == survey_id, Survey.organization_id == oid)
+                ).where(Survey.id == survey_id, Survey.organization_id == oid, Survey.kind == "survey")
             )
         ).first()
         require(row and (not project_id or row.project_id == project_id), 404, "Опрос недоступен")
@@ -255,11 +273,13 @@ async def projection(db, user, resource, oid, project_id, survey_id, exclude_fla
         data["survey"]["pages"] = clean(row.pages)
         if resource == "results":
             enforced = data["enforced"]
-            cap = min(10000, ent.plan.max_analyzed_responses) if enforced else 10000
-            rows = await survey_repository.list_responses(db, survey_id, limit=cap)
+            analysis = await billing_guard.load_analysis(
+                db, user, survey_id, ceiling=survey_service.MAX_RESULTS_ROWS,
+                exclude_flagged=exclude_flagged, organization_id=oid, resolved_entitlements=ent,
+            )
             permitted = not enforced or billing_guard.FEATURE_QUALITY_FILTER in ent.plan.features
             result = survey_results.build_results(
-                data["survey"]["pages"], rows, exclude_flagged=exclude_flagged and permitted
+                data["survey"]["pages"], analysis.rows, exclude_flagged=analysis.exclude_flagged
             )
             data["results"] = result.model_dump(
                 include={
@@ -269,6 +289,9 @@ async def projection(db, user, resource, oid, project_id, survey_id, exclude_fla
                     "exclude_flagged",
                     "completion_rate",
                     "median_duration_seconds",
+                    "mean_duration_seconds",
+                    "first_response_at",
+                    "last_response_at",
                     "responses_by_day",
                     "metrics",
                 }
@@ -282,7 +305,126 @@ async def projection(db, user, resource, oid, project_id, survey_id, exclude_fla
     return data
 
 
-async def view(db, admin, secret, auth, resource, **params):
+def safe_survey(row):
+    item = row.model_dump(exclude={"author", "public_token", "pages", "methodology_meta"})
+    author = row.author.model_dump(exclude={"email"}) if row.author else None
+    if author:
+        author["email"] = ""
+    item.update(author=author, public_token="")
+    if hasattr(row, "pages"):
+        item.update(pages=clean(row.pages), methodology_meta=None)
+    return item
+
+
+async def workspace(db, user, screen, filters, template_id, oid, project_id, survey_id, exclude_flagged, options: ViewOptions):
+    """Normal UI response shapes. Only explicit read operations can run for the customer."""
+    if screen == "account":
+        return dict(
+            id=user.id, firstName=user.first_name, lastName=user.last_name, middleName=user.middle_name,
+            email="", phoneNumber="", avatarUrl=None, avatarColor=user.avatar_color,
+            createdAt=user.created_at, role="user", emailVerified=user.email_verified_at is not None,
+        )
+    if screen == "subscription":
+        ent = await personal_entitlements(db, user.id, now())
+        summary = await billing_service.read_subscription_summary(db, user, ent)
+        return summary.model_copy(update={"plan_request": None})
+    if screen == "plans":
+        from app.api.routes.billing import get_plans
+
+        return await get_plans()
+    if screen == "templates":
+        return survey_template_service.list_templates()
+    if screen == "template":
+        require(template_id, 404)
+        return survey_template_service.get_template(template_id)
+    if screen == "methodologies":
+        return survey_methodology_service.get_catalog()
+
+    membership = (
+        select(Org.id, Org.name, Org.created_at, Org.updated_at, Org.owner_user_id, Member.role_tag)
+        .join(Member, Member.organization_id == Org.id)
+        .where(Member.user_id == user.id, Org.service == "surveys")
+    )
+    if screen == "teams":
+        teams = []
+        for org in await db.execute(membership.order_by(Org.created_at, Org.id)):
+            if settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED:
+                ent = await team.entitlements(db, org.id)
+            else:
+                ent = await personal_entitlements(db, org.owner_user_id, now())
+            teams.append(dict(
+                id=org.id, name=org.name, description=None, owner_user_id=org.owner_user_id,
+                my_role=team_roles.normalize_role(org.role_tag),
+                members_count=await db.scalar(select(func.count()).where(Member.organization_id == org.id)),
+                plan_code=ent.plan.code if ent.billing_enabled else None,
+                created_at=org.created_at, updated_at=org.updated_at,
+            ))
+        return teams
+
+    require(oid, 404, "Команда недоступна")
+    org = (await db.execute(membership.where(Org.id == oid))).first()
+    require(org, 404, "Команда недоступна")
+    if screen == "members":
+        members = await organization_service.list_members(db, oid, user)
+        return [
+            dict(id=m.id, role_tag=m.role_tag, joined_at=m.joined_at, token_plus_limit=m.token_plus_limit,
+                 user=m.user.model_copy(update={"email": ""}))
+            for m in members
+        ]
+    if screen == "billing":
+        if not (settings.BILLING_ENABLED and settings.TEAM_BILLING_ENABLED):
+            return None
+        state = await team.get_state(db, oid)
+        return team.build_summary(oid, state, can_buy=team_roles.can_manage_billing(org.role_tag))
+    if screen == "projects":
+        return await survey_service.list_projects(db, user, oid)
+    pid = str(project_id) if project_id else None
+    if screen == "project":
+        require(pid, 404)
+        project = await survey_service.get_project(db, user, pid)
+        require(project.organization_id == str(oid), 404)
+        return project
+    if screen == "counts":
+        return await survey_service.get_counts(db, user, oid, pid)
+    if screen == "list":
+        surveys = await survey_service.list_surveys(db, user, oid, project_id=pid, **filters)
+        return [safe_survey(row) for row in surveys]
+    require(survey_id, 404, "Опрос недоступен")
+    sid = str(survey_id)
+    if screen == "detail":
+        return safe_survey(await survey_service.get_survey(db, user, sid, organization_id=oid))
+    if screen == "responses":
+        return await survey_service.list_responses(
+            db, user, sid, organization_id=oid, limit=options.limit or 50, offset=options.offset,
+            flagged=options.flagged, newest_first=options.order == "newest",
+        )
+    if screen == "response" and options.response_id:
+        return await survey_service.get_response_detail(
+            db, user, sid, str(options.response_id), organization_id=oid
+        )
+    if screen == "summary":
+        return await survey_service.get_ai_summary(db, user, sid, organization_id=oid)
+    if screen == "external":
+        require(not options.limit or options.limit <= 10, 422)
+        return await survey_service.list_external_analyses(
+            db, user, sid, organization_id=oid, limit=options.limit or 5, offset=options.offset
+        )
+    if screen in ("analytics", "answers", "crosstab"):
+        # The normal personal billing lookup can create a subscription. Resolve it read-only.
+        ent, _ = await quotas(db, user, oid)
+        analysis = dict(organization_id=oid, exclude_flagged=exclude_flagged, resolved_entitlements=ent)
+        if screen == "analytics":
+            return await survey_service.get_results(db, user, sid, **analysis)
+        if screen == "answers" and options.field_id:
+            return await survey_service.get_question_answers(
+                db, user, sid, options.field_id, limit=options.limit or 20, offset=options.offset, **analysis
+            )
+        if screen == "crosstab" and options.row and options.col:
+            return await survey_service.get_crosstab(db, user, sid, options.row, options.col, **analysis)
+    raise HTTPException(404, "Раздел недоступен")
+
+
+async def view(db, admin, secret, auth, resource, *, options, screen="", filters=None, template_id=None, **params):
     s = await lookup(db, admin, secret, auth)
     user = await db.get(User, s.customer_id)
     if (
@@ -296,7 +438,10 @@ async def view(db, admin, secret, auth, resource, **params):
     data = dict(name=user.full_name, expires_at=s.expires_at, server_time=now())
     if resource != "session":
         try:
-            data.update(await projection(db, user, resource, **params))
+            if resource == "workspace":
+                data["payload"] = await workspace(db, user, screen, filters, template_id, options=options, **params)
+            else:
+                data.update(await projection(db, user, resource, **params))
         except HTTPException as exc:
             audit(db, "view.denied", s.id, admin.id, user.id, result=str(exc.status_code))
             await db.commit()
@@ -305,13 +450,16 @@ async def view(db, admin, secret, auth, resource, **params):
             close(db, s, "expired")
             await db.commit()
             raise HTTPException(410, "Просмотр завершён")
+        target = params.get("survey_id") or params.get("project_id") or params.get("oid") or data.get("team_id")
+        if resource == "workspace" and screen == "response":
+            target = options.response_id
         data["request_id"] = audit(
             db,
-            "view." + resource,
+            "view." + (screen if resource == "workspace" else resource),
             s.id,
             admin.id,
             user.id,
-            reason=str(params.get("survey_id") or params.get("project_id") or data["team_id"] or ""),
+            reason=str(target or ""),
         )
     await db.commit()
     return data

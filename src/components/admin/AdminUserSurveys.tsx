@@ -1,16 +1,22 @@
 import { Drawer } from '@/components/ui/drawer';
 import { useEffect, useState } from 'react';
-import { Skeleton, Switch, Table, Tag } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { PageControls } from '@/shared/ui/PageControls';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Switch } from '@/components/ui/fields/choices';
+import { ChevronDown, ChevronRight, Folder, ListChecks } from 'lucide-react';
+import { AppButton } from '@/shared/ui/AppButton';
+import { ResearchStatus } from '@/shared/ui/survey/ResearchStatus';
+import './admin-user.css';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   adminErrorText,
   getAdminSurveyResponse,
   listAdminSurveyResponses,
   listAdminUserSurveys,
 } from '../../shared/api/admin.api';
-import type { SurveyStatus } from '../../shared/api/surveys.api';
-import { SURVEY_STATUS_COLOR, SURVEY_STATUS_LABEL } from '../../pages/surveyStatus';
+import { pluralizeResponses } from '../../pages/surveyStatus';
 import { SurveyResponseDrawer } from '../../shared/ui/survey/SurveyResponseDrawer';
 import {
   QUALITY_STATUS_COLOR,
@@ -26,12 +32,8 @@ const RESPONSES_PAGE = 25;
 
 /** What the survey says about who answered it: how many browsers, how many responses are known */
 const respondentsTitle = (data: AdminResponsesPage | null): string => {
-  if (!data || data.total === 0) return 'Кто отвечал';
-  if (data.identified === 0) return 'Кто отвечал: у ответов нет кода браузера';
-  const unknown = data.total - data.identified;
-  return `Разных браузеров: ${data.respondents}, ответов с кодом: ${data.identified}${
-    unknown > 0 ? `, без кода: ${unknown}` : ''
-  }`;
+  if (!data?.identified) return 'Почему у ответов нет кода браузера?';
+  return `По всему опросу · Браузеров: ${data.respondents} · Ответов с кодом: ${data.identified}`;
 };
 
 /** The responses of one survey: when they came, how long they took, what was said */
@@ -69,120 +71,61 @@ const SurveyResponsesPanel = ({
   }, [surveyId, key, page, flaggedOnly]);
 
   const current = loaded && loaded.key === key ? loaded : null;
-  const data = current?.data ?? loaded?.data ?? null;
+  const data = current?.data ?? null;
   const error = current?.error ?? null;
   const loading = current === null;
-
-  const columns: ColumnsType<AdminResponseItem> = [
-    { title: '№', dataIndex: 'number', key: 'number', width: 60 },
-    {
-      title: 'Когда',
-      dataIndex: 'submitted_at',
-      key: 'at',
-      width: 150,
-      render: (value: string) => formatDateTime(value),
-    },
-    {
-      title: 'Респондент',
-      key: 'respondent',
-      width: 150,
-      render: (_, row) => {
-        if (!row.respondent_code) return <span style={muted}>не определён</span>;
-        const notes = [
-          row.repeats_in_survey > 1 ? `${row.repeats_in_survey} раза в этом опросе` : '',
-          row.other_surveys > 0 ? `ещё ${row.other_surveys} опр.` : '',
-        ].filter(Boolean);
-        return (
-          <div>
-            <Tag color={row.repeats_in_survey > 1 ? 'orange' : 'default'} style={{ marginInlineEnd: 0 }}>
-              {row.respondent_code}
-            </Tag>
-            {notes.length > 0 ? <div style={{ fontSize: 12, ...muted }}>{notes.join(', ')}</div> : null}
-          </div>
-        );
-      },
-    },
-    {
-      title: 'Заполнение',
-      dataIndex: 'duration_seconds',
-      key: 'duration',
-      width: 110,
-      render: (value: number | null) => formatDuration(value),
-    },
-    {
-      title: 'Качество',
-      dataIndex: 'quality_status',
-      key: 'quality',
-      width: 140,
-      render: (status: AdminResponseItem['quality_status']) => (
-        <Tag color={QUALITY_STATUS_COLOR[status]}>{QUALITY_STATUS_LABEL[status]}</Tag>
-      ),
-    },
-    {
-      title: 'Ответ',
-      key: 'preview',
-      render: (_, row) =>
-        row.preview.length === 0 ? (
-          <span style={muted}>—</span>
-        ) : (
-          <div>
-            {row.preview.slice(0, 2).map((item) => (
-              <div key={item.label} style={{ fontSize: 12 }}>
-                <span style={muted}>{item.label}: </span>
-                {item.text}
-              </div>
-            ))}
-          </div>
-        ),
-    },
-  ];
-
-  const handleChange = (pagination: TablePaginationConfig) => setPage(pagination.current ?? 1);
 
   return (
     <>
       <Drawer
         open={survey !== null}
         onClose={onClose}
-        size={820}
-        destroyOnHidden
+        size={600}
         title={survey ? `Ответы: ${survey.name}` : 'Ответы'}
       >
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          title={respondentsTitle(data)}
-          description="Код вроде Р-4F2A91 — это анонимный идентификатор браузера, а не человека: имени, почты и IP мы не храним. Один человек с другого устройства или в режиме инкогнито получит другой код, а общий компьютер даст один код на нескольких людей. Ответы, пришедшие до включения учёта, и ответы тех, кто отключил отслеживание, кода не имеют."
-        />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <Switch checked={flaggedOnly} onChange={(value) => {
-            setFlaggedOnly(value);
-            setPage(1);
-          }} />
-          <span>Только с замечаниями{data ? ` (всего ${data.flagged})` : ''}</span>
+        <div className="admin-response-list">
+          <div className="admin-response-filter">
+            <Switch
+              checked={flaggedOnly}
+              aria-label="Только с замечаниями"
+              onChange={(value) => {
+                setFlaggedOnly(value);
+                setPage(1);
+              }}
+            />
+            Только с замечаниями{data && ` (${data.flagged})`}
+          </div>
+          {error && <Alert type="error" showIcon title="Не удалось загрузить ответы" description={error} />}
+          {loading && <LoadingBlock />}
+          {data && (
+            <>
+              {data.items.length > 0 ? (
+                <>
+                  <details className="admin-user-section">
+                    <summary>{respondentsTitle(data)}<ChevronDown size={16} aria-hidden /></summary>
+                    <div style={muted}>
+                      Код относится к браузеру. У одного человека может быть несколько кодов, а у нескольких
+                      людей за общим компьютером — один. При отключённом отслеживании кода нет.
+                    </div>
+                  </details>
+                  {data.items.map((row) => (
+                    <ResponseRow key={row.id} row={row} onOpen={() => setOpenId(row.id)} />
+                  ))}
+                </>
+              ) : (
+                <div style={muted}>{flaggedOnly ? 'Нет ответов с замечаниями' : 'Ответов пока нет'}</div>
+              )}
+              <PageControls
+                size="small"
+                current={page}
+                pageSize={RESPONSES_PAGE}
+                total={data.total}
+                hideOnSinglePage
+                onChange={setPage}
+              />
+            </>
+          )}
         </div>
-        {error ? (
-          <Alert type="error" showIcon title="Не удалось загрузить ответы" description={error} />
-        ) : (
-          <Table<AdminResponseItem>
-            rowKey="id"
-            size="small"
-            loading={loading}
-            columns={columns}
-            dataSource={data?.items ?? []}
-            pagination={{
-              current: page,
-              pageSize: RESPONSES_PAGE,
-              total: data?.total ?? 0,
-              showSizeChanger: false,
-              hideOnSinglePage: true,
-            }}
-            onChange={handleChange}
-            onRow={(row) => ({ onClick: () => setOpenId(row.id), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: 'Ответов пока нет' }}
-          />
-        )}
       </Drawer>
       {surveyId ? (
         <SurveyResponseDrawer
@@ -197,7 +140,75 @@ const SurveyResponsesPanel = ({
   );
 };
 
-/** The surveys a person made, with how many responses each has; a click opens the responses */
+function ResponseRow({ row, onOpen }: { row: AdminResponseItem; onOpen: () => void }) {
+  const notes = [
+    row.respondent_code,
+    row.repeats_in_survey > 1 && `${row.repeats_in_survey} раза в этом опросе`,
+    row.other_surveys > 0 && `ещё в опросах: ${row.other_surveys}`,
+  ].filter(Boolean);
+  return (
+    <button className="admin-response-row" type="button" onClick={onOpen}>
+      <span className="admin-response-heading">
+        <strong>Ответ №{row.number}</strong>
+        <span>{formatDateTime(row.submitted_at)} · {formatDuration(row.duration_seconds)}</span>
+        {row.quality_status !== 'ok' && (
+          <Tag tone={statusTone(QUALITY_STATUS_COLOR[row.quality_status])}>{QUALITY_STATUS_LABEL[row.quality_status]}</Tag>
+        )}
+        <ChevronRight size={16} aria-hidden />
+      </span>
+      {row.preview.slice(0, 2).map((item, index) => (
+        <span key={index} className="admin-response-preview">
+          <span style={muted}>{item.label} </span>{item.text}
+        </span>
+      ))}
+      {notes.length > 0 && <small style={muted}>{notes.join(' · ')}</small>}
+    </button>
+  );
+}
+
+function SurveyCard({ survey, onResponses }: { survey: AdminSurveyItem; onResponses: () => void }) {
+  const notes = [
+    survey.last_response_at && `Последний ответ ${formatDateTime(survey.last_response_at)}`,
+    survey.identified_count > 0 && `Браузеров: ${survey.respondents_count}`,
+    survey.respondents_count < survey.identified_count && 'есть повторы',
+    survey.demo_count > 0 && `Тестовых: ${survey.demo_count}`,
+    survey.locked_count > 0 && `Сверх квоты: ${survey.locked_count}`,
+  ].filter(Boolean);
+  const location = [survey.team_name, survey.project_name].filter(Boolean).join(' / ');
+  return (
+    <details className="admin-survey-card">
+      <summary>
+        <span className="admin-survey-title">
+          <strong>{survey.name || 'Без названия'}</strong>
+          {location && <small><Folder size={13} aria-hidden />{location}</small>}
+        </span>
+        <span className="admin-survey-stats">
+          <ResearchStatus status={survey.status} />
+          <span>Вопросов: {survey.questions_count}</span>
+          <span>{pluralizeResponses(survey.responses_count)}</span>
+        </span>
+        <ChevronDown size={16} aria-hidden />
+      </summary>
+      <div className="admin-survey-content">
+        <div className="admin-survey-toolbar">
+          <strong>Вопросы</strong>
+          <AppButton size="small" onClick={onResponses} disabled={survey.responses_count <= survey.locked_count}>
+            Ответы
+          </AppButton>
+        </div>
+        {survey.question_labels?.length ? (
+          <ol>
+            {survey.question_labels.map((label, index) => <li key={index}>{label}</li>)}
+          </ol>
+        ) : (
+          <span style={muted}>{survey.questions_count ? 'Список вопросов недоступен' : 'Вопросов пока нет'}</span>
+        )}
+        {notes.length > 0 && <small style={muted}>{notes.join(' · ')}</small>}
+      </div>
+    </details>
+  );
+}
+
 export const AdminUserSurveys = ({ userId }: { userId: string }) => {
   const [loaded, setLoaded] = useState<{ userId: string; items: AdminSurveyItem[] | null; error: string | null } | null>(null);
   const [selected, setSelected] = useState<AdminSurveyItem | null>(null);
@@ -222,89 +233,25 @@ export const AdminUserSurveys = ({ userId }: { userId: string }) => {
   const items = current?.items ?? null;
   const error = current?.error ?? null;
 
-  const columns: ColumnsType<AdminSurveyItem> = [
-    {
-      title: 'Опрос',
-      key: 'name',
-      render: (_, row) => (
-        <div>
-          <div>{row.name}</div>
-          <div style={{ fontSize: 12, ...muted }}>
-            {row.team_name}
-            {row.project_name ? ` · ${row.project_name}` : ''}
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: 'Статус',
-      dataIndex: 'status',
-      key: 'status',
-      width: 110,
-      render: (value: SurveyStatus) => (
-        <Tag color={SURVEY_STATUS_COLOR[value] ?? 'default'}>{SURVEY_STATUS_LABEL[value] ?? value}</Tag>
-      ),
-    },
-    { title: 'Вопросов', dataIndex: 'questions_count', key: 'questions', width: 90 },
-    {
-      title: 'Ответов',
-      key: 'responses',
-      width: 110,
-      render: (_, row) => {
-        const notes = [
-          row.locked_count > 0 ? `${row.locked_count} сверх квоты` : '',
-          row.demo_count > 0 ? `${row.demo_count} тестовых` : '',
-        ].filter(Boolean);
-        return (
-          <div>
-            {row.responses_count}
-            {notes.length > 0 ? <div style={{ fontSize: 12, ...muted }}>{notes.join(', ')}</div> : null}
-          </div>
-        );
-      },
-    },
-    {
-      title: 'Браузеров',
-      key: 'respondents',
-      width: 110,
-      render: (_, row) =>
-        row.identified_count === 0 ? (
-          <span style={muted}>—</span>
-        ) : (
-          <div>
-            {row.respondents_count}
-            {row.respondents_count < row.identified_count ? (
-              <div style={{ fontSize: 12, ...muted }}>есть повторы</div>
-            ) : null}
-          </div>
-        ),
-    },
-    {
-      title: 'Последний ответ',
-      dataIndex: 'last_response_at',
-      key: 'last',
-      width: 150,
-      render: (value: string | null) => (value ? formatDateTime(value) : <span style={muted}>нет</span>),
-    },
-  ];
-
   if (error) {
     return <Alert type="error" showIcon title="Не удалось загрузить опросы" description={error} />;
   }
-  if (!items) return <Skeleton active paragraph={{ rows: 6 }} />;
+  if (!items) return <LoadingBlock rows={6} />;
 
+  if (!items.length) {
+    return (
+      <div className="admin-surveys-empty">
+        <ListChecks size={28} aria-hidden />
+        <span>У пользователя пока нет опросов</span>
+      </div>
+    );
+  }
   return (
-    <>
-      <Table<AdminSurveyItem>
-        rowKey="id"
-        size="small"
-        columns={columns}
-        dataSource={items}
-        pagination={false}
-        onRow={(row) => ({ onClick: () => setSelected(row), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: 'Человек пока не делал опросов' }}
-      />
+    <div className="admin-surveys">
+      {items.map((survey) => (
+        <SurveyCard key={survey.id} survey={survey} onResponses={() => setSelected(survey)} />
+      ))}
       <SurveyResponsesPanel key={selected?.id ?? 'none'} survey={selected} onClose={() => setSelected(null)} />
-    </>
+    </div>
   );
 };

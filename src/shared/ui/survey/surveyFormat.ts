@@ -68,7 +68,7 @@ export const QUALITY_STATUS_LABEL = {
 export const QUALITY_STATUS_COLOR = {
   ok: 'green',
   review: 'gold',
-  flagged: 'orange',
+  flagged: 'error',
 } as const;
 
 const OTHER_PREFIX = '__other__:';

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Input, Select, Skeleton } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Input } from '@/components/ui/input';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -219,7 +221,7 @@ export const UpgradeFlowPage = () => {
     return (
       <div className="upgrade-flow">
         <div className="upgrade-flow__main">
-          <Skeleton active paragraph={{ rows: 10 }} />
+          <LoadingBlock rows={10} />
         </div>
       </div>
     );
@@ -422,7 +424,7 @@ export const UpgradeFlowPage = () => {
         {ownTeams.length > 0 ? 'Команда' : 'Название команды'}
       </label>
       {ownTeams.length > 0 ? (
-        <Select<string>
+        <OptionsSelect<string>
           id={chosenTeam === NEW_TEAM ? undefined : 'upgrade-team-name'}
           className="upgrade-team__select"
           value={chosenTeam}
@@ -442,7 +444,7 @@ export const UpgradeFlowPage = () => {
             value={newTeamName}
             maxLength={255}
             disabled={creatingTeam}
-            status={teamNameError ? 'error' : undefined}
+            aria-invalid={Boolean(teamNameError)}
             placeholder="Например, «Тесты продукта»"
             onChange={(event) => {
               setTeamName(event.target.value);
@@ -547,7 +549,6 @@ export const UpgradeFlowPage = () => {
           if (seatsModal !== null) setSeats(Math.max(seatsModal, occupied));
           setSeatsModal(null);
         }}
-        destroyOnHidden
       >
         <p className="billing-note" style={{ marginTop: 0 }}>
           Места можно купить заранее: они пригодятся, когда вы позовёте людей. Меньше, чем уже занято ({occupied}),
@@ -573,7 +574,7 @@ export const UpgradeFlowPage = () => {
         Защищённая страница платёжного сервиса ЮKassa откроется в новой вкладке. Подписка не продлевается сама:
         когда срок подойдёт к концу, мы напомним, и вы оплатите ещё раз.
       </p>
-      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 'var(--space-16px)' }} /> : null}
       <div className="upgrade-layout">
         <div className="upgrade-card upgrade-card--plain">
           <ConsentChecklist accepted={accepted} onChange={setAccepted} disabled={busy} />
@@ -585,7 +586,7 @@ export const UpgradeFlowPage = () => {
             loading={busy}
             disabled={!allAccepted(accepted) || total === null}
             onClick={() => void pay()}
-            style={{ marginTop: 20 }}
+            style={{ marginTop: 'var(--space-20px)' }}
           >
             Перейти к оплате
           </Button>

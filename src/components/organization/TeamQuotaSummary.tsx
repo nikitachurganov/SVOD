@@ -1,4 +1,4 @@
-import { Progress } from 'antd';
+import { Progress } from '@/components/ui/display';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { IS_CLASSIC } from '../../shared/config/design';
 import { daysWord } from '../billing/billingText';
@@ -85,7 +85,6 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
         {limit !== null ? (
           <Progress
             percent={sharePercent(usage.seats_used, limit).value}
-            showInfo={false}
             size="small"
             status={full ? 'exception' : 'normal'}
           />
@@ -105,7 +104,6 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
             <>
               <Progress
                 percent={sharePercent(team.subscription.quota - team.subscription.remaining, team.subscription.quota).value}
-                showInfo={false}
                 size="small"
                 status={team.ai_mode === 'suspended' ? 'exception' : 'normal'}
               />
@@ -133,7 +131,6 @@ export const TeamQuotaSummary = ({ usage, canBuy, onBuy, manages, team = null }:
           <strong className="team-quota__value team-quota__value--big">{poolPercent.text}</strong>
           <Progress
             percent={poolPercent.value}
-            showInfo={false}
             size="small"
             status={poolPercent.value >= 90 ? 'exception' : 'normal'}
           />

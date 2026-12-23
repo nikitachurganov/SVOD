@@ -45,7 +45,7 @@ export const SubscriptionHowItWorks = ({ subscription, seatMode }: Props) => {
 
   return (
     <>
-      <h3 className="profile-page__section-title" style={{ marginTop: 24 }}>
+      <h3 className="profile-page__section-title" style={{ marginTop: 'var(--space-24px)' }}>
         Как устроена подписка
       </h3>
       {seatMode && shown && shown.billing_enabled && activeOrganization ? (

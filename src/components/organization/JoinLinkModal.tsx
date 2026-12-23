@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Input, Spin, Switch, Typography } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
@@ -64,19 +66,19 @@ export const JoinLinkModal = ({ open, organizationId, onClose }: Props) => {
       footer={<Button type="primary" onClick={onClose}>Готово</Button>}
       width={560}
     >
-      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
+      <p className="text-[var(--app-text-secondary)]" style={{ fontSize: 13 }}>
         Отправьте ссылку коллегам в чат или рассылку. По ней человек зарегистрируется (или войдёт)
         и подаст заявку — она появится на вкладке «Заявки на вступление», и вы решите, принять ли её.
-      </Typography.Paragraph>
+      </p>
 
-      {error ? <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} /> : null}
+      {error ? <Alert type="error" showIcon message={error} style={{ marginBottom: 'var(--space-12px)' }} /> : null}
 
       {!link ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
-          <Spin />
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-24px)' }}>
+          <Loading />
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 16 }}>
+        <div style={{ display: 'grid', gap: 'var(--space-16px)' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
             <Switch
               checked={link.enabled}
@@ -88,7 +90,7 @@ export const JoinLinkModal = ({ open, organizationId, onClose }: Props) => {
 
           {link.enabled && link.url ? (
             <>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-8px)' }}>
                 <Input value={localizeAppLink(link.url)} readOnly onFocus={(e) => e.target.select()} aria-label="Ссылка-приглашение" />
                 <Button
                   type="primary"
@@ -115,9 +117,9 @@ export const JoinLinkModal = ({ open, organizationId, onClose }: Props) => {
               </Popconfirm>
             </>
           ) : (
-            <Typography.Text type="secondary">
+            <span className="text-[var(--app-text-secondary)]">
               Включите ссылку, чтобы по ней можно было подать заявку на вступление.
-            </Typography.Text>
+            </span>
           )}
         </div>
       )}

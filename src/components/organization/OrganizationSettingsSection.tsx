@@ -1,6 +1,14 @@
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, Form, Input, Progress, Select, Switch, Tag, Tooltip } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Input as TextInput } from '@/components/ui/input';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
+import { Tag } from '@/components/ui/tag';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
+import { Progress } from '@/components/ui/display';
+import { Switch } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -189,7 +197,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
         </div>
 
         <section className="org-settings__group org-settings__general-tab" aria-label="Профиль команды">
-          <Card className="org-settings__tile" styles={{ body: { padding: 16 } }}>
+          <AppCard className="org-settings__tile" bodyStyle={{ padding: 16 }}>
             {editingProfile && isOwner ? (
               <Form
                 className="org-settings__form"
@@ -200,12 +208,12 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                 onFinish={(values) => void handleSave(values)}
               >
                 <Form.Item name="name" label="Название команды" rules={[{ required: true, whitespace: true, message: 'Введите название команды' }]}>
-                  <Input maxLength={255} autoFocus />
+                  <TextInput maxLength={255} autoFocus />
                 </Form.Item>
                 <Form.Item name="description" label="Описание" extra="Видно всем участникам команды.">
                   <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={1000} showCount placeholder="Например, команда тестирования продукта." />
                 </Form.Item>
-                {saveError && <Alert type="error" message="Не удалось сохранить изменения" description={saveError} showIcon style={{ marginBottom: 16 }} />}
+                {saveError && <Alert type="error" message="Не удалось сохранить изменения" description={saveError} showIcon style={{ marginBottom: 'var(--space-16px)' }} />}
                 <div className="org-settings__form-actions">
                   <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saveBusy}>Сохранить</Button>
                   <Button disabled={saveBusy} onClick={() => { setEditingProfile(false); setSaveError(null); }}>Отмена</Button>
@@ -226,22 +234,22 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                   </div>
                 </dl>
                 {isOwner && (
-                  <Tooltip title="Редактировать">
+                  <AppTooltip title="Редактировать">
                     <Button
                       className="org-settings__profile-edit"
                       icon={<EditOutlined />}
                       aria-label="Редактировать профиль команды"
                       onClick={() => { setSaveError(null); setEditingProfile(true); }}
                     />
-                  </Tooltip>
+                  </AppTooltip>
                 )}
               </div>
             )}
-          </Card>
+          </AppCard>
         </section>
         {/* @ts-expect-error heterogeneous icon tuples are normalized at render time */}
-        <section className="org-settings__group org-settings__future-group org-settings__connections-tab" aria-labelledby="future-integrations"><div className="org-settings__group-heading org-settings__group-heading--split"><div><h3 id="future-integrations">Интеграции</h3><p>Подключайте привычные сервисы, чтобы работать с опросами в одном месте.</p></div></div><Card className="org-settings__tile" styles={{ body: { padding: 20 } }}><div className="org-settings__integration-grid">{[['Yandex Mail', MailOutlined, 'yellow'], ['Telegram', MessageOutlined, 'blue'], ['MAX', MessageOutlined, 'violet'], ['Calendar', CalendarOutlined, 'green'], ['Yandex Forms', FormOutlined, 'red'], ['Google Forms', FormOutlined, 'purple']].map(([name, Icon, tone]) => { const IntegrationIcon = Icon as typeof MailOutlined; return <article className="org-settings__integration-card" key={name as string}><span className={`org-settings__integration-icon org-settings__integration-icon--${tone}`}><IntegrationIcon /></span><div><h4>{name}</h4><p>Скоро будет доступно</p></div><Tag>Скоро</Tag></article>; })}</div></Card></section>
-        <section className="org-settings__group org-settings__future-group org-settings__ai-tab" aria-labelledby="future-ai"><div className="org-settings__group-heading"><h3 id="future-ai">Лимиты и ИИ</h3><p>Здесь появятся данные о потреблении ресурсов и управление ИИ-функциями.</p></div><div className="org-settings__resource-grid"><Card className="org-settings__tile" styles={{ body: { padding: 20 } }}><div className="org-settings__card-title-row"><div><h4>Лимиты команды</h4><p>Данные появятся после подключения тарифа.</p></div><Tooltip title="Лимиты будут рассчитываться по активному тарифу."><InfoCircleOutlined className="org-settings__info-icon" /></Tooltip></div><div className="org-settings__limit-value"><span>—</span><small>из — ИИ-запросов</small></div><Progress percent={0} showInfo={false} /><p className="org-settings__placeholder-note">Здесь можно будет следить за остатком запросов и мест в команде.</p></Card><Card className="org-settings__tile" styles={{ body: { padding: 20 } }}><div className="org-settings__card-title-row"><div><h4>ИИ-функции</h4><p>Включайте только нужные сценарии для команды.</p></div><RobotOutlined className="org-settings__ai-icon" /></div><div className="org-settings__ai-options">{['Помощник при создании опроса', 'Краткое резюме ответов', 'Проверка качества анкеты'].map((item) => <div className="org-settings__ai-option" key={item}><span>{item}</span><Switch checked disabled /></div>)}</div><p className="org-settings__placeholder-note">Настройки станут активны после запуска управления ИИ-функциями.</p></Card></div></section>
+        <section className="org-settings__group org-settings__future-group org-settings__connections-tab" aria-labelledby="future-integrations"><div className="org-settings__group-heading org-settings__group-heading--split"><div><h3 id="future-integrations">Интеграции</h3><p>Подключайте привычные сервисы, чтобы работать с опросами в одном месте.</p></div></div><AppCard className="org-settings__tile" bodyStyle={{ padding: 20 }}><div className="org-settings__integration-grid">{[['Yandex Mail', MailOutlined, 'yellow'], ['Telegram', MessageOutlined, 'blue'], ['MAX', MessageOutlined, 'violet'], ['Calendar', CalendarOutlined, 'green'], ['Yandex Forms', FormOutlined, 'red'], ['Google Forms', FormOutlined, 'purple']].map(([name, Icon, tone]) => { const IntegrationIcon = Icon as typeof MailOutlined; return <article className="org-settings__integration-card" key={name as string}><span className={`org-settings__integration-icon org-settings__integration-icon--${tone}`}><IntegrationIcon /></span><div><h4>{name}</h4><p>Скоро будет доступно</p></div><Tag>Скоро</Tag></article>; })}</div></AppCard></section>
+        <section className="org-settings__group org-settings__future-group org-settings__ai-tab" aria-labelledby="future-ai"><div className="org-settings__group-heading"><h3 id="future-ai">Лимиты и ИИ</h3><p>Здесь появятся данные о потреблении ресурсов и управление ИИ-функциями.</p></div><div className="org-settings__resource-grid"><AppCard className="org-settings__tile" bodyStyle={{ padding: 20 }}><div className="org-settings__card-title-row"><div><h4>Лимиты команды</h4><p>Данные появятся после подключения тарифа.</p></div><AppTooltip title="Лимиты будут рассчитываться по активному тарифу."><InfoCircleOutlined className="org-settings__info-icon" /></AppTooltip></div><div className="org-settings__limit-value"><span>—</span><small>из — ИИ-запросов</small></div><Progress percent={0}  /><p className="org-settings__placeholder-note">Здесь можно будет следить за остатком запросов и мест в команде.</p></AppCard><AppCard className="org-settings__tile" bodyStyle={{ padding: 20 }}><div className="org-settings__card-title-row"><div><h4>ИИ-функции</h4><p>Включайте только нужные сценарии для команды.</p></div><RobotOutlined className="org-settings__ai-icon" /></div><div className="org-settings__ai-options">{['Помощник при создании опроса', 'Краткое резюме ответов', 'Проверка качества анкеты'].map((item) => <div className="org-settings__ai-option" key={item}><span>{item}</span><Switch checked disabled /></div>)}</div><p className="org-settings__placeholder-note">Настройки станут активны после запуска управления ИИ-функциями.</p></AppCard></div></section>
         {loadError && (
           <Alert
             type="error"
@@ -265,7 +273,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
 
         {isOwner && (
           <>
-            <Card className="org-settings__tile org-settings__general-tab" styles={{ body: { padding: 16 } }}>
+            <AppCard className="org-settings__tile org-settings__general-tab" bodyStyle={{ padding: 16 }}>
               <div className="flex flex-col gap-2">
                 <h3 className="org-settings__tile-title">Смена владельца</h3>
                 <p className="org-settings__tile-description">
@@ -287,8 +295,8 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
               ) : (
                 <>
                   <div className="org-settings__field-wrap">
-                    <span style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>Новый владелец</span>
-                    <Select
+                    <span style={{ display: 'block', marginBottom: 'var(--space-8px)', fontWeight: 500 }}>Новый владелец</span>
+                    <OptionsSelect
                       id="org-transfer-owner"
                       placeholder="Выберите участника"
                       value={selectedNewOwner?.id}
@@ -321,9 +329,9 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                   />
                 </div>
               )}
-            </Card>
+            </AppCard>
 
-            <Card className="org-settings__tile org-settings__tile--danger org-settings__general-tab" styles={{ body: { padding: 16 } }}>
+            <AppCard className="org-settings__tile org-settings__tile--danger org-settings__general-tab" bodyStyle={{ padding: 16 }}>
               <div className="flex flex-col gap-2">
                 <h3 className="org-settings__tile-title">Удаление команды</h3>
                 <p className="org-settings__tile-description">
@@ -352,7 +360,7 @@ export const OrganizationSettingsSection = ({ onAfterDelete }: Props) => {
                   />
                 </div>
               )}
-            </Card>
+            </AppCard>
           </>
         )}
       </div>

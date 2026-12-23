@@ -10,10 +10,10 @@ const sizes = {
 const tones = {
   neutral: '[--tag-background:var(--fill)] text-foreground',
   brand: '[--tag-background:var(--primitive-background-brand)] text-[color:var(--primitive-text-on-brand)]',
-  info: '[--tag-background:var(--primitive-background-info)] text-[color:var(--primitive-text-info)]',
-  success: '[--tag-background:var(--primitive-background-success)] text-[color:var(--primitive-text-success)]',
-  warning: '[--tag-background:var(--primitive-background-warning)] text-[color:var(--primitive-text-warning)]',
-  danger: '[--tag-background:var(--primitive-background-error)] text-[color:var(--primitive-text-error)]',
+  info: '[--tag-background:var(--semantic-layers-info-low)] text-foreground',
+  success: '[--tag-background:var(--semantic-layers-success-low)] text-foreground',
+  warning: '[--tag-background:var(--semantic-layers-warning-low)] text-foreground',
+  danger: '[--tag-background:var(--semantic-layers-danger-low)] text-foreground',
 };
 
 type TagProps = {
@@ -26,7 +26,7 @@ type TagProps = {
 
 export function Tag({ size = 'sm', tone = 'neutral', className, ...props }: TagProps) {
   const classes = cn(
-    'inline-flex w-fit max-w-full items-center gap-1.5 rounded-lg bg-[var(--tag-background)] text-left whitespace-normal',
+    'inline-flex w-fit max-w-full items-center gap-[var(--space-8px,8px)] rounded-lg bg-[var(--tag-background)] text-left whitespace-normal',
     '[&_svg]:size-[1em] [&_svg]:shrink-0',
     sizes[size], tones[tone], className,
   );

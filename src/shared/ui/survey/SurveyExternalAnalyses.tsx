@@ -1,4 +1,4 @@
-import { Card, Flex, Typography } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { useEffect, useState } from 'react';
@@ -30,22 +30,22 @@ export function SurveyExternalAnalyses({ surveyId }: { surveyId: string }) {
   if (!analyses.length && !error) return null;
 
   return (
-    <Flex vertical gap={12} style={{ marginTop: 24 }}>
+    <div className="flex flex-col" style={{ gap: 12, marginTop: 'var(--space-24px)' }}>
       <h3 className="survey-section-title">Внешний анализ</h3>
       {error && <Alert type="error" showIcon message="Не удалось загрузить сохранённые отчёты." />}
       {analyses.map((analysis) => (
-        <Card key={analysis.id} title={analysis.title}>
-          <Typography.Text type="secondary">
+        <AppCard key={analysis.id} title={analysis.title}>
+          <span className="text-[var(--app-text-secondary)]">
             {analysis.client_name} · {formatDateTime(analysis.created_at)}
-          </Typography.Text>
-          <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 12, marginBottom: 0 }}>
+          </span>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 'var(--space-12px)', marginBottom: 0 }}>
             {analysis.body}
-          </Typography.Paragraph>
-        </Card>
+          </p>
+        </AppCard>
       ))}
       {nextOffset !== null && !error && (
         <Button loading={loading} onClick={() => { setLoading(true); setOffset(nextOffset); }}>Ещё отчёты</Button>
       )}
-    </Flex>
+    </div>
   );
 }

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { SupportExample, RefundExample, ReplyExample } from '../supportExamples';
 import { AuditLog } from '../../src/components/support/AuditLog';
+import { AuditFilters } from '../../src/components/support/AuditFilters';
 import { LaunchView } from '../../src/components/support/SupportView';
 
 const meta = {
@@ -11,6 +13,7 @@ const meta = {
   parameters: {
     sourceFiles: [
       'src/components/support/SupportDesk.tsx',
+      'src/components/support/AuditFilters.tsx',
       'src/components/support/AuditLog.tsx',
       'src/components/support/SupportDetails.tsx',
       'src/components/support/Refund.tsx',
@@ -22,6 +25,35 @@ const meta = {
   },
 } satisfies Meta;
 export default meta;
+
+function AuditFiltersExample() {
+  const [filters, setFilters] = useState<Record<string, string | undefined>>({});
+  return (
+    <div className="support-stack">
+      <AuditFilters
+        filters={filters}
+        extended={false}
+        onChange={(changes) => setFilters((prev) => ({ ...prev, ...changes }))}
+      />
+    </div>
+  );
+}
+
+export const JournalFilters: StoryObj = {
+  name: 'Фильтры журнала действий',
+  render: () => <AuditFiltersExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const channel = canvas.getByRole('combobox', { name: 'Канал' });
+    await userEvent.click(channel);
+    await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('Telegram'));
+    await expect(canvas.getByTitle('Telegram')).toBeVisible();
+    const start = canvas.getByLabelText('С даты, мск');
+    await userEvent.type(start, '16.12.2026{Enter}');
+    await expect(start).toHaveValue('16.12.2026');
+  },
+};
+
 export const Audit: StoryObj = {
   name: 'Журнал действий',
   render: () => (
@@ -75,6 +107,11 @@ export const Refund: StoryObj = {
 };
 export const Reply: StoryObj = { name: 'Ответ поддержки', render: () => <ReplyExample /> };
 export const Session: StoryObj = {
-  name: 'Подтверждение просмотра',
-  render: () => <LaunchView id="test" name="Анна Иванова" email="anna@example.org" />,
+  name: 'Диагностический доступ',
+  render: () => <LaunchView id="abc" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Диагностический доступ' })).toBeVisible();
+    await expect(canvas.queryByText(/Ответы и аналитика откроются/)).not.toBeInTheDocument();
+  },
 };

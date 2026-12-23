@@ -99,14 +99,14 @@ export function ConditionEditor({ sources, rule, onChange, onDelete, validate, u
           </button>
         )}
         <IconButton
-          variant="text"
+          variant="ghost"
           size="sm"
           aria-label="Удалить правило"
           className="hover:text-destructive"
           onClick={onDelete}
         ><Trash2 /></IconButton>
         <IconButton
-          variant="text"
+          variant="ghost"
           size="sm"
           aria-expanded={expanded}
           aria-controls={listId}
@@ -182,7 +182,7 @@ export function ConditionEditor({ sources, rule, onChange, onDelete, validate, u
                   )}
                   {rule.conditions.length > 1 && (
                     <IconButton
-                      variant="text"
+                      variant="ghost"
                       size="sm"
                       aria-label="Удалить условие"
                       onClick={() => onChange({ ...rule, conditions: rule.conditions.filter((_, i) => i !== index) })}

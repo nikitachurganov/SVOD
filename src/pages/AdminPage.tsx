@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge } from 'antd';
+import { Badge } from '@/components/ui/badge';
 import { useSearchParams } from 'react-router-dom';
 import { AdminRequestsTab } from '../components/admin/AdminRequestsTab';
 import { AdminStatsTab } from '../components/admin/AdminStatsTab';
@@ -102,9 +102,10 @@ export const AdminPage = () => {
           }))}
           renderClassicLabel={(tab) =>
             tab.count ? (
-              <Badge count={tab.count} size="small" offset={[8, -2]}>
-                <span style={{ color: 'inherit' }}>{tab.label}</span>
-              </Badge>
+              <span className="inline-flex items-center gap-1">
+                {tab.label}
+                <Badge variant="destructive">{tab.count > 99 ? '99+' : tab.count}</Badge>
+              </span>
             ) : (
               tab.label
             )
@@ -139,6 +140,7 @@ export const AdminPage = () => {
       </div>
 
       <AdminUserDrawer
+        key={openUserId}
         support={support}
         userId={openUserId}
         onClose={() => setOpenUserId(null)}

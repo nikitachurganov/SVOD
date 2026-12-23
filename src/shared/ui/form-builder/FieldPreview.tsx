@@ -1,13 +1,9 @@
-import {
-  Input,
-  Select,
-  DatePicker,
-  TimePicker,
-  Radio,
-  Upload,
-  Rate,
-  Slider,
-} from 'antd';
+import { Input } from '@/components/ui/input';
+import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
+import { FileInput } from '@/components/ui/fields/upload';
+import { DatePicker, TimePicker } from '@/components/ui/pickers';
 import { FieldOptionsEditor } from './FieldOptionsEditor';
 import {
   FIELD_TYPE_LABELS,
@@ -15,7 +11,6 @@ import {
   type FormFieldInstance,
 } from '../../types/form-builder.types';
 
-const { TextArea } = Input;
 
 interface FieldPreviewProps {
   field: FormFieldInstance;
@@ -44,12 +39,12 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
 
     case 'longText':
       return (
-        <TextArea
+        <AutoGrowInput multiline background="white"
           id={`${prefix}-long`}
           disabled
           placeholder="Длинный текст"
-          rows={2}
-          value=""
+          fixedRows={2}
+          value="" onChange={() => {}}
         />
       );
 
@@ -66,12 +61,12 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
     case 'dropdown':
       return (
         <>
-          <Select
+          <OptionsSelect
             id={`${prefix}-dropdown`}
             disabled
             placeholder="Выпадающий список"
             options={field.options?.map((opt) => ({ value: opt.id, label: opt.label })) ?? []}
-            style={{ width: '100%', marginBottom: 12 }}
+            style={{ width: '100%', marginBottom: 'var(--space-12px)' }}
           />
           {field.options && (
             <FieldOptionsEditor
@@ -173,9 +168,9 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
     case 'file_image':
     case 'file_document':
       return (
-        <Upload.Dragger disabled style={{ pointerEvents: 'none' as const }}>
+        <FileInput disabled style={{ pointerEvents: 'none' as const }}>
           <p style={{ margin: 0 }}>{FIELD_TYPE_LABELS[field.type]}</p>
-        </Upload.Dragger>
+        </FileInput>
       );
 
     case 'address':
@@ -190,7 +185,7 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
 
     case 'location':
       return (
-        <Select
+        <OptionsSelect
           id={`${prefix}-location`}
           disabled
           placeholder="Страна и город"
@@ -200,7 +195,7 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
 
     case 'rating':
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
           <Rate disabled count={5} />
           <Slider disabled min={1} max={5} />
         </div>

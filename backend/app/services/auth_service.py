@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import team_roles
 from app.core.config import settings
+from app.services import author_funnel
 from app.core.name_utils import build_display_name
 from app.core.security import (
     create_access_token,
@@ -72,6 +73,7 @@ async def create_account(session: AsyncSession, payload: RegisterRequest) -> Use
         existing.password_hash = hash_password(payload.password)
         existing.is_active = True
         await session.flush()
+        await author_funnel.register(session, existing)
         return existing
 
     user = User(
@@ -87,7 +89,9 @@ async def create_account(session: AsyncSession, payload: RegisterRequest) -> Use
         phone_number=payload.phone_number,
         password_hash=hash_password(payload.password),
     )
-    return await user_repository.create(session, user)
+    user = await user_repository.create(session, user)
+    await author_funnel.register(session, user)
+    return user
 
 
 async def register(
@@ -120,6 +124,7 @@ async def login(session: AsyncSession, payload: LoginRequest) -> TokenResponse:
             detail="Account is deactivated",
         )
 
+    await author_funnel.signed_in(session, user)
     user_repository.record_login(session, user, datetime.now(timezone.utc))
     await session.commit()
     token = create_access_token(subject=str(user.id))
@@ -333,6 +338,7 @@ def build_profile_response(
         avatarColor=user.avatar_color,
         createdAt=user.created_at.isoformat(),
         role=user.role,
+        isInternal=getattr(user, 'is_internal', False) is True,
         emailVerified=user.email_verified_at is not None,
         emailVerificationAvailable=email_service.is_configured(),
         onboarding=onboarding_service.build_state(onboarding),
@@ -511,6 +517,7 @@ async def activate_account(
             )
         )
     inv.status = "accepted"
+    await author_funnel.register(session, user)
     await session.commit()
 
     return TokenResponse(access_token=create_access_token(subject=str(user.id)))

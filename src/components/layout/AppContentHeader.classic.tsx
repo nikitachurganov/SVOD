@@ -1,8 +1,8 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
-import { Tooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import { MenuUnfoldOutlined, ReadOutlined } from '@ant-design/icons';
+import { MenuUnfoldOutlined, ReadOutlined } from '@/shared/ui/materialIcons';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useTour } from '../tour/useTour';
 import type { AppBreadcrumbItem } from './appBreadcrumbs';
@@ -74,14 +74,14 @@ export const AppContentHeaderClassic = ({
             closeProfile={() => onProfileOpenChange(false)}
           />
         )}
-        <Tooltip title="Пройти обучение">
+        <AppTooltip title="Пройти обучение">
           <Button
             type="text"
             icon={<ReadOutlined />}
             aria-label="Пройти обучение"
             onClick={() => void startTour()}
           />
-        </Tooltip>
+        </AppTooltip>
       </div>
     </div>
     {showMobileMenu && <AppBreadcrumbTrail items={breadcrumbs} />}

@@ -40,7 +40,7 @@
 |------|------------|
 | Runtime | React 19, TypeScript 5.9 |
 | Bundler | Vite 7 |
-| UI | Ant Design 6, `@ant-design/icons` |
+| UI | Компоненты СВОДа, Radix UI, `lucide-react` |
 | Routing | React Router 7 (`createBrowserRouter`) |
 | HTTP | axios (единый клиент) |
 | DnD (конструктор форм) | `@dnd-kit/*` |

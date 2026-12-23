@@ -1,7 +1,7 @@
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Skeleton } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -69,7 +69,7 @@ export const AdminStatsTab = ({ refreshKey }: Props) => {
       />
     );
   }
-  if (!stats) return <Skeleton active paragraph={{ rows: 8 }} />;
+  if (!stats) return <LoadingBlock rows={8} />;
 
   const share = stats.ai_cost_share_of_revenue;
   const period = stats.dynamics.find((item) => item.days === days);
@@ -98,7 +98,7 @@ export const AdminStatsTab = ({ refreshKey }: Props) => {
       <Group title="Тарифы сейчас">
         <Tile title="«Старт»" value={stats.plans.free} />
         <Tile title="Пробный период" value={stats.plans.trial} />
-        <Tile title="«Исследователь»" value={stats.plans.paid} />
+        <Tile title="Платный тариф" value={stats.plans.paid} />
         <Tile title="Ожидают оплаты" value={stats.plans.past_due} />
         <Tile title="Заявок ждут решения" value={stats.pending_plan_requests} />
       </Group>

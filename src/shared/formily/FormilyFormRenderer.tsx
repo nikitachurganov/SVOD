@@ -1,6 +1,6 @@
 import { createForm, type Form as FormilyFormType } from '@formily/core';
 import { FormProvider } from '@formily/react';
-import { Form } from '@formily/antd-v5';
+import { useState } from 'react';
 import type { ISchema } from '@formily/json-schema';
 
 import { SchemaField } from './fieldRegistry';
@@ -14,13 +14,14 @@ export const FormilyFormRenderer = ({
   schema,
   form: externalForm,
 }: FormilyFormRendererProps) => {
-  const form = externalForm ?? createForm();
+  const [localForm] = useState(() => externalForm ?? createForm());
+  const form = externalForm ?? localForm;
 
   return (
     <FormProvider form={form}>
-      <Form component="form" layout="vertical" colon={false}>
+      <form className="sv-form" noValidate onSubmit={event => event.preventDefault()}>
         <SchemaField schema={schema} />
-      </Form>
+      </form>
     </FormProvider>
   );
 };

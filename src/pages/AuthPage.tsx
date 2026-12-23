@@ -1,6 +1,9 @@
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { Checkbox, Divider, Form, Input, Typography } from 'antd';
+import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/fields/choices';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Moon, Sun } from 'lucide-react';
@@ -97,7 +100,7 @@ const mapAuthError = (error: unknown, mode: AuthMode): string => {
   return 'Не удалось выполнить действие. Повторите попытку';
 };
 
-/** Ant Design link that still navigates through the router; keeps a real href for "open in new tab" */
+/** Link that still navigates through the router; keeps a real href for "open in new tab" */
 const RouteLink = ({ to, newTab, children }: { to: string; newTab?: boolean; children: ReactNode }) => {
   const navigate = useNavigate();
   const href = useHref(to);
@@ -109,9 +112,9 @@ const RouteLink = ({ to, newTab, children }: { to: string; newTab?: boolean; chi
   };
 
   return (
-    <Typography.Link href={href} onClick={onClick} target={newTab ? '_blank' : undefined}>
+    <a href={href} onClick={onClick} target={newTab ? '_blank' : undefined}>
       {children}
-    </Typography.Link>
+    </a>
   );
 };
 
@@ -373,7 +376,7 @@ export const AuthPage = () => {
   const signInForm = (
     <form onSubmit={(e) => void onSignIn(e)} className="auth-page__form">
       {yandexButton}
-      <Divider plain className="auth-page__divider">Или</Divider>
+      <div className="auth-page__divider flex items-center gap-3"><Separator className="flex-1" /><span>Или</span><Separator className="flex-1" /></div>
       <Form layout="vertical" colon={false} component={false} className="auth-page__form-fields" size="large">
         <div className="auth-page__field-row">
           <Form.Item
@@ -384,7 +387,6 @@ export const AuthPage = () => {
           >
             <Input
               id="si-email"
-              variant="borderless"
               className="auth-page__input"
               placeholder="example@mail.ru"
               autoComplete="email"
@@ -400,7 +402,6 @@ export const AuthPage = () => {
           >
             <Input.Password
               id="si-password"
-              variant="borderless"
               className="auth-page__input"
               placeholder="Введите пароль"
               autoComplete="current-password"
@@ -446,7 +447,6 @@ export const AuthPage = () => {
         >
           <Input
             id="fp-email"
-            variant="borderless"
             className="auth-page__input"
             placeholder="example@mail.ru"
             autoComplete="email"
@@ -512,29 +512,29 @@ export const AuthPage = () => {
       {signUpStep === 'email' && (
         <>
           {yandexButton}
-          <Divider plain className="auth-page__divider">Или</Divider>
+          <div className="auth-page__divider flex items-center gap-3"><Separator className="flex-1" /><span>Или</span><Separator className="flex-1" /></div>
         </>
       )}
       <Form layout="vertical" colon={false} component={false} className="auth-page__form-fields" size="large">
         {signUpStep === 'email' ? (
           <Form.Item label="Почта" validateStatus={fieldErrors['su-email'] ? 'error' : undefined} help={fieldErrors['su-email'] || undefined}>
-            <Input id="su-email" variant="borderless" className="auth-page__input" placeholder="example@mail.ru" autoComplete="email" value={signUpFields.email} onChange={(e) => { setSignUpFields((p) => ({ ...p, email: e.target.value })); clearError('su-email'); }} />
+            <Input id="su-email" className="auth-page__input" placeholder="example@mail.ru" autoComplete="email" value={signUpFields.email} onChange={(e) => { setSignUpFields((p) => ({ ...p, email: e.target.value })); clearError('su-email'); }} />
           </Form.Item>
         ) : (
           <>
             <div className="auth-page__field-row auth-page__field-row--pair">
               <Form.Item label="Фамилия" validateStatus={fieldErrors['su-lastName'] ? 'error' : undefined} help={fieldErrors['su-lastName'] || undefined}>
-                <Input id="su-lastName" autoFocus variant="borderless" className="auth-page__input" placeholder="Иванов" autoComplete="family-name" value={signUpFields.lastName} onChange={(e) => { setSignUpFields((p) => ({ ...p, lastName: e.target.value })); clearError('su-lastName'); }} />
+                <Input id="su-lastName" autoFocus className="auth-page__input" placeholder="Иванов" autoComplete="family-name" value={signUpFields.lastName} onChange={(e) => { setSignUpFields((p) => ({ ...p, lastName: e.target.value })); clearError('su-lastName'); }} />
               </Form.Item>
               <Form.Item label="Имя" validateStatus={fieldErrors['su-firstName'] ? 'error' : undefined} help={fieldErrors['su-firstName'] || undefined}>
-                <Input id="su-firstName" variant="borderless" className="auth-page__input" placeholder="Иван" autoComplete="given-name" value={signUpFields.firstName} onChange={(e) => { setSignUpFields((p) => ({ ...p, firstName: e.target.value })); clearError('su-firstName'); }} />
+                <Input id="su-firstName" className="auth-page__input" placeholder="Иван" autoComplete="given-name" value={signUpFields.firstName} onChange={(e) => { setSignUpFields((p) => ({ ...p, firstName: e.target.value })); clearError('su-firstName'); }} />
               </Form.Item>
             </div>
             <Form.Item label="Пароль" validateStatus={fieldErrors['su-password'] ? 'error' : undefined} help={fieldErrors['su-password'] || undefined}>
-              <Input.Password id="su-password" variant="borderless" className="auth-page__input" placeholder="Придумайте пароль" autoComplete="new-password" value={signUpFields.password} onChange={(e) => { setSignUpFields((p) => ({ ...p, password: e.target.value })); clearError('su-password'); }} />
+              <Input.Password id="su-password" className="auth-page__input" placeholder="Придумайте пароль" autoComplete="new-password" value={signUpFields.password} onChange={(e) => { setSignUpFields((p) => ({ ...p, password: e.target.value })); clearError('su-password'); }} />
             </Form.Item>
             <Form.Item label="Подтвердите пароль" validateStatus={fieldErrors['su-confirmPassword'] ? 'error' : undefined} help={fieldErrors['su-confirmPassword'] || undefined}>
-              <Input.Password id="su-confirmPassword" variant="borderless" className="auth-page__input" placeholder="Повторите пароль" autoComplete="new-password" value={signUpFields.confirmPassword} onChange={(e) => { setSignUpFields((p) => ({ ...p, confirmPassword: e.target.value })); clearError('su-confirmPassword'); }} />
+              <Input.Password id="su-confirmPassword" className="auth-page__input" placeholder="Повторите пароль" autoComplete="new-password" value={signUpFields.confirmPassword} onChange={(e) => { setSignUpFields((p) => ({ ...p, confirmPassword: e.target.value })); clearError('su-confirmPassword'); }} />
             </Form.Item>
             {signUpConsents}
           </>

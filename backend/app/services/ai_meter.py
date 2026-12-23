@@ -296,6 +296,8 @@ async def _settle(
                     status=outcome,
                 )
             await session.commit()
+            collector.charged = charged
+            collector.unit = charge_unit
     except Exception:
         # The answer is already generated: bookkeeping must never take it away from the user
         logger.exception("Could not settle the AI usage of %s for user %s", name, user_id)

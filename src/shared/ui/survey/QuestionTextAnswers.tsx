@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pagination, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { PageControls } from '@/shared/ui/PageControls';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 
@@ -56,8 +57,8 @@ export const QuestionTextAnswers = ({
   }
 
   return (
-    <Spin spinning={loading}>
-      <div style={{ fontSize: 13, color: 'var(--app-text-secondary)', marginBottom: 8 }}>
+    <Loading spinning={loading}>
+      <div style={{ fontSize: 13, color: 'var(--app-text-secondary)', marginBottom: 'var(--space-8px)' }}>
         Непустых ответов: {shown?.total ?? '…'}
       </div>
       {shown && shown.total === 0 && (
@@ -67,11 +68,11 @@ export const QuestionTextAnswers = ({
         {shown?.items.map((item) => (
           <li key={item.response_id} style={{ padding: '10px 0', borderTop: '1px solid var(--app-border)' }}>
             <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.text}</div>
-            <div style={{ marginTop: 2, fontSize: 12, color: 'var(--app-text-secondary)' }}>
+            <div style={{ marginTop: 2, fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
               <Button
                 type="link"
                 size="small"
-                style={{ padding: 0, height: 'auto', fontSize: 12 }}
+                style={{ padding: 0, height: 'auto', fontSize: 'var(--text-xs)' }}
                 onClick={() => onOpenResponse(item.response_id)}
               >
                 Ответ №{item.number}
@@ -82,16 +83,15 @@ export const QuestionTextAnswers = ({
         ))}
       </ul>
       {shown && shown.total > PAGE_SIZE && (
-        <Pagination
+        <PageControls
           size="small"
-          style={{ marginTop: 8 }}
+          style={{ marginTop: 'var(--space-8px)' }}
           current={page}
           pageSize={PAGE_SIZE}
           total={shown.total}
-          showSizeChanger={false}
           onChange={setPage}
         />
       )}
-    </Spin>
+    </Loading>
   );
 };

@@ -235,6 +235,14 @@ class SummaryAndReportTests(unittest.TestCase):
 
 
 class AiBuilderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_reasoning_override_only_applies_to_the_questionnaire(self):
+        llm = AsyncMock(side_effect=[_select(), _generation()])
+        with patch.object(builder, "post_chat_completion", llm):
+            await builder.build_survey(_request(), reasoning_effort="high")
+        selection, generation = llm.await_args_list
+        self.assertIsNone(selection.kwargs.get("reasoning_effort"))
+        self.assertEqual(generation.kwargs["reasoning_effort"], "high")
+
     async def test_full_pipeline_selects_generates_and_inserts_templates(self):
         llm = AsyncMock(side_effect=[_select(), _generation()])
         with patch.object(builder, "post_chat_completion", llm):

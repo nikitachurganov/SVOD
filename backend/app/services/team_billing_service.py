@@ -581,8 +581,11 @@ def build_summary(org_id: uuid.UUID, state: TeamState, *, can_buy: bool) -> Team
     )
 
 
-async def grant(session: AsyncSession, org_id: uuid.UUID, kind: str, now: datetime | None = None) -> TeamState:
-    """Give a team a plan month or a pack without an online payment (an invoice, a gift); no commit.
+async def grant(
+    session: AsyncSession, org_id: uuid.UUID, kind: str, now: datetime | None = None,
+    *, term: str = INTERVAL_MONTH,
+) -> TeamState:
+    """Give a team a subscription or a pack without an online payment (an invoice, a gift); no commit.
 
     The same rules as a payment: a month refills the quota and extends the period, a pack adds its tokens
     and the permanent rights. ValueError for an unknown kind or another running plan.
@@ -591,7 +594,9 @@ async def grant(session: AsyncSession, org_id: uuid.UUID, kind: str, now: dateti
     code = PLAN_TEAM_PACK if kind == KIND_PACK else kind
     if code not in TEAM_PLANS and code != PLAN_TEAM_PACK:
         raise ValueError(f"Unknown team purchase: {kind}")
-    await apply_payment(session, _Grant(org_id, code), now)
+    if term not in (INTERVAL_MONTH, INTERVAL_YEAR) or (term == INTERVAL_YEAR and code == PLAN_TEAM_PACK):
+        raise ValueError("Invalid team grant term")
+    await apply_payment(session, _Grant(org_id, code, term), now)
     return await get_state(session, org_id, now)
 
 

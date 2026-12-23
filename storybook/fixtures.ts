@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosAdapter } from 'axios';
 import type { SurveyDetail, SurveyProject, SurveyResponseDetail, SurveyResponseItem, SurveyResults } from '../src/shared/api/surveys.api';
-import type { AdminStats, AdminUserDetail, AdminUserRow, DiagnosticReport, DiagnosticSurvey } from '../src/types/admin';
+import type { AdminStats, AdminSurveyItem, AdminUserDetail, AdminUserRow, DiagnosticReport, DiagnosticSurvey } from '../src/types/admin';
 import type { PaymentInfo, PlanInfo, PlansResponse, SubscriptionInfo, TeamBillingSummary } from '../src/types/billing';
 import type { OrganizationResponse } from '../src/types/organization';
 import type { UserProfile } from '../src/types/profile';
@@ -102,11 +102,21 @@ const adminUser: AdminUserRow = {
   teams: [], surveys_count: 1, responses_count: 2, deletion_requested_at: null,
   created_survey: true, used_ai: true, onboarding: null,
 };
-const adminDetail: AdminUserDetail = {
+export const adminDetail: AdminUserDetail = {
   user: adminUser,
   subscription: { ...subscription, plan_code: plan.code, plan_title: plan.title, limit_overrides: null, limits: plan.limits },
   usage: { ...subscription.usage, ai_cost_usd_30d: 0.1 },
-  teams: [], events: [], ai_usage: [], plan_requests: [], payments: [],
+  team_plans: [
+    { kind: 'plus', title: 'Plus', price_kopecks: 49900, tokens: 2000000, seats: 3, days: 30, available: true },
+    { kind: 'pro', title: 'Pro', price_kopecks: 139900, tokens: 6000000, seats: 10, days: 30, available: true },
+  ],
+  teams: [{
+    id: organization.id, name: organization.name, role: 'owner', is_owner: true, ai_mode: 'free',
+    plan_code: null, plan_title: null, plan_ends_at: null, plan_tokens: 0, plan_quota: 0, purchased_tokens: 0,
+    free_tokens: 150000, free_quota: 150000, free_resets_at: null, members_count: 1, spent_30d: 0,
+    user_spent_30d: 0, member_cap: null, created_at: timestamp,
+  }],
+  events: [], ai_usage: [], plan_requests: [], payments: [],
 };
 const period = { date_from: '2026-11-04', date_to: '2026-11-10', total: 40, new: 6, verified: 35, logins: 25 };
 const adminStats: AdminStats = {
@@ -137,13 +147,31 @@ const requests: Record<string, unknown> = {
       { key: 'access', status: 'ok', message: 'Опрос доступен. Вопросов — 12.', elapsed_ms: 11 },
       { key: 'responses', status: 'ok', message: 'Всего ответов — 16. С замечаниями — 0.', elapsed_ms: 18 },
       { key: 'analytics', status: 'error', message: 'Ошибка сервера.', elapsed_ms: 37 },
-      { key: 'csv', status: 'ok', message: 'Выгрузка разрешена. Разовый пакет.', elapsed_ms: 7 },
+      { key: 'csv', status: 'ok', message: 'Файл CSV сформирован. Разовый пакет.', elapsed_ms: 7 },
     ],
   } satisfies DiagnosticReport,
   '/admin/plan-requests': { ...emptyPage, page: 1, page_size: 20 },
   '/admin/users': { items: [adminUser], total: 1, page: 1, page_size: 20 },
   ['/admin/users/' + adminUser.id]: adminDetail,
-  ['/admin/users/' + adminUser.id + '/surveys']: [],
+  '/admin/users/customer': {
+    ...adminDetail,
+    user: { ...adminUser, id: 'customer', role: 'user', first_name: 'Ирина', email: 'irina@example.invalid' },
+  } satisfies AdminUserDetail,
+  '/admin/users/empty/surveys': [],
+  ['/admin/users/' + adminUser.id + '/surveys']: [{
+    id: survey.id, name: survey.name, status: survey.status,
+    team_id: organization.id, team_name: organization.name, project_name: project.name,
+    anonymous: true, questions_count: 1, question_labels: [field.label],
+    responses_count: responses.length, locked_count: 0, demo_count: 0,
+    identified_count: 0, respondents_count: 0, last_response_at: timestamp, created_at: timestamp,
+  }] satisfies AdminSurveyItem[],
+  ['/admin/surveys/' + survey.id + '/responses']: {
+    items: responses.map((row) => ({ ...row, respondent_code: null, repeats_in_survey: 0, other_surveys: 0 })),
+    total: responses.length, flagged: 0, identified: 0, respondents: 0,
+  },
+  ...Object.fromEntries(responses.map((row, i) => ['/admin/surveys/' + survey.id + '/responses/' + row.id, {
+    ...responseDetails, ...row, prev_id: responses[i - 1]?.id ?? null, next_id: responses[i + 1]?.id ?? null,
+  }])),
   '/admin/stats': adminStats,
   '/auth/me': profile,
   '/auth/activation/fixture-token': { email: profile.email, first_name: profile.firstName, last_name: profile.lastName },
@@ -204,6 +232,8 @@ const requests: Record<string, unknown> = {
     next_offset: null,
   },
 };
+
+requests['/admin/users/customer/surveys'] = requests['/admin/users/' + adminUser.id + '/surveys'];
 
 const adapter: AxiosAdapter = async (config) => {
   const path = config.url?.split('?')[0] ?? '';

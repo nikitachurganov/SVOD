@@ -1,4 +1,5 @@
 import api from '../lib/api';
+import { isSupportView, SUPPORT_STOP } from '../lib/diagnosticAccess';
 import {
   useCallback,
   useEffect,
@@ -14,13 +15,6 @@ import {
 import { getProfileById } from '../api/profiles.api';
 import type { UserProfile } from '../../types/profile';
 import { AuthContext, type AuthContextValue } from './auth.context';
-import { attributionGoalParams } from '../analytics/attribution';
-import {
-  clearRegistrationPending,
-  flushRegistration,
-  markRegistrationPending,
-  setTrackedUser,
-} from '../analytics/metrika';
 import { ServerDownNotice } from '../ui/ServerDownNotice';
 
 const SESSION_RETRY_MS = 3000;
@@ -40,13 +34,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (p) {
       setUser({ id: p.id, email: p.email });
       setProfile(p);
-      // Метрика: кто смотрит (администраторы не считаются) и, если человек только что зарегистрировался, цель
-      setTrackedUser({ id: p.id, role: p.role });
-      flushRegistration(p.id, attributionGoalParams());
       return;
     }
-    setTrackedUser(null);
-    clearRegistrationPending();
+    if (isSupportView) {
+      window.dispatchEvent(new Event(SUPPORT_STOP));
+      return;
+    }
     setUser(null);
     setProfile(null);
     localStorage.removeItem('access_token');
@@ -101,8 +94,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signUp = useCallback(
     async (payload: Parameters<AuthContextValue['signUp']>[0]) => {
       const result = await signUpWithEmail(payload);
-      // Аккаунт создан: цель регистрации уйдёт, когда загрузится профиль и появится id
-      markRegistrationPending();
       await loadProfile();
       return result;
     },
@@ -110,6 +101,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const signOut = useCallback(async () => {
+    if (isSupportView) {
+      window.dispatchEvent(new Event(SUPPORT_STOP));
+      return;
+    }
     if (profile?.role === 'admin') {
       await api.post('/admin/support-sessions/sign-out', {}, {timeout: 3000}).catch(() => undefined);
     }

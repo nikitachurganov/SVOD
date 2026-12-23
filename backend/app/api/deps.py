@@ -42,6 +42,8 @@ async def get_current_user(
             detail="User not found or inactive",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    from app.services.author_funnel import recognize
+    recognize(user)
     return user
 
 

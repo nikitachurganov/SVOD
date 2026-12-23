@@ -15,9 +15,7 @@
 .legal-shell__footer {
   flex-shrink: 0;
 }
-
-/* The anchors of the table of contents keep the look of Ant Design */
-.legal-shell a:not(.ant-anchor-link-title) {
+.legal-shell a:not(.sv-anchor-link-title) {
   color: var(--app-menu-active-text);
 }
 
@@ -47,13 +45,10 @@
   max-width: 1360px;
   margin: 0 auto;
 }
-
-/* The table of contents is the standard Ant Design Anchor: the line and the marker take the primary
-   color of the theme, which is the color of the service */
 .legal-shell__nav {
   position: sticky;
   top: 0;
-  padding: 24px 16px 24px 24px;
+  padding: var(--space-24px) var(--space-16px) var(--space-24px) var(--space-24px);
 }
 
 .legal-shell__main {
@@ -67,7 +62,7 @@
 }
 
 .legal-longread__section + .legal-longread__section {
-  margin-top: 16px;
+  margin-top: var(--space-16px);
   border-top: 1px solid var(--app-border-secondary);
 }
 
@@ -81,11 +76,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 24px;
-  padding: 12px 24px;
+  gap: var(--space-4px) var(--space-24px);
+  padding: var(--space-12px) var(--space-24px);
   border-top: 1px solid var(--app-border-secondary);
   background: var(--app-surface);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
   color: var(--app-text-secondary);
 }
@@ -94,32 +89,32 @@
 .legal-doc {
   max-width: 800px;
   margin: 0;
-  padding: 24px;
-  font-size: 14px;
+  padding: var(--space-24px);
+  font-size: var(--text-sm);
   line-height: 22px;
 }
 
 .legal-doc h1 {
-  margin: 0 0 4px;
-  font-size: 24px;
+  margin: 0 0 var(--space-4px);
+  font-size: var(--app-title-md, 24px);
   line-height: 32px;
   font-weight: 600;
 }
 
 .legal-doc h2 {
-  margin: 24px 0 8px;
-  font-size: 16px;
+  margin: var(--space-24px) 0 var(--space-8px);
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .legal-doc p,
 .legal-doc ol,
 .legal-doc ul {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8px);
 }
 
 .legal-doc ul {
-  padding-left: 20px;
+  padding-left: var(--space-20px);
 }
 
 .legal-doc__meta {
@@ -133,7 +128,7 @@
 
 .legal-doc__table th,
 .legal-doc__table td {
-  padding: 8px 12px 8px 0;
+  padding: var(--space-8px) var(--space-12px) var(--space-8px) 0;
   border-bottom: 1px solid var(--app-border-secondary);
   vertical-align: top;
   text-align: left;
@@ -153,7 +148,7 @@
 
   .legal-shell__nav {
     z-index: 15;
-    padding: 8px 16px;
+    padding: var(--space-8px) var(--space-16px);
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--app-border-secondary);
@@ -180,7 +175,7 @@
   }
 
   .legal-doc {
-    padding: 16px;
+    padding: var(--space-16px);
   }
 
   .legal-doc__table th {

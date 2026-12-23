@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Result, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Result } from '@/components/ui/display';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 
 const SHOW_ERROR_AFTER_MS = 3000;
@@ -21,7 +22,7 @@ export const WorkspaceUnavailableState = ({ onRetry }: { onRetry: () => void }) 
   if (!failed) {
     return (
       <div className="app-no-org-state">
-        <Spin size="large" />
+        <Loading size="large" />
       </div>
     );
   }

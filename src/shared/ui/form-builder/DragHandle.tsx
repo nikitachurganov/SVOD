@@ -2,12 +2,14 @@ import { HolderOutlined } from '../materialIcons';
 
 interface DragHandleProps {
   dragProps: React.HTMLAttributes<HTMLDivElement>;
+  activatorRef?: React.Ref<HTMLDivElement>;
 }
 
-export const DragHandle = ({ dragProps }: DragHandleProps) => {
+export const DragHandle = ({ dragProps, activatorRef }: DragHandleProps) => {
   return (
     <div
       {...dragProps}
+      ref={activatorRef}
       style={{
         display: 'flex',
         justifyContent: 'center',
@@ -19,10 +21,10 @@ export const DragHandle = ({ dragProps }: DragHandleProps) => {
         touchAction: 'none',
         userSelect: 'none',
       }}
-      aria-label="Перетащите для перемещения поля"
+      aria-label={dragProps['aria-label'] ?? 'Перетащите для перемещения поля'}
       title="Перетащите для перемещения"
     >
-      <HolderOutlined style={{ fontSize: 20, transform: 'rotate(90deg)' }} />
+      <HolderOutlined style={{ fontSize: 'var(--text-lg)', transform: 'rotate(90deg)' }} />
     </div>
   );
 };

@@ -11,7 +11,7 @@ export function DotBadge({ children, className, showDot = true, ...props }: DotB
         <span
           aria-hidden="true"
           data-slot="dot-badge-indicator"
-          className="pointer-events-none absolute -right-[var(--app-space-2)] -top-[var(--app-space-2)] box-border size-[var(--app-space-3)] rounded-full border border-solid border-[color:var(--dot-badge-border)] bg-[var(--primitive-background-brand)]"
+          className="pointer-events-none absolute -right-[var(--app-space-2)] -top-[var(--app-space-2)] box-border size-[var(--size-8)] rounded-full border border-solid border-[color:var(--app-bg)] bg-[var(--primitive-background-brand)]"
         />
       )}
     </span>

@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.schemas.user import PublicAuthorResponse
 
@@ -104,7 +104,11 @@ class _ProjectFields(BaseModel):
         return value or None
 
 
-class CreateProjectRequest(_ProjectFields):
+class CreateProjectFields(_ProjectFields):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
+class CreateProjectRequest(CreateProjectFields):
     organization_id: str
 
 
@@ -132,6 +136,7 @@ class MoveSurveyRequest(BaseModel):
 
 
 class CreateSurveyRequest(BaseModel):
+    creation_method: Literal["manual", "ai"] = "manual"
     organization_id: str
     # Without it the survey goes to the organization's default project
     project_id: str | None = None
@@ -143,6 +148,7 @@ class CreateSurveyRequest(BaseModel):
 
 
 class UpdateSurveyRequest(BaseModel):
+    creation_method: Literal["manual", "ai"] = "manual"
     name: str = Field(..., min_length=1, max_length=500)
     description: str | None = None
     pages: list[Any] = Field(default_factory=list)
@@ -178,6 +184,7 @@ class SurveyListItem(BaseModel):
 
 
 class SurveyDetail(SurveyListItem):
+    first_publication_7d: bool = False
     pages: list[Any]
     anonymous: bool
     closes_at: str | None = None

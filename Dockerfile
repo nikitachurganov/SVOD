@@ -14,11 +14,10 @@ COPY src ./src
 
 ARG VITE_API_URL=/api
 ARG VITE_FORMILY_RUNTIME=true
+ARG VITE_AI_PROVIDER=openrouter
+ENV VITE_AI_PROVIDER=$VITE_AI_PROVIDER
 ARG VITE_CHATGPT_PLUGIN_URL=
 ENV VITE_CHATGPT_PLUGIN_URL=$VITE_CHATGPT_PLUGIN_URL
-# Yandex Metrika counter (the same as on the landing); empty switches the analytics off (docs/ANALYTICS_METRIKA.md)
-ARG VITE_YM_ID=
-ENV VITE_YM_ID=$VITE_YM_ID
 # `surveys` builds the standalone surveys service; the default builds the whole platform
 # Seller details for the public offer and contacts pages (docs/ENV.md)
 ARG VITE_LEGAL_FULL_NAME=

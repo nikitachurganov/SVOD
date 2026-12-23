@@ -1,36 +1,59 @@
-import { Drawer as AntDrawer, type DrawerProps } from 'antd';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from './dialog';
+import { IconButton } from './icon-button';
 import { X } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
-type Props = Omit<DrawerProps, 'placement' | 'styles' | 'classNames' | 'closable' | 'mask' | 'width'> & {
+interface Props {
+  open?: boolean;
+  onClose?: () => void;
+  afterOpenChange?: (open: boolean) => void;
+  size?: number | string;
+  placement?: 'right' | 'bottom';
+  height?: string;
+  title?: ReactNode;
+  children?: ReactNode;
+  extra?: ReactNode;
+  footer?: ReactNode;
+  className?: string;
+  rootClassName?: string;
   bodyStyle?: CSSProperties;
+  styles?: { body?: CSSProperties };
   footerBackground?: 'muted' | 'surface';
   closeLabel?: string;
   closable?: boolean;
-};
+  keyboard?: boolean;
+  focusable?: { trap?: boolean; focusTriggerAfterClose?: boolean };
+}
 
-/** Floating side panel. The same gutter limits the width even for a full-width chat. */
-export function Drawer({ closeLabel = 'Закрыть', closable = true, bodyStyle, footerBackground = 'muted', size = 400, ...props }: Props) {
-  return (
-    <AntDrawer
-      {...props}
-      placement="right"
-      size={size}
-      closable={closable && { placement: 'end', closeIcon: <X size={16} aria-hidden="true" />, 'aria-label': closeLabel }}
-      mask={{ blur: false }}
-      classNames={{
-        section: 'overflow-hidden rounded-[var(--app-radius-md)] border border-solid border-border bg-popover shadow-[var(--app-elevation-3)]',
-        header: 'border-b-border px-4 py-3',
-        title: 'min-w-0 text-base leading-6 font-medium break-words text-foreground',
-        close: 'size-8 rounded-lg text-foreground hover:bg-fill-hover',
-        body: 'p-4',
-        footer: `border-t-border p-4 ${footerBackground === 'surface' ? 'bg-transparent' : 'bg-muted'}`,
-      }}
-      styles={{
-        wrapper: { insetBlock: 16, insetInlineEnd: 16, maxWidth: 'calc(100% - 32px)', height: 'auto', boxShadow: 'none' },
-        mask: { background: 'var(--app-overlay)' },
-        body: bodyStyle,
-      }}
-    />
-  );
+export function Drawer({ closeLabel = 'Закрыть', closable = true, keyboard = true, bodyStyle, footerBackground = 'muted', size = 400,
+  title, open = false, onClose, afterOpenChange, footer, extra, children, placement = 'right', height, styles,
+  className, rootClassName, focusable }: Props) {
+  const previous = useRef(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (previous.current === open) return;
+    previous.current = open;
+    afterOpenChange?.(open);
+  }, [open, afterOpenChange]);
+  return <Dialog open={open} onOpenChange={next => { if (!next) onClose?.(); }}>
+    <DialogContent placement={placement} showCloseButton={false} className={cn('sv-ui sv-drawer', rootClassName, className)} data-placement={placement}
+        style={placement === 'bottom' ? { height } : { width: size }} aria-describedby={undefined}
+        onEscapeKeyDown={event => { if (!keyboard) event.preventDefault(); }}
+        onOpenAutoFocus={() => { trigger.current = document.activeElement as HTMLElement; }}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          if (focusable?.focusTriggerAfterClose !== false) trigger.current?.focus({ preventScroll: true });
+        }}>
+        <div className={title || extra || closable ? 'sv-drawer-header' : 'sr-only'}>
+          <DialogTitle className="sv-drawer-title">{title ?? <span className="sr-only">Панель</span>}</DialogTitle>
+          {extra}
+          {closable && <DialogClose asChild>
+            <IconButton variant="ghost" size="sm" aria-label={closeLabel}><X aria-hidden /></IconButton>
+          </DialogClose>}
+        </div>
+        <div className="sv-drawer-body" style={bodyStyle ?? styles?.body}>{children}</div>
+        {footer && <div className="sv-drawer-footer" data-background={footerBackground}>{footer}</div>}
+    </DialogContent>
+  </Dialog>;
 }

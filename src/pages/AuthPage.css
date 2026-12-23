@@ -7,17 +7,16 @@
  * and the card follows.
  */
 .auth-page {
-  --auth-input-bg: transparent;
+  --auth-input-bg: var(--app-input-bg);
   --auth-input-text: var(--app-text);
-  --auth-input-placeholder: var(--app-text-placeholder);
+  --auth-input-placeholder: var(--app-text-disabled);
   --auth-input-icon: var(--app-text-secondary);
-  --auth-input-radius: var(--app-field-radius);
-  --auth-card-bg: #ffffff;
-  /* The main action: the same orange as the wave of the gradient */
-  --auth-action-bg: #fd6a12;
-  --auth-action-bg-hover: #e85a08;
-  --auth-action-text: #ffffff;
-  --auth-social-bg: #ffffff;
+  --auth-input-radius: var(--input-md-radius);
+  --auth-card-bg: var(--app-surface);
+  --auth-action-bg: var(--app-primary);
+  --auth-action-bg-hover: var(--app-action-hover);
+  --auth-action-text: var(--app-text-on-brand);
+  --auth-social-bg: var(--app-surface);
   --auth-social-bg-disabled: var(--app-surface-accent);
   --auth-social-text-disabled: var(--app-text-secondary);
   position: relative;
@@ -28,15 +27,13 @@
   /* Exactly the window and scrolling inside: #root clips its overflow, so a taller page would lose its bottom */
   height: 100%;
   min-height: 0;
-  padding: 12px;
+  padding: var(--space-12px);
   /* The darkest tone of the gradient, shown before the blobs paint */
   background: #0d0705;
   overflow: auto;
 }
 
 html[data-theme='dark'] .auth-page {
-  --auth-card-bg: var(--app-surface);
-  --auth-action-bg-hover: #ff7f2e;
   --auth-social-bg: transparent;
 }
 
@@ -135,11 +132,11 @@ html[data-theme='dark'] .auth-page {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 32px;
+  gap: var(--space-32px);
   height: 100%;
   min-height: 0;
   padding: 36px 48px 48px;
-  color: #fff;
+  color: var(--primitive-text-always-white);
 }
 
 .auth-page__hero-logo {
@@ -152,7 +149,7 @@ html[data-theme='dark'] .auth-page {
 .auth-page__hero-text {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-16px);
   max-width: 100%;
 }
 
@@ -165,7 +162,7 @@ html[data-theme='dark'] .auth-page {
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--primitive-text-always-white);
 }
 
 .auth-page__hero-lead {
@@ -212,10 +209,10 @@ html[data-theme='dark'] .auth-page {
 }
 
 .auth-page__subtitle {
-  margin: 8px 0 32px;
+  margin: var(--space-8px) 0 var(--space-32px);
   width: 100%;
   max-width: 400px;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   color: var(--app-text-secondary);
 }
@@ -223,7 +220,7 @@ html[data-theme='dark'] .auth-page {
 .auth-page__panel-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-20px);
   width: 100%;
   max-width: 400px;
 }
@@ -235,7 +232,7 @@ html[data-theme='dark'] .auth-page {
 .auth-page__form {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-24px);
 }
 
 .auth-page__form-fields {
@@ -261,57 +258,53 @@ html[data-theme='dark'] .auth-page {
   min-width: 0;
 }
 
-.auth-page__form-fields.ant-form-vertical .ant-form-item-label {
+.auth-page__form-fields.sv-form .sv-form-item-label {
   padding-bottom: var(--app-space-2);
 }
 
-.auth-page__form-fields .ant-form-item-label > label {
+.auth-page__form-fields .sv-form-item-label > label {
   height: auto;
 }
 
-.auth-page__form-fields .ant-form-item-label > label::after {
+.auth-page__form-fields .sv-form-item-label > label::after {
   content: none;
 }
 
-.auth-page__form .ant-form-item {
+.auth-page__form .sv-form-item {
   margin-bottom: 0;
 }
 
 /* Field error text: a little air under the input */
-.auth-page__form .ant-form-item-explain-error {
-  margin-top: 4px;
+.auth-page__form .sv-form-error {
+  margin-top: var(--space-4px);
 }
 
-.auth-page__form .ant-form-item-label > label {
-  font-size: 14px;
+.auth-page__form .sv-form-item-label > label {
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 20px;
   color: var(--app-text);
 }
-
-/* Use the field height independently of Ant Design's large control size. */
-.auth-page__input.ant-input,
-.auth-page__input.ant-input-affix-wrapper,
-.auth-page__input.ant-input-lg,
-.auth-page__input.ant-input-affix-wrapper-lg {
-  padding: 8px var(--app-field-padding);
+.auth-page__input.sv-field,
+.auth-page__input.sv-box {
+  padding: var(--space-8px) var(--input-md-padding);
   border: 1px solid var(--app-border);
   border-radius: var(--auth-input-radius);
   background: var(--auth-input-bg);
   color: var(--auth-input-text);
   box-shadow: none;
-  font-size: 16px;
+  font-size: var(--text-base);
   line-height: 24px;
-  min-height: var(--app-field-height);
+  min-height: var(--input-md-height);
   transition: border-color 0.15s, background-color 0.15s;
 }
 
-.auth-page__input.ant-input:hover:not(:disabled, :focus),
-.auth-page__input.ant-input-affix-wrapper:hover:not(.ant-input-affix-wrapper-disabled, :focus-within) {
+.auth-page__input.sv-field:hover:not(:disabled, :focus),
+.auth-page__input.sv-box:hover:not(:has(input:disabled), :focus-within) {
   background-color: var(--app-field-hover-bg);
 }
 
-.auth-page__input.ant-input-affix-wrapper .ant-input {
+.auth-page__input.sv-box input {
   border: none;
   background: transparent;
   color: var(--auth-input-text);
@@ -319,49 +312,37 @@ html[data-theme='dark'] .auth-page {
 }
 
 /* Clip the browser's autofill background so the form surface shows through. */
-input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
-.auth-page__input.ant-input-affix-wrapper input.ant-input:is(:autofill, :-webkit-autofill) {
+input.auth-page__input.sv-field:is(:autofill, :-webkit-autofill),
+.auth-page__input.sv-box input:is(:autofill, :-webkit-autofill) {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: var(--auth-input-text);
   caret-color: var(--auth-input-text);
 }
 
-.auth-page__input.ant-input::placeholder,
-.auth-page__input.ant-input-affix-wrapper .ant-input::placeholder {
+.auth-page__input.sv-field::placeholder,
+.auth-page__input.sv-box input::placeholder {
   color: var(--auth-input-placeholder);
   opacity: 1;
 }
 
-.auth-page__input.ant-input-affix-wrapper .ant-input-suffix,
-.auth-page__input.ant-input-affix-wrapper .ant-input-password-icon {
+.auth-page__input.sv-box .sv-field-action {
   color: var(--auth-input-icon);
 }
 
-.auth-page__input.ant-input:focus,
-.auth-page__input.ant-input-affix-wrapper:focus,
-.auth-page__input.ant-input-affix-wrapper-focused {
+html:where([data-keyboard]) .auth-page__input.sv-field:focus,
+html:where([data-keyboard]) .auth-page__input.sv-box:focus,
+html:where([data-keyboard]) .auth-page__input.sv-box:focus-within {
   border-color: var(--app-field-focus-border);
   box-shadow: none;
 }
 
 /* The main action: a solid orange pill with white text, in both themes */
-.auth-page__submit.ant-btn {
+.auth-page__submit[data-slot="button"] {
   height: 46px;
   font-size: 15px;
   border-radius: var(--app-radius-pill);
   box-shadow: none;
-}
-
-.auth-page__submit.ant-btn-primary:not(:disabled) {
-  border: 0;
-  color: var(--auth-action-text);
-  background: var(--auth-action-bg);
-}
-
-.auth-page__submit.ant-btn-primary:not(:disabled):hover {
-  color: var(--auth-action-text);
-  background: var(--auth-action-bg-hover);
 }
 
 .auth-page__divider {
@@ -370,15 +351,10 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   font-size: 13px;
 }
 
-.auth-page__divider.ant-divider-horizontal.ant-divider-with-text::before,
-.auth-page__divider.ant-divider-horizontal.ant-divider-with-text::after {
-  border-block-start-color: var(--app-border-secondary);
-}
-
 .auth-page__social-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-8px);
 }
 
 /* «Войти с Яндекс ID»: an outlined pill, like «Continue with Google» */
@@ -386,21 +362,21 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-8px);
   height: 46px;
-  padding-inline: 24px;
-  font-size: 14px;
+  padding-inline: var(--space-24px);
+  font-size: var(--text-sm);
   font-weight: 500;
   border-radius: var(--app-radius-pill);
   box-shadow: none;
 }
 
-.auth-page__social-btn.ant-btn {
+.auth-page__social-btn[data-slot="button"] {
   border-color: var(--app-border);
   background: var(--auth-social-bg);
 }
 
-.auth-page__social-btn.ant-btn:disabled {
+.auth-page__social-btn[data-slot="button"]:disabled {
   border-color: var(--app-border);
   background: var(--auth-social-bg-disabled);
   color: var(--auth-social-text-disabled);
@@ -416,13 +392,11 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
 .auth-page__switch {
   margin: 0;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 22px;
   color: var(--app-text-secondary);
 }
-
-/* Ant "link" button that reads as an inline link inside a line of text */
-.auth-page__switch-link.ant-btn {
+.auth-page__switch-link[data-slot="button"] {
   height: auto;
   padding: 0;
   font-size: inherit;
@@ -482,7 +456,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   padding-top: 28px;
   width: 100%;
   max-width: 400px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
   text-align: center;
 }
@@ -512,7 +486,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
 }
 
 .auth-page__social-hint {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
 }
 
@@ -520,35 +494,33 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
 .auth-page__consents {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-8px);
+  margin-top: var(--space-8px);
   font-size: 13px;
   line-height: 20px;
   color: var(--app-text-secondary);
 }
 
 /* A long label wraps; the box itself keeps its size and sits by the first line */
-.auth-page__consents .ant-checkbox-wrapper {
+.auth-page__consents .sv-choice {
   align-items: flex-start;
 }
 
-.auth-page__consents .ant-checkbox {
+.auth-page__consents .sv-choice-icon {
   flex: none;
   /* The new design centres the box in the label; it must sit by the first line (20px box in a 22px line) */
   align-self: flex-start;
   margin-top: 1px;
 }
-
-/* An unticked box with an error under it gets the error outline (the visible square is .ant-checkbox itself) */
-.auth-page__consents .auth-page__checkbox--error .ant-checkbox {
-  border-color: var(--ant-color-error, #ff4d4f);
+.auth-page__consents .auth-page__checkbox--error .sv-choice-icon {
+  border-color: var(--app-error);
 }
 
 .auth-page__consent-error {
   margin: -4px 0 0 24px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
-  color: var(--ant-color-error, #ff4d4f);
+  color: var(--app-error);
 }
 
 /* Phone / narrow window: the gradient behind everything, the logo and the line on top, the card below */
@@ -559,7 +531,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
     grid-auto-rows: max-content;
     align-content: start;
     justify-items: center;
-    gap: 8px;
+    gap: var(--space-8px);
     padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
   }
 
@@ -572,7 +544,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   .auth-page__hero-content {
     gap: 40px;
     height: auto;
-    padding: 20px 12px 24px;
+    padding: var(--space-20px) var(--space-12px) var(--space-24px);
   }
 
   .auth-page__hero-logo {
@@ -585,12 +557,12 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   }
 
   .auth-page__hero-lead {
-    font-size: 14px;
+    font-size: var(--text-sm);
     line-height: 20px;
   }
 
   .auth-page__panel {
-    padding: 28px 20px 24px;
+    padding: 28px var(--space-20px) var(--space-24px);
   }
 
   .auth-page__heading {
@@ -599,12 +571,12 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   }
 
   .auth-page__subtitle {
-    margin-bottom: 24px;
+    margin-bottom: var(--space-24px);
   }
 
   .auth-page__switch--top {
     display: block;
-    margin-bottom: 16px;
+    margin-bottom: var(--space-16px);
     text-align: left;
   }
 }
@@ -633,7 +605,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   --auth-pattern-opacity: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(min-content, 1fr);
-  gap: 12px;
+  gap: var(--space-12px);
   background: var(--app-surface);
 }
 
@@ -706,8 +678,8 @@ html[data-theme='dark'] .auth-page--entry {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(min-content, 1fr) auto minmax(0, 1fr);
   justify-items: center;
-  gap: 20px;
-  padding: 12px;
+  gap: var(--space-20px);
+  padding: var(--space-12px);
   background: transparent;
 }
 
@@ -716,7 +688,7 @@ html[data-theme='dark'] .auth-page--entry {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12px);
   margin-top: 0;
   width: 100%;
 }
@@ -745,23 +717,23 @@ html[data-theme='dark'] .auth-page--entry {
 
 .auth-page__panel-mark {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: var(--size-44);
+  height: var(--size-44);
   margin: 0 auto 8px;
 }
 
 .auth-page__panel-header .auth-page__subtitle {
-  margin: 6px 0 0;
+  margin: var(--space-8px) 0 0;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
 .auth-page--entry .auth-page__form {
-  gap: 16px;
+  gap: var(--space-16px);
 }
 
 .auth-page--entry .auth-page__field-row--pair {
-  column-gap: 12px;
+  column-gap: var(--space-12px);
 }
 
 .auth-page--entry .auth-page__consents {
@@ -799,15 +771,15 @@ html[data-theme='dark'] .auth-page--entry {
   .auth-page--entry .auth-page__hero-content {
     grid-row: 1;
     justify-content: flex-start;
-    gap: 20px;
+    gap: var(--space-20px);
     width: 100%;
     max-width: 520px;
-    padding: 16px 12px;
+    padding: var(--space-16px) var(--space-12px);
   }
 
   .auth-page--entry .auth-page__hero-logo {
     width: 112px;
-    height: 44px;
+    height: var(--size-44);
     object-fit: contain;
     object-position: left center;
   }
@@ -847,8 +819,8 @@ html[data-theme='dark'] .auth-page--entry {
   .auth-page--entry .auth-page__panel {
     grid-row: 3;
     align-items: start;
-    gap: 12px;
-    padding: 32px 20px 24px;
+    gap: var(--space-12px);
+    padding: var(--space-32px) var(--space-20px) var(--space-24px);
     border: 1px solid var(--app-border-secondary);
     border-radius: var(--app-radius-xl);
     background: var(--app-surface);

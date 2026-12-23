@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Steps } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
+import { Steps } from '@/components/ui/display';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckOutlined } from '../../shared/ui/materialIcons';
@@ -119,10 +122,9 @@ export const CreateOrganizationModal = ({ open, onClose }: Props) => {
       width={step === 'plan' ? 560 : 520}
       footer={step === 'plan' ? null : undefined}
       closable={step === 'team'}
-      mask={{ closable: step === 'team' }}
+      maskClosable={step === 'team'}
       onCancel={step === 'team' ? close : undefined}
       onOk={() => form.submit()}
-      destroyOnHidden
       phoneSheet
     >
       {hasPlanStep ? (
@@ -130,7 +132,7 @@ export const CreateOrganizationModal = ({ open, onClose }: Props) => {
           size="small"
           current={step === 'team' ? 0 : 1}
           items={[{ title: 'Команда' }, { title: 'Тариф' }]}
-          style={{ margin: '8px 0 20px' }}
+          style={{ margin: 'var(--space-8px) 0 var(--space-20px)' }}
         />
       ) : null}
 
@@ -141,10 +143,10 @@ export const CreateOrganizationModal = ({ open, onClose }: Props) => {
           onFinish={(values) => void handleSubmit(values)}
           style={{ paddingTop: hasPlanStep ? 0 : 8 }}
         >
-          <Form.Item name="name" label="Название" rules={organizationNameRules()} style={{ marginBottom: 16 }}>
-            <Input placeholder="Название команды" maxLength={255} />
+          <Form.Item name="name" label="Название" rules={organizationNameRules()} style={{ marginBottom: 'var(--space-16px)' }}>
+            <TextInput placeholder="Название команды" maxLength={255} />
           </Form.Item>
-          <Form.Item name="description" label="Описание" style={{ marginBottom: 32 }}>
+          <Form.Item name="description" label="Описание" style={{ marginBottom: 'var(--space-32px)' }}>
             <TextArea placeholder="Описание (необязательно)" maxLength={1000} showCount rows={3} />
           </Form.Item>
           {hasPlanStep ? (

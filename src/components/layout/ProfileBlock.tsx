@@ -2,6 +2,7 @@ import { CircleArrowUp, LogOut, Monitor, Moon, Plus, ShieldCheck, Sun, User } fr
 import { useNavigate } from 'react-router-dom';
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { IS_CLASSIC, switchDesign } from '../../shared/config/design';
 import { useAuth } from '../../shared/hooks/auth.hooks';
 import { useThemeMode } from '../../shared/context/theme.context';
@@ -25,7 +26,7 @@ const themes = [
 export const ProfileMenuTheme = () => {
   const { themePreference, setThemePreference } = useThemeMode();
   return (
-    <div role="group" aria-label="Тема оформления" className="mb-1.5 grid grid-cols-3 rounded-lg bg-[#f0f2f4] p-1 dark:bg-white/[.07]">
+    <div role="group" aria-label="Тема оформления" className="mb-2 grid grid-cols-3 rounded-lg bg-fill-hover p-1">
       {themes.map(({ value, label, Icon }) => (
         <DropdownMenuItem
           key={value}
@@ -37,8 +38,8 @@ export const ProfileMenuTheme = () => {
             event.preventDefault();
             setThemePreference(value);
           }}
-          className={cn('justify-center rounded-md px-1 py-1.5', themePreference === value
-            ? 'bg-white text-foreground focus:bg-white hover:bg-white data-[highlighted]:bg-white dark:bg-white/[.18] dark:text-white dark:focus:bg-white/[.18] dark:hover:bg-white/[.18] dark:data-[highlighted]:bg-white/[.18]'
+          className={cn('justify-center rounded-md px-1 py-2', themePreference === value
+            ? 'bg-indicator text-foreground focus:bg-indicator hover:bg-indicator data-[highlighted]:bg-indicator'
             : 'text-foreground/60')}
         >
           <Icon className="size-4" aria-hidden="true" />
@@ -69,7 +70,7 @@ export const HeaderProfileMenuContent = ({ onCreateOrg, showCreateOrg }: HeaderP
           Тёмная тема
         </DropdownMenuCheckboxItem>
       ) : <ProfileMenuTheme />}
-      <DropdownMenuCheckboxItem checked={!IS_CLASSIC} onCheckedChange={(on) => switchDesign(on ? 'new' : 'classic')}>
+      <DropdownMenuCheckboxItem disabled={isSupportView} checked={!IS_CLASSIC} onCheckedChange={(on) => switchDesign(on ? 'new' : 'classic')}>
         Новый дизайн
       </DropdownMenuCheckboxItem>
       <DropdownMenuSeparator />

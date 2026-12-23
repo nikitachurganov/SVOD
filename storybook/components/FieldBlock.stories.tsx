@@ -83,8 +83,19 @@ export const FirstQuestion: StoryObj<typeof meta> = {
   render: () => <QuestionExample initial={firstQuestion} />,
 };
 
+export const DropdownOptions: StoryObj<typeof meta> = {
+  name: 'Редактирование вариантов выпадающего списка',
+  render: () => <QuestionExample initial={{
+    ...firstQuestion,
+    type: 'dropdown',
+    label: 'Как вам удобнее получить заказ?',
+    options: [{ id: 'delivery', label: 'Доставка' }, { id: 'pickup', label: 'Самовывоз' }],
+  }} />,
+};
+
 export const IncompleteTransition: StoryObj<typeof meta> = {
   name: 'Логический переход · пустые поля ответа и страницы',
+  parameters: { design: figmaDesignsFor('form-fieldblock--incomplete-transition') },
   render: () => <QuestionExample initial={{
     ...firstQuestion,
     config: {
@@ -101,7 +112,6 @@ export const IncompleteTransition: StoryObj<typeof meta> = {
 
 export const DuplicateTransitions: StoryObj<typeof meta> = {
   name: 'Исправление одинаковых условий перехода',
-  parameters: { design: figmaDesignsFor('form-fieldblock--duplicate-transitions') },
   render: () => <QuestionExample initial={{
     ...firstQuestion,
     config: {
@@ -117,7 +127,6 @@ export const DuplicateTransitions: StoryObj<typeof meta> = {
 
 export const CombinedConditions: StoryObj<typeof meta> = {
   name: 'Логический переход · вкладки «и / или» и сворачивание условий',
-  parameters: { design: figmaDesignsFor('form-fieldblock--combined-conditions') },
   render: () => <QuestionExample initial={{
     ...firstQuestion,
     config: {

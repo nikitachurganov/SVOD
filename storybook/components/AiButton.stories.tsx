@@ -7,6 +7,7 @@ const meta = {
   id: 'actions-aibutton',
   title: 'Actions/AiButton',
   component: AiButton,
+  render: args => <AiButton {...args} />,
   tags: ['autodocs'],
   args: { children: 'Спросить ИИ', size: 'small', disabled: false, loading: false, 'aria-pressed': false },
   argTypes: {

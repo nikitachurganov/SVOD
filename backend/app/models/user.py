@@ -36,6 +36,7 @@ class User(Base):
     # The colour of the letter avatar, a key of the folder palette; None — the default one
     avatar_color: Mapped[str | None] = mapped_column(String(16), nullable=True)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="user")
+    is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # An administrator can switch AI off for one account (abuse, a dispute); independent of the plan
     ai_enabled: Mapped[bool] = mapped_column(
@@ -50,6 +51,11 @@ class User(Base):
     )
     # The last successful sign-in by password (a session that is only renewed does not count)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Older accounts have no reliable publication history.
+    publication_tracking_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("false")
+    )
+    first_survey_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

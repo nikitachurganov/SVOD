@@ -1,19 +1,19 @@
 .message-input {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12px);
   width: 100%;
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-12px);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--app-radius-sm, 12px);
   background: var(--field-background, var(--app-surface-accent));
   transition: background-color 200ms, border-color 200ms;
   cursor: text;
 }
 .message-input[data-field-background="white"] { border-color: var(--app-border); }
 .message-input:where([data-field-background="gray"]) { border-color: var(--app-border-secondary); }
-.message-input[data-disabled="true"] { background: var(--app-field-disabled-bg, var(--field-background)); cursor: default; }
+.message-input[data-disabled="true"] { background: var(--surface-disabled, var(--field-background)); cursor: default; }
 .message-input[data-disabled="true"] textarea,
 .message-input[data-disabled="true"] textarea::placeholder { color: var(--app-text-disabled, var(--app-text-secondary)); }
 .message-input[data-disabled="false"]:hover {
@@ -21,12 +21,14 @@
 }
 .message-input[data-focused="true"][data-disabled="false"] {
   background: var(--app-input-bg);
+}
+:where(html[data-keyboard]) .message-input[data-focused="true"][data-disabled="false"] {
   border-color: var(--app-field-focus-border, var(--app-text));
 }
 
 .message-input__row {
   position: relative;
-  min-height: 32px;
+  min-height: var(--size-32);
   overflow: clip;
   overflow-clip-margin: 4px;
   transition: height 200ms ease-out;
@@ -51,7 +53,7 @@
   background: transparent;
   color: var(--app-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-base);
   line-height: 1.4;
   resize: none;
   outline: none;
@@ -73,7 +75,7 @@
 }
 .message-input__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8px);
   position: absolute;
   bottom: 0;
   right: 0;

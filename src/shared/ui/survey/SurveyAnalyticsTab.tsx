@@ -2,7 +2,9 @@ import { useAiConsent } from './aiConsent';
 import { AiConsentPopover } from './AiConsentPopover';
 import { AiModelSelect } from './AiModelSelect';
 import type { ReactNode } from 'react';
-import { Card, Tag } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReloadOutlined, RobotOutlined } from '../materialIcons';
@@ -67,31 +69,31 @@ const showQuestion = (id: string) =>
   document.getElementById(`question-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 const AiSummaryCard = ({ surveyId, aiSummary, aiLoading, aiError, onGenerate, questionLabels, onOpenQuestion, readOnly }: AiSummaryCardProps) => (
-  <Card
+  <AppCard
     size="small"
     title={
       <span>
-        <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 8 }} />
+        <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 'var(--space-8px)' }} />
         ИИ-резюме
       </span>
     }
   >
-    {aiError && <Alert type="error" showIcon message={aiError} style={{ marginBottom: 8 }} />}
+    {aiError && <Alert type="error" showIcon message={aiError} style={{ marginBottom: 'var(--space-8px)' }} />}
     {aiSummary ? (
       <>
-        <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <ul style={{ margin: 0, paddingLeft: 'var(--space-20px)', display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
           {aiSummary.bullets.map((bullet, index) => (
             <li key={index} style={{ lineHeight: 1.5 }}>
               {bullet}
               {(aiSummary.evidence[index] ?? []).length > 0 && (
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
-                  <span style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>Данные:</span>
+                <div style={{ display: 'flex', gap: 'var(--space-4px)', flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>Данные:</span>
                   {(aiSummary.evidence[index] ?? []).map((id) => (
                     <Button
                       key={id}
                       type="link"
                       size="small"
-                      style={{ padding: 0, height: 'auto', fontSize: 12 }}
+                      style={{ padding: 0, height: 'auto', fontSize: 'var(--text-xs)' }}
                       onClick={() => onOpenQuestion ? onOpenQuestion(id) : showQuestion(id)}
                     >
                       {questionLabels.get(id) ?? id}
@@ -106,10 +108,10 @@ const AiSummaryCard = ({ surveyId, aiSummary, aiLoading, aiError, onGenerate, qu
           style={{
             marginTop: 10,
             display: 'flex',
-            gap: 8,
+            gap: 'var(--space-8px)',
             alignItems: 'center',
             flexWrap: 'wrap',
-            fontSize: 12,
+            fontSize: 'var(--text-xs)',
             color: 'var(--app-text-secondary)',
           }}
         >
@@ -119,7 +121,7 @@ const AiSummaryCard = ({ surveyId, aiSummary, aiLoading, aiError, onGenerate, qu
             выводы по графикам и таблицам ниже.
           </span>
           {aiSummary.stale && (
-            <Tag color="orange" style={{ margin: 0 }}>
+            <Tag tone={statusTone("orange")} style={{ margin: 0 }}>
               Появились новые ответы — обновите резюме
             </Tag>
           )}
@@ -132,8 +134,8 @@ const AiSummaryCard = ({ surveyId, aiSummary, aiLoading, aiError, onGenerate, qu
         </span>
       )
     )}
-    {!readOnly && <div style={{ marginTop: 16 }}><GenerateSummaryButton key={surveyId} surveyId={surveyId} hasSummary={!!aiSummary} loading={aiLoading} onGenerate={onGenerate} /></div>}
-  </Card>
+    {!readOnly && <div style={{ marginTop: 'var(--space-16px)' }}><GenerateSummaryButton key={surveyId} surveyId={surveyId} hasSummary={!!aiSummary} loading={aiLoading} onGenerate={onGenerate} /></div>}
+  </AppCard>
 );
 
 interface SurveyAnalyticsTabProps {
@@ -226,7 +228,7 @@ export const SurveyAnalyticsTab = ({
           {results.metrics.length > 0 && (
             <div>
               <h3 className="survey-section-title">Метрики</h3>
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-16px)', flexWrap: 'wrap' }}>
                 {results.metrics.map((metric) => (
                   <MetricCard key={metric.id} metric={metric} />
                 ))}

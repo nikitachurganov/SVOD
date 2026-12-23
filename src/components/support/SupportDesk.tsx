@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Checkbox, Empty, Input, Pagination, Select, Skeleton, Tag } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { PageControls } from '@/shared/ui/PageControls';
+import { Checkbox } from '@/components/ui/fields/choices';
+import { Empty } from '@/components/ui/display';
+import { Input } from '@/components/ui/fields/text';
+import { Select } from '@/components/ui/fields/select';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -9,7 +16,7 @@ import type { Paged } from '@/types/admin';
 import { paymentStates, product, reasons, rub, stamp, states, options } from './labels';
 import { Grant, PaymentCard, TicketCard } from './SupportDetails';
 import { AuditLog } from './AuditLog';
-import { channels, events } from './auditLabels';
+import { AuditFilters } from './AuditFilters';
 import './support.css';
 
 export function TelegramSettings() {
@@ -137,7 +144,7 @@ export function SupportRows({
   return (
     <div className="support-stack">
       {error && <div role="alert">{error}</div>}
-      {!data && busy && <Skeleton active />}
+      {!data && busy && <LoadingBlock />}
       {data?.totals?.map((t) => (
         <div className="support-totals" key={t.currency}>
           <div>
@@ -197,7 +204,7 @@ export function SupportRows({
                     <Grant p={r} />
                     {r.check_error && <small>{r.check_error}</small>}
                     {r.refunded_kopecks > 0 && r.purchase_model === 'team' && !r.team_review_by && (
-                      <Tag color="warning">Проверить баланс</Tag>
+                      <Tag tone={statusTone("warning")}>Проверить баланс</Tag>
                     )}
                   </div>
                   <div>
@@ -379,7 +386,7 @@ export function SupportDesk({
   const text = (k: string, label: string, type = 'text') => (
     <label>
       {label}
-      <Input type={type} allowClear value={filters[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} />
+      <Input type={type} allowClear onClear={() => set({ [k]: undefined })} value={filters[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} />
     </label>
   );
   const pick = (k: string, label: string, choices: Record<string, string>, fallback?: string) => (
@@ -387,8 +394,7 @@ export function SupportDesk({
       {label}
       <Select
         aria-label={label}
-        showSearch={k === 'event' ? { optionFilterProp: 'label' } : false}
-        allowClear={!fallback}
+        allowClear={!fallback} onClear={() => set({ [k]: undefined })}
         placeholder="Все"
         value={filters[k] || fallback}
         options={options(choices)}
@@ -426,16 +432,10 @@ export function SupportDesk({
         )}
         <small>{stampAt && 'Обновлено ' + stamp(stampAt)}</small>
       </div>
-      {tab !== 'deliveries' && (
-        <div className={audit ? 'support-filters audit-filters' : 'support-filters'}>
-          {audit && (
-            <>
-              {text('search', 'Имя, ID или № заявки')}
-              {pick('event', 'Действие', events)}
-              {pick('channel', 'Канал', channels)}
-            </>
-          )}
-          {(payment || refund) && text('q', payment ? 'Почта или ID' : 'Номер, почта или платёж')}
+      {audit && <AuditFilters filters={filters} onChange={set} extended={extended} />}
+      {(payment || refund) && (
+        <div className="support-filters">
+          {text('q', payment ? 'Почта или ID' : 'Номер, почта или платёж')}
           {payment && (filters.q || filters.user_id) ? (
             <div>Поиск за всю историю</div>
           ) : (
@@ -468,26 +468,18 @@ export function SupportDesk({
               </Checkbox>
             </>
           )}
-          {(payment || refund) && text('organization_id', 'ID команды')}
-          {audit && extended && (
-            <div className="support-filters audit-extra">
-              {text('actor_id', 'ID исполнителя')}
-              {text('customer_id', 'ID клиента')}
-              {text('object_id', 'ID объекта')}
-            </div>
-          )}
+          {text('organization_id', 'ID команды')}
         </div>
       )}
       {payment && !filters.start && !filters.end && !filters.q && !filters.user_id && (
         <small>За 30 календарных дней, включая сегодня, по Москве</small>
       )}
       <SupportRows data={data} busy={busy} error={error} actions={{ openUser, select, retry }} support={support} />
-      <Pagination
+      <PageControls
         hideOnSinglePage
         current={page}
         pageSize={25}
         total={data?.total}
-        showSizeChanger={false}
         onChange={(v) => set({ page: String(v) }, false)}
       />
       {deepPayment && <PaymentCard key={deepPayment} {...props} id={deepPayment} />}

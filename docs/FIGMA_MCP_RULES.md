@@ -44,7 +44,7 @@ nodeId  — из node-id=422-5430 → 422:5430
 ### 3. Реализация
 
 - **Настоящие React-компоненты**, не картинка макета.
-- **Ant Design** — базовые контролы (Button, Input, Select, Avatar, Dropdown, …).
+- **SVOD Components** — базовые контролы (Button, Input, Select, Avatar, Dropdown, …).
 - **CSS-классы** в `index.css` с префиксом `app-` для shell/layout.
 - **Токены** из `brand-tokens.css`, не hardcode hex если есть переменная.
 - **Не менять весь экран**, если задача — один компонент (например, org block в sidebar).
@@ -56,7 +56,7 @@ MCP возвращает Tailwind-референс. **Не добавлять Ta
 Конвертировать в:
 
 - CSS classes + `--app-*` variables
-- Ant Design components
+- SVOD Components
 - Существующие паттерны проекта (см. `AppSidebar`, `OrganizationSwitcher`)
 
 ### 5. Сверка

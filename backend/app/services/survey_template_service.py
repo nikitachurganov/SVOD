@@ -90,4 +90,4 @@ async def create_from_template(
         organization_id=payload.organization_id, project_id=payload.project_id,
         name=payload.name, description=template.description,
         pages=template.pages, methodology_meta=template.methodology_meta,
-    ))
+    ), method="template")

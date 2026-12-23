@@ -132,7 +132,7 @@ class ResolveUserTests(unittest.IsolatedAsyncioTestCase):
             identity=SimpleNamespace(user_id=user.id), by_id=user
         )
         with get, create_identity as created, by_email, by_id, create_user as new_user:
-            result = await oauth_service.resolve_user(MagicMock(), profile())
+            result = await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertIs(result, user)
         created.assert_not_awaited()
         new_user.assert_not_awaited()
@@ -144,14 +144,14 @@ class ResolveUserTests(unittest.IsolatedAsyncioTestCase):
         )
         with get, create_identity, by_email, by_id, create_user:
             with self.assertRaises(oauth_service.OAuthFlowError) as ctx:
-                await oauth_service.resolve_user(MagicMock(), profile())
+                await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertEqual(ctx.exception.code, oauth_service.ERROR_INACTIVE)
 
     async def test_mailbox_of_an_existing_account_links_the_identity(self):
         user = existing_user()
         get, create_identity, by_email, by_id, create_user = self._patches(by_email=user)
         with get, create_identity as created, by_email, by_id, create_user as new_user:
-            result = await oauth_service.resolve_user(MagicMock(), profile())
+            result = await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertIs(result, user)
         new_user.assert_not_awaited()
         created.assert_awaited_once()
@@ -163,13 +163,13 @@ class ResolveUserTests(unittest.IsolatedAsyncioTestCase):
         user = existing_user(password_hash=PENDING_ACTIVATION_HASH)
         get, create_identity, by_email, by_id, create_user = self._patches(by_email=user)
         with get, create_identity, by_email, by_id, create_user:
-            await oauth_service.resolve_user(MagicMock(), profile())
+            await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertEqual(user.password_hash, NO_PASSWORD_HASH)
 
     async def test_new_person_gets_an_account_without_a_password(self):
         get, create_identity, by_email, by_id, create_user = self._patches()
         with get, create_identity as created, by_email, by_id, create_user as new_user:
-            user = await oauth_service.resolve_user(MagicMock(), profile())
+            user = await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         new_user.assert_awaited_once()
         created.assert_awaited_once()
         self.assertEqual(user.email, "anna@yandex.ru")
@@ -186,30 +186,30 @@ class ResolveUserTests(unittest.IsolatedAsyncioTestCase):
             identity=SimpleNamespace(user_id=user.id), by_id=user
         )
         with get, create_identity, by_email, by_id, create_user:
-            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+            _, created = await oauth_service.resolve_account(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertFalse(created)
 
         get, create_identity, by_email, by_id, create_user = self._patches(by_email=existing_user())
         with get, create_identity, by_email, by_id, create_user:
-            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+            _, created = await oauth_service.resolve_account(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertFalse(created)
 
         get, create_identity, by_email, by_id, create_user = self._patches()
         with get, create_identity, by_email, by_id, create_user:
-            _, created = await oauth_service.resolve_account(MagicMock(), profile())
+            _, created = await oauth_service.resolve_account(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile())
         self.assertTrue(created)
 
     async def test_missing_names_get_a_placeholder(self):
         get, create_identity, by_email, by_id, create_user = self._patches()
         with get, create_identity, by_email, by_id, create_user:
-            user = await oauth_service.resolve_user(MagicMock(), profile(first_name="", last_name=""))
+            user = await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile(first_name="", last_name=""))
         self.assertTrue(user.first_name and user.last_name)
 
     async def test_no_mailbox_and_no_identity_is_refused(self):
         get, create_identity, by_email, by_id, create_user = self._patches()
         with get, create_identity, by_email, by_id, create_user as new_user:
             with self.assertRaises(oauth_service.OAuthFlowError) as ctx:
-                await oauth_service.resolve_user(MagicMock(), profile(email=None))
+                await oauth_service.resolve_user(MagicMock(flush=AsyncMock(), execute=AsyncMock()), profile(email=None))
         self.assertEqual(ctx.exception.code, oauth_service.ERROR_NO_EMAIL)
         new_user.assert_not_awaited()
 

@@ -1,6 +1,9 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import { Form, Input, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -112,11 +115,11 @@ export const ActivateAccountPage = () => {
             </>
           ) : !info ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-              <Spin size="large" />
+              <Loading size="large" />
             </div>
           ) : (
             <>
-              <p style={{ margin: '0 0 20px', color: 'var(--app-text-secondary)', lineHeight: 1.5 }}>
+              <p style={{ margin: '0 0 var(--space-20px)', color: 'var(--app-text-secondary)', lineHeight: 1.5 }}>
                 {info.inviter_name ? `${info.inviter_name} добавил(а) вас` : 'Вас добавили'} в {TEAM_ACC}{' '}
                 <strong style={{ color: 'var(--app-text)' }}>«{info.organization_name}»</strong>
                 {info.job_title ? ` как «${info.job_title}»` : ''}. Проверьте данные и придумайте пароль —
@@ -144,17 +147,17 @@ export const ActivateAccountPage = () => {
               >
                 <div className="auth-page__field-row">
                   <Form.Item name="lastName" label="Фамилия" rules={[requiredRule('Введите фамилию'), personNameRule]}>
-                    <Input autoComplete="family-name" />
+                    <TextInput autoComplete="family-name" />
                   </Form.Item>
                   <Form.Item name="firstName" label="Имя" rules={[requiredRule('Введите имя'), personNameRule]}>
-                    <Input autoComplete="given-name" />
+                    <TextInput autoComplete="given-name" />
                   </Form.Item>
                 </div>
                 <Form.Item name="middleName" label="Отчество" rules={[personNameRule]}>
-                  <Input autoComplete="additional-name" />
+                  <TextInput autoComplete="additional-name" />
                 </Form.Item>
                 <Form.Item name="phoneNumber" label="Телефон" rules={phoneRules(false)}>
-                  <Input autoComplete="tel" placeholder="+7 900 000-00-00" />
+                  <TextInput autoComplete="tel" placeholder="+7 900 000-00-00" />
                 </Form.Item>
                 <Form.Item name="password" label="Пароль" rules={passwordRules()} hasFeedback>
                   <Input.Password autoComplete="new-password" placeholder="Не менее 8 символов" />

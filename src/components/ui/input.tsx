@@ -7,10 +7,15 @@ import type { FieldBackground } from "@/shared/ui/fieldBackground"
 type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
   size?: FieldSize | number
   background?: FieldBackground
+  variant?: "default" | "group"
 }
 
-function Input({ className, type, size, background = "white", ...props }: InputProps) {
+function Input({ className, type, size, variant, background = "white", ...props }: InputProps) {
   const fieldSize = typeof size === "string" ? size : undefined
+  if (variant === "group") {
+    return <input {...props} type={type} data-slot="input-group-control"
+      className={cn("min-w-0 flex-1 border-0 bg-transparent p-0 outline-none", className)} />
+  }
   return (
     <input
       type={type}

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import {
-  DatePicker,
-  Input,
-  Radio,
-  Select,
-  Tag,
-  TimePicker,
-  Upload,
-} from 'antd';
+import { Input } from '@/components/ui/input';
+import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Radio } from '@/components/ui/fields/choices';
+import { Select } from '@/components/ui/fields/select';
+import { FileInput } from '@/components/ui/fields/upload';
+import { DatePicker, TimePicker } from '@/components/ui/pickers';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -45,7 +44,6 @@ import { FieldLabel } from './FieldLabel';
 import { CheckboxChoiceField, RadioChoiceField } from './ChoiceFieldInputs';
 import { PhoneInput } from '../../ui/PhoneInput';
 
-const { TextArea } = Input;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -86,44 +84,30 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
   const error = errors[field.id];
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {field.label && <FieldLabel label={field.label} required={field.required} />}
-      <Upload.Dragger
+      <FileInput
         accept={getFileAccept(field.type).join(',')}
-        multiple
-        showUploadList
-        fileList={files.map((file, index) => ({
-          uid: `${field.id}-${index}`,
-          name: file.name,
-          status: 'done' as const,
-        }))}
-        beforeUpload={(file) => {
-          const fileError = validateFieldFile(file, field.type);
-          if (fileError) {
-            toast.error(fileError);
-            return Upload.LIST_IGNORE;
-          }
-          setFieldValue(field.id, [...files, file]);
-          return false;
+        files={files}
+        onFiles={batch => {
+          const accepted = batch.filter(file => {
+            const message = validateFieldFile(file, field.type);
+            if (message) toast.error(message);
+            return !message;
+          });
+          if (accepted.length) setFieldValue(field.id, [...files, ...accepted]);
         }}
-        onRemove={(file) => {
-          const index = files.findIndex((f) => f.name === file.name);
-          if (index === -1) return false;
-          const next = [...files];
-          next.splice(index, 1);
-          setFieldValue(field.id, next);
-          return true;
-        }}
+        onRemove={index => setFieldValue(field.id, files.filter((_, i) => i !== index))}
       >
         <p style={{ margin: 0 }}>{getFileUploadPrompt(field.type)}</p>
-      </Upload.Dragger>
+      </FileInput>
       {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {field.description}
         </div>
       )}
       {error && (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       )}
@@ -150,7 +134,7 @@ const YesNoRadioGroupField = ({ value, onChange }: YesNoRadioGroupFieldProps) =>
   ];
 
   return (
-    <div style={{ width: '100%', display: 'flex', gap: 12 }}>
+    <div style={{ width: '100%', display: 'flex', gap: 'var(--space-12px)' }}>
       {options.map((opt) => {
         const checked = value === opt.value;
         return (
@@ -396,10 +380,10 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               placeholder={undefined}
               value={(value as string) ?? ''}
               onChange={(e) => setFieldValue(field.id, e.target.value)}
-              status={error ? 'error' : undefined}
+              aria-invalid={Boolean(error)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -409,16 +393,16 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
       case 'longText':
         return (
           <>
-            <TextArea
+            <AutoGrowInput multiline background="white"
               id={`field-${field.id}`}
-              rows={3}
+              fixedRows={3}
               placeholder={undefined}
               value={(value as string) ?? ''}
-              onChange={(e) => setFieldValue(field.id, e.target.value)}
-              status={error ? 'error' : undefined}
+              onChange={(text) => setFieldValue(field.id, text)}
+              aria-invalid={Boolean(error)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -459,11 +443,8 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               id={`field-${field.id}`}
               placeholder="Выберите вариант"
               value={parsed.selected || undefined}
+              onClear={() => { setFieldValue(field.id, hasOtherOption(dropdownOptions) ? { selected: '', otherText: '' } : ''); }}
               onChange={(sel) => {
-                if (!sel) {
-                  setFieldValue(field.id, hasOtherOption(dropdownOptions) ? { selected: '', otherText: '' } : '');
-                  return;
-                }
                 if (hasOtherOption(dropdownOptions)) {
                   setFieldValue(field.id, {
                     selected: sel,
@@ -486,11 +467,11 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
                   otherOption &&
                   setFieldValue(field.id, { selected: otherOption.id, otherText: e.target.value })
                 }
-                style={{ marginTop: 8 }}
+                style={{ marginTop: 'var(--space-8px)' }}
               />
             )}
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -506,7 +487,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               onChange={(v) => setFieldValue(field.id, v)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -522,10 +503,10 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               placeholder={'Введите число'}
               value={(value as string) ?? ''}
               onChange={(e) => setFieldValue(field.id, e.target.value)}
-              status={error ? 'error' : undefined}
+              aria-invalid={Boolean(error)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -540,10 +521,10 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               placeholder={'Полное имя'}
               value={(value as string) ?? ''}
               onChange={(e) => setFieldValue(field.id, e.target.value)}
-              status={error ? 'error' : undefined}
+              aria-invalid={Boolean(error)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -560,7 +541,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               status={error ? 'error' : undefined}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -576,10 +557,10 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               placeholder={'example@mail.com'}
               value={(value as string) ?? ''}
               onChange={(e) => setFieldValue(field.id, e.target.value)}
-              status={error ? 'error' : undefined}
+              aria-invalid={Boolean(error)}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -592,14 +573,14 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
             <DatePicker
               id={`field-${field.id}`}
               showTime
-              placeholder="dd/mm/yyyy"
+              placeholder="ДД.ММ.ГГГГ"
               value={value ? dayjs(value as Date) : null}
               onChange={(date) => setFieldValue(field.id, date?.toDate() ?? null)}
               status={error ? 'error' : undefined}
               style={{ width: '100%' }}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -611,14 +592,14 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
           <>
             <DatePicker
               id={`field-${field.id}`}
-              placeholder="dd/mm/yyyy"
+              placeholder="ДД.ММ.ГГГГ"
               value={value ? dayjs(value as Date) : null}
               onChange={(date) => setFieldValue(field.id, date?.toDate() ?? null)}
               status={error ? 'error' : undefined}
               style={{ width: '100%' }}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -638,7 +619,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
               style={{ width: '100%' }}
             />
             {error && (
-              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+              <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
               </div>
             )}
@@ -675,7 +656,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
   const labelAssociatesControl = hasLabelledControl;
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {field.label && (
         <FieldLabel
           label={field.label}
@@ -685,12 +666,12 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
       )}
       {renderControl()}
       {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {field.description}
         </div>
       )}
       {error && !hasInlineError && (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       )}
@@ -741,9 +722,9 @@ export const FormPreviewModal = ({
       open={open}
       onCancel={handleClose}
       title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8px)' }}>
           Предпросмотр формы
-          <Tag color="blue" style={{ fontWeight: 400, fontSize: 12 }}>
+          <Tag tone={statusTone("blue")} style={{ fontWeight: 400, fontSize: 'var(--text-xs)' }}>
             Только просмотр
           </Tag>
         </div>
@@ -755,9 +736,9 @@ export const FormPreviewModal = ({
       <div
         style={{
           borderBottom: '1px solid var(--app-border)',
-          paddingBottom: 16,
-          marginBottom: 24,
-          paddingTop: 8,
+          paddingBottom: 'var(--space-16px)',
+          marginBottom: 'var(--space-24px)',
+          paddingTop: 'var(--space-8px)',
         }}
       >
         <h4 style={{ margin: 0 }}>
@@ -776,7 +757,7 @@ export const FormPreviewModal = ({
             <PreviewField key={field.id} field={field} />
           ))}
 
-          <hr style={{ border: 'none', borderTop: '1px solid var(--app-border)', marginTop: 8 }} />
+          <hr style={{ border: 'none', borderTop: '1px solid var(--app-border)', marginTop: 'var(--space-8px)' }} />
 
           <Button
             type="primary"

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Eye, GitPullRequest, Split, Trash2 } from 'lucide-react';
-import { Tooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
 import { Drawer } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -25,18 +25,18 @@ export function FieldJumpsEditor({ field, onChange }: FieldJumpsEditorProps) {
   const configured = !!(logic.show.length || logic.branches.length || logic.fallback);
   return (
     <>
-      <Tooltip title="Условия">
+      <AppTooltip title="Условия">
         <IconButton
           aria-label="Условия"
           aria-haspopup="dialog"
-          variant={configured ? 'filled' : 'text'}
+          variant={configured ? 'secondary' : 'ghost'}
           size="sm"
           className={configured ? 'text-primary' : undefined}
           onClick={() => setOpen(true)}
         >
           <Split className="rotate-90" />
         </IconButton>
-      </Tooltip>
+      </AppTooltip>
       {open && (
         <ConditionsDrawer
           survey={survey}

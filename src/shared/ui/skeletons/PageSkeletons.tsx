@@ -51,7 +51,7 @@ export const ProjectGridSkeleton = ({ count = 6 }: { count?: number }) => (
 export const SurveysHomeSkeleton = () => (
   <Busy className="registry-page">
     <div className="registry-page__content">
-      <Bone w={120} h={24} style={{ marginBottom: 16 }} />
+      <Bone w={120} h={24} style={{ marginBottom: 'var(--space-16px)' }} />
       <ProjectGridSkeleton />
     </div>
   </Busy>
@@ -60,7 +60,7 @@ export const SurveysHomeSkeleton = () => (
 export const ProjectSurveysSkeleton = () => (
   <Busy className="registry-page">
     <div className="registry-page__header">
-      <Bone w={148} h={32} r={8} style={{ marginBottom: 12 }} />
+      <Bone w={148} h={32} r={8} style={{ marginBottom: 'var(--space-12px)' }} />
       <div className="registry-page__title-row">
         <Bone w={260} h={28} />
         <Bone w={148} h={32} r={8} />
@@ -112,7 +112,7 @@ export const RegistryPageSkeleton = ({ tabs = false, rows = 8 }: { tabs?: boolea
     </div>
     <div className="registry-page__content">
       <div className="sk-panel">
-        <div className="sk-row" style={{ marginBottom: 12 }}>
+        <div className="sk-row" style={{ marginBottom: 'var(--space-12px)' }}>
           <Bone w={280} h={32} r={8} />
           <Bone w={140} h={32} r={8} className="sk-hide-mobile" />
         </div>
@@ -133,7 +133,7 @@ export const SurveyOverviewSkeleton = () => (
         </div>
       ))}
     </div>
-    <div className="sk-panel sk-stack" style={{ gap: 16 }}>
+    <div className="sk-panel sk-stack" style={{ gap: 'var(--space-16px)' }}>
       <Bone w={200} h={18} />
       <ChartSkeleton />
     </div>
@@ -144,13 +144,13 @@ export const SurveyOverviewSkeleton = () => (
 export const SurveyTabSkeleton = ({ view }: { view: 'overview' | 'form' | 'publication' | 'responses' | 'analytics' }) => (
   <Busy>
     {view === 'form' ? (
-      <div className="sk-stack" style={{ gap: 8 }}>
+      <div className="sk-stack" style={{ gap: 'var(--space-8px)' }}>
         {range(8).map((index) => (
           <Bone key={index} h={46} r={12} />
         ))}
       </div>
     ) : view === 'publication' ? (
-      <div className="sk-stack" style={{ gap: 16 }}>
+      <div className="sk-stack" style={{ gap: 'var(--space-16px)' }}>
         {range(3).map((index) => (
           <div key={index} className="sk-panel sk-stack" style={{ gap: 14 }}>
             <Bone w="40%" h={18} />
@@ -217,7 +217,7 @@ export const SurveyViewSkeleton = ({ view = 'overview' }: { view?: ResearchView 
             <Bone w={128} h={36} r={8} />
             <div className="research-workspace__title">
               <Bone w={420} h={36} r={8} style={{ maxWidth: '100%' }} />
-              <Bone w={58} h={20} r={6} style={{ flex: 'none', marginTop: 8 }} />
+              <Bone w={58} h={20} r={6} style={{ flex: 'none', marginTop: 'var(--space-8px)' }} />
             </div>
             <div className="survey-page__actions">
               <Bone w={36} h={36} r={8} />
@@ -260,7 +260,7 @@ export const FormEditorSkeleton = () => (
 export const FormEditorBodySkeleton = () => (
   <div className={IS_CLASSIC ? 'sk-editor__body' : 'sk-editor__body form-editor__body'}>
     <aside className="sk-editor__tools" aria-hidden="true">
-      <Bone w={120} h={16} style={{ marginBottom: 8 }} />
+      <Bone w={120} h={16} style={{ marginBottom: 'var(--space-8px)' }} />
       {range(9).map((index) => (
         <Bone key={index} h={36} r={8} />
       ))}
@@ -302,7 +302,7 @@ export const DetailPageSkeleton = () => (
 
 /** Body of a record page under a header that is already drawn */
 export const DetailBodySkeleton = () => (
-  <Busy className="sk-detail" style={{ padding: 24 }}>
+  <Busy className="sk-detail" style={{ padding: 'var(--space-24px)' }}>
     <div className="sk-panel sk-stack" style={{ gap: 14 }}>
       <Bone w="40%" h={18} />
       {range(6).map((index) => (
@@ -371,12 +371,12 @@ const SettingsSkeleton = ({ tab }: { tab: string | null }) => (
 export const PublicFormSkeleton = ({ embedded = false }: { embedded?: boolean }) => (
   <Busy className={embedded ? 'sk-public sk-public--embedded' : 'sk-public'}>
     <div className="sk-public__card">
-      <div className="sk-stack" style={{ gap: 12 }}>
+      <div className="sk-stack" style={{ gap: 'var(--space-12px)' }}>
         <Bone w="64%" h={30} />
         <Bone w="88%" />
       </div>
       {range(4).map((index) => (
-        <div key={index} className="sk-panel sk-stack" style={{ gap: 12 }}>
+        <div key={index} className="sk-panel sk-stack" style={{ gap: 'var(--space-12px)' }}>
           <Bone w={index % 2 ? '42%' : '58%'} h={16} />
           <Bone h={36} r={8} />
         </div>
@@ -406,7 +406,7 @@ export const RouteSkeleton = () => {
 export const AppShellSkeleton = () => (
   <div className="app-shell-grid">
     <aside className="sk-sidebar" aria-hidden="true">
-      <Bone w={120} h={28} style={{ marginBottom: 16 }} />
+      <Bone w={120} h={28} style={{ marginBottom: 'var(--space-16px)' }} />
       {range(3).map((index) => (
         <Bone key={index} h={32} r={8} />
       ))}

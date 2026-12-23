@@ -1,3 +1,4 @@
+import { testPath } from '@/shared/utils/testPath';
 import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
@@ -38,7 +39,7 @@ export const SurveySearchDialog = ({ organizationId, onClose }: { organizationId
         {failed && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive"><span>Часть результатов не удалось загрузить</span><Button variant="outline" size="sm" onClick={catalog.refresh}>Повторить</Button></div>}
         {!loading && !failed && !projects.length && !surveys.length && <p className="py-6 text-center text-sm text-muted-foreground">Ничего не найдено</p>}
         {!!projects.length && <section><h3 className="px-3 pb-1 text-xs font-medium text-muted-foreground">Проекты</h3>{projects.map((project) => <UiButton variant="ghost" size="sm" type="button" key={project.id} className={resultClass} onClick={() => open(`/surveys/projects/${project.id}`)}>{project.name}</UiButton>)}</section>}
-        {!!surveys.length && <section><h3 className="px-3 pb-1 text-xs font-medium text-muted-foreground">Тесты</h3>{surveys.map((survey) => <UiButton variant="ghost" size="sm" type="button" key={survey.id} className={resultClass} onClick={() => open(`/surveys/${survey.id}`)}>{survey.name}<small className="text-xs text-muted-foreground">{survey.project_name}</small></UiButton>)}</section>}
+        {!!surveys.length && <section><h3 className="px-3 pb-1 text-xs font-medium text-muted-foreground">Тесты</h3>{surveys.map((survey) => <UiButton variant="ghost" size="sm" type="button" key={survey.id} className={resultClass} onClick={() => open(testPath(survey))}>{survey.name}<small className="text-xs text-muted-foreground">{survey.project_name}</small></UiButton>)}</section>}
       </div>}
     </DialogContent>
   </Dialog>;

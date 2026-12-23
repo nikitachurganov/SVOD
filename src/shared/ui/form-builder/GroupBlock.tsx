@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Tag } from 'antd';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppPopconfirm } from '@/shared/ui/AppConfirm';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -43,7 +43,6 @@ export const GroupBlock = ({
   canMoveDown = false,
   onAddChild,
 }: GroupBlockProps) => {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const children = field.children ?? [];
 
   const { setNodeRef, isOver } = useDroppable({
@@ -62,9 +61,9 @@ export const GroupBlock = ({
     >
       <DragHandle dragProps={dragHandleProps} />
 
-      <div style={{ padding: '0 16px 12px' }}>
-        <div style={{ marginBottom: 8 }}>
-          <Tag color="blue" style={{ userSelect: 'none' }}>
+      <div style={{ padding: '0 var(--space-16px) var(--space-12px)' }}>
+        <div style={{ marginBottom: 'var(--space-8px)' }}>
+          <Tag tone={statusTone("blue")} style={{ userSelect: 'none' }}>
             Группа полей
           </Tag>
         </div>
@@ -74,13 +73,13 @@ export const GroupBlock = ({
           value={field.label}
           onChange={(next) => onChange({ label: next })}
           style={{
-            padding: '0 4px',
+            padding: '0 var(--space-4px)',
             fontFamily: 'var(--app-font-display)',
             fontSize: '1rem',
             fontWeight: 500,
             color: 'var(--app-text)',
             width: '100%',
-            marginBottom: 2,
+            marginBottom: 'var(--space-8px)',
             border: 'none',
             outline: 'none',
             background: 'transparent',
@@ -92,11 +91,11 @@ export const GroupBlock = ({
           value={field.description}
           onChange={(next) => onChange({ description: next })}
           style={{
-            padding: '0 4px',
+            padding: '0 var(--space-4px)',
             fontSize: '0.75rem',
             color: 'var(--app-text-secondary)',
             width: '100%',
-            marginBottom: 12,
+            marginBottom: 'var(--space-12px)',
             border: 'none',
             outline: 'none',
             background: 'transparent',
@@ -109,30 +108,30 @@ export const GroupBlock = ({
             minHeight: 80,
             borderRadius: 'var(--app-radius-sm)',
             border: `2px dashed ${isOver ? 'var(--app-primary)' : 'var(--app-border)'}`,
-            background: isOver ? 'var(--app-highlight)' : 'var(--app-surface-accent)',
+            background: 'var(--secondary)',
             transition: 'border-color 250ms, background 250ms',
           }}
         >
           {children.length === 0 ? (
             <div
               style={{
-                padding: 20,
+                padding: 'var(--space-20px)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <span style={{ color: 'var(--app-text-secondary)', fontSize: 12 }}>
+              <span style={{ color: 'var(--app-text-secondary)', fontSize: 'var(--text-xs)' }}>
                 {onAddChild ? 'В группе пока нет полей' : 'Перетащите поле в группу'}
               </span>
             </div>
           ) : (
             <div
               style={{
-                padding: '8px 8px 20px',
+                padding: 'var(--space-8px)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
+                gap: 'var(--space-8px)',
               }}
             >
               <SortableContext
@@ -157,7 +156,7 @@ export const GroupBlock = ({
         </div>
 
         {onAddChild && (
-          <Button block style={{ marginTop: 8 }} onClick={onAddChild}>
+          <Button block style={{ marginTop: 'var(--space-8px)' }} onClick={onAddChild}>
             Добавить поле в группу
           </Button>
         )}
@@ -168,7 +167,7 @@ export const GroupBlock = ({
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 8,
+            gap: 'var(--space-8px)',
             marginTop: 10,
           }}
         >
@@ -182,29 +181,13 @@ export const GroupBlock = ({
           ) : (
             <span />
           )}
-          <Button
-            type="text"
-            danger
-            size="small"
-            onClick={() => setConfirmDelete(true)}
-          >
-            Удалить группу
-          </Button>
+          <AppPopconfirm title="Удалить группу?" description="Поля внутри группы тоже будут удалены."
+            okText="Удалить" okButtonProps={{ danger: true }} onConfirm={onDelete}>
+            <Button type="text" danger size="small">Удалить группу</Button>
+          </AppPopconfirm>
         </div>
       </div>
 
-      <Modal
-        open={confirmDelete}
-        title="Удалить группу?"
-        okText="Удалить"
-        cancelText="Отмена"
-        okButtonProps={{ danger: true }}
-        onCancel={() => setConfirmDelete(false)}
-        onOk={() => {
-          onDelete();
-          setConfirmDelete(false);
-        }}
-      />
     </div>
   );
 };

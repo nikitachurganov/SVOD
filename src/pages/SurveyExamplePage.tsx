@@ -21,7 +21,7 @@ const Bar = ({ label, count, total, tone = 'bg-primary' }: { label: string; coun
   <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, (count / total) * 100)}%` }} /></div>
 </li>;
 
-const npsTone = (value: number) => value >= 9 ? 'bg-emerald-500' : value >= 7 ? 'bg-muted-foreground/50' : 'bg-rose-400';
+const npsTone = (value: number) => value >= 9 ? 'bg-success' : value >= 7 ? 'bg-muted-foreground/50' : 'bg-danger';
 
 // Shades for the scale 1–5 of a table of ratings: the darker, the higher the mark
 const MATRIX_TONES = ['bg-primary/15', 'bg-primary/35', 'bg-primary/55', 'bg-primary/75', 'bg-primary'];
@@ -56,9 +56,9 @@ const QuestionStats = ({ question, responses }: { question: ExampleQuestion; res
       </ul>
       {(question.left || question.right) && <div className="flex justify-between gap-3 text-[11px] text-muted-foreground"><span>{question.min} — {question.left}</span><span className="text-right">{question.min + question.counts.length - 1} — {question.right}</span></div>}
       {question.kind === 'nps' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-        <span><i className="mr-1.5 inline-block size-2 rounded-full bg-rose-400 align-middle" />Критики: 0–6</span>
-        <span><i className="mr-1.5 inline-block size-2 rounded-full bg-muted-foreground/50 align-middle" />Нейтральные: 7–8</span>
-        <span><i className="mr-1.5 inline-block size-2 rounded-full bg-emerald-500 align-middle" />Промоутеры: 9–10</span>
+        <span><i className="mr-2 inline-block size-2 rounded-full bg-danger align-middle" />Критики: 0–6</span>
+        <span><i className="mr-2 inline-block size-2 rounded-full bg-muted-foreground/50 align-middle" />Нейтральные: 7–8</span>
+        <span><i className="mr-2 inline-block size-2 rounded-full bg-success align-middle" />Промоутеры: 9–10</span>
       </div>}
     </div>;
   }
@@ -75,9 +75,9 @@ const pluralizeQuestions = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11
 const formatAnswer = (answer: Answer) => answer === null ? 'Не показывался' : Array.isArray(answer) ? answer.join(', ') : String(answer);
 
 const TONE: Record<Tone, { label: string; dot: string }> = {
-  positive: { label: 'Позитивные', dot: 'bg-emerald-500' },
+  positive: { label: 'Позитивные', dot: 'bg-success' },
   neutral: { label: 'Нейтральные', dot: 'bg-muted-foreground/50' },
-  negative: { label: 'Негативные', dot: 'bg-rose-400' },
+  negative: { label: 'Негативные', dot: 'bg-danger' },
 };
 
 const PRIORITY: Record<ExampleAi['actions'][number]['priority'], { label: string; className: string }> = {
@@ -115,7 +115,7 @@ const AiAnalytics = ({ example, onOpenQuestion }: { example: SurveyExample; onOp
           {(['positive', 'neutral', 'negative'] as Tone[]).map((tone) => <div key={tone} className={TONE[tone].dot} style={{ width: `${(ai.sentiment[tone] / answered) * 100}%` }} />)}
         </div>
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          {(['positive', 'neutral', 'negative'] as Tone[]).map((tone) => <li key={tone} className="flex items-center gap-1.5"><ToneDot tone={tone} />{TONE[tone].label}: <strong className="font-semibold text-foreground">{formatPercent(ai.sentiment[tone], answered)}</strong> · {ai.sentiment[tone]}</li>)}
+          {(['positive', 'neutral', 'negative'] as Tone[]).map((tone) => <li key={tone} className="flex items-center gap-2"><ToneDot tone={tone} />{TONE[tone].label}: <strong className="font-semibold text-foreground">{formatPercent(ai.sentiment[tone], answered)}</strong> · {ai.sentiment[tone]}</li>)}
         </ul>
         <p className="text-[11px] text-muted-foreground">Разобрано {answered} ответов на вопрос {ai.sentimentQuestion}.</p>
       </CardContent>
@@ -249,7 +249,7 @@ const SurveyExampleView = ({ slug }: { slug?: string }) => {
         {example.pages.map((page, pageIndex) => <section key={page} className="grid gap-4" aria-label={`Страница ${pageIndex + 1}: ${page}`}>
           <h2 className="flex items-baseline gap-2 text-sm font-semibold text-foreground">Страница {pageIndex + 1}. {page}<span className="text-xs font-normal text-muted-foreground">{pluralizeQuestions(example.questions.filter((question) => question.page === pageIndex).length)}</span></h2>
           {example.questions.map((question, index) => question.page !== pageIndex ? null : <Card key={question.label} id={`example-question-${index + 1}`} className="scroll-mt-4">
-            <CardHeader className="gap-1.5">
+            <CardHeader className="gap-2">
               <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground"><span>Вопрос {index + 1}</span><Badge variant="outline" className="text-[10px] font-medium">{TYPE_LABEL[question.type]}</Badge></div>
               <h3 className="text-sm font-semibold leading-snug text-foreground">{question.label}</h3>
               {question.condition && <p className="text-[11px] text-muted-foreground">{question.condition}. Видели {question.base} из {example.responses}.</p>}

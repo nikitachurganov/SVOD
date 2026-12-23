@@ -1,6 +1,6 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
-import { Checkbox } from 'antd';
+import { Checkbox } from '@/components/ui/fields/choices';
 import { Check, ChevronDown, ListFilter } from 'lucide-react';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
@@ -69,7 +69,7 @@ export const AdminPhoneFilters = <Tier extends string>({
             <>
               <ListFilter className="size-4" />
               {active > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fc8507] px-1 text-xs font-bold text-white" aria-hidden="true">
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground" aria-hidden="true">
                   {active}
                 </span>
               )}

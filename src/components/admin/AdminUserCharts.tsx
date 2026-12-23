@@ -1,39 +1,16 @@
-import { lazy, Suspense } from 'react';
+import { useId, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import type { AreaConfig } from '@ant-design/charts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { useThemeMode } from '../../shared/context/theme.context';
-import { ChartSkeleton } from '../../shared/ui/skeletons/PageSkeletons';
 import type { AdminPoint, AdminUserDynamics } from '../../types/admin';
 
 type Metric = 'new' | 'verified' | 'total' | 'logins';
 
 const PLOT_HEIGHT = 170;
 
-// The chart library is heavy: it is fetched only when a chart is drawn
-const LazyArea = lazy(() => import('@ant-design/charts').then((m) => ({ default: m.Area })));
-
 const hour = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' });
 const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' });
-
-/** The hover card of a shadcn chart, put on the library's own markup */
-const TOOLTIP_CSS = {
-  '.g2-tooltip': {
-    background: 'var(--popover)',
-    border: '1px solid var(--border)',
-    'border-radius': '8px',
-    'box-shadow': '0 8px 24px rgb(0 0 0 / 0.12)',
-    padding: '8px 10px',
-    'font-size': '12px',
-    opacity: '1',
-  },
-  '.g2-tooltip-title': { color: 'var(--popover-foreground)', 'font-weight': '500' },
-  '.g2-tooltip-list-item-name-label': { color: 'var(--muted-foreground)' },
-  '.g2-tooltip-list-item-value': { color: 'var(--popover-foreground)', 'font-weight': '600' },
-  '.g2-tooltip-list-item-marker': { 'border-radius': '2px' },
-};
 
 /** The change against the period before; the arrow and the sign say the direction as well as the colour */
 const Change = ({ current, previous }: { current: number; previous: number }) => {
@@ -58,54 +35,58 @@ const Change = ({ current, previous }: { current: number; previous: number }) =>
   );
 };
 
-/** The current period as a smooth line over a fading fill: hours of today, or days */
 const Plot = ({ title, points, metric, days }: { title: string; points: AdminPoint[]; metric: Metric; days: number }) => {
-  const dark = useThemeMode().themeMode === 'dark';
-  // The chart draws on a canvas, so the colours of the theme are read here and passed in
-  const css = getComputedStyle(document.documentElement);
-  const line = css.getPropertyValue('--app-link').trim() || '#c2410c';
-  const muted = css.getPropertyValue('--app-text-secondary').trim() || '#6b7280';
-  const grid = css.getPropertyValue('--app-border-secondary').trim() || '#e5e7eb';
-  // The fill fades into the same colour with no opacity: "transparent" is a clear black and greys it on the way
-  const clear = /^#[0-9a-f]{6}$/i.test(line) ? `${line}00` : 'rgba(255, 255, 255, 0)';
+  const id = useId();
+  const [active, setActive] = useState<number>();
   const format = days === 1 ? hour : day;
-  const data = points.map((point) => ({ at: format.format(new Date(point.at)), value: point[metric] }));
-  // Four equal steps of at least one: the guide lines fall on whole people
-  const step = Math.max(1, Math.ceil(Math.max(0, ...data.map((row) => row.value ?? 0)) / 4));
-  const ticks = [0, 1, 2, 3, 4].map((index) => index * step);
-  // A mark only for a value too lonely to make a line
-  const lonely = data.filter((row) => row.value !== null).length < 2;
-  const config: AreaConfig = {
-    theme: dark ? 'classicDark' : 'classic',
-    data,
-    xField: 'at',
-    yField: 'value',
-    height: PLOT_HEIGHT,
-    autoFit: true,
-    // Monotone: the curve never dips below zero or overshoots a value
-    shapeField: 'smooth',
-    style: { fill: `linear-gradient(-90deg, ${clear} 0%, ${line} 100%)`, fillOpacity: 0.35 },
-    line: { style: { stroke: line, lineWidth: 2 } },
-    point: lonely ? { shapeField: 'point', style: { fill: line, stroke: line, r: 4 } } : undefined,
-    // x is a list of labels: left to guess, the library reads "01:00" as a moment and marks its own
-    scale: { x: { type: 'point' }, y: { domainMin: 0, domainMax: ticks[4], tickMethod: () => ticks } },
-    // As in shadcn charts: dates under the plot, thin guide lines, no value axis (the hover tells it)
-    axis: {
-      x: { title: false, tick: false, line: false, labelFill: muted, labelAutoRotate: false, labelAutoHide: true },
-      y: { title: false, tick: false, label: false, gridStroke: grid, gridStrokeOpacity: 1, gridLineDash: [0, 0] },
-    },
-    tooltip: { title: (row: { at: string }) => row.at, items: [{ channel: 'y', name: title }] },
-    interaction: { tooltip: { css: TOOLTIP_CSS } },
-    legend: false,
-  };
-  return (
-    <Suspense fallback={<ChartSkeleton height={PLOT_HEIGHT} />}>
-      <LazyArea {...config} />
-    </Suspense>
-  );
+  const max = Math.max(1, ...points.map(p => p[metric] ?? 0));
+  const x = (index: number) => points.length === 1 ? 150 : 5 + 290 * index / (points.length - 1);
+  const y = (value: number) => 136 - value / max * 126;
+  const groups: { x: number; y: number }[][] = [];
+  points.forEach((point, index) => {
+    const value = point[metric];
+    if (value == null) return;
+    if (!index || points[index - 1][metric] == null) groups.push([]);
+    groups[groups.length - 1].push({ x: x(index), y: y(value) });
+  });
+  const point = active == null ? undefined : points[active];
+  return <div className="sv-trend" style={{ height: PLOT_HEIGHT }} onMouseLeave={() => setActive(undefined)}>
+    <svg viewBox="0 0 300 145" width="100%" height="145" preserveAspectRatio="none" aria-hidden>
+      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+        <stop stopColor="currentColor" stopOpacity=".32"/><stop offset="100%" stopColor="currentColor" stopOpacity="0"/>
+      </linearGradient></defs>
+      {[10, 52, 94, 136].map(v => <path key={v} d={'M0 ' + v + 'h300'} stroke="var(--app-border-secondary)" />)}
+      {groups.map((group, i) => {
+        const path = 'M' + group.map(p => p.x + ',' + p.y).join(' L');
+        return group.length === 1 ? <circle key={i} cx={group[0].x} cy={group[0].y} r={3} fill="currentColor" /> :
+          <g key={i}>
+            <path d={path + ' V136 H' + group[0].x + ' Z'} fill={'url(#' + id + ')'} />
+            <path d={path} fill="none" stroke="currentColor" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </g>;
+      })}
+      {active != null && point && point[metric] != null && <circle cx={x(active)} cy={y(point[metric])} r={4} fill="currentColor" />}
+    </svg>
+    <div className="sv-trend-axis">
+      {points.filter((_, i) => i === 0 || i === points.length - 1 || i === Math.floor(points.length / 2))
+        .map(p => <span key={p.at}>{format.format(new Date(p.at))}</span>)}
+    </div>
+    <div className="sv-trend-values">
+      {points.map((p, i) => <button key={p.at} type="button"
+        tabIndex={i === 0 ? 0 : -1}
+        onKeyDown={event => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const next = event.key === 'ArrowRight' ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling;
+            if (next instanceof HTMLElement) next.focus();
+          }
+        }}
+        aria-label={title + ', ' + format.format(new Date(p.at)) + ' — ' + (p[metric] ?? 'нет данных')}
+        onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(undefined)} />)}
+    </div>
+    {point && <output>{format.format(new Date(point.at))} · {point[metric] ?? 'Нет данных'}</output>}
+  </div>;
 };
 
-/** One figure of the period with its change, and its line */
 const ChartCard = ({
   title,
   metric,

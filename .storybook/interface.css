@@ -56,11 +56,11 @@ html[data-design] > body:has(> #storybook-docs:not([hidden])) {
 
 #storybook-explorer-tree :is([data-testid='tree-change-status-button'], [data-testid='tree-status-button']):hover,
 #storybook-explorer-tree [data-testid='context-menu']:is(:hover, [aria-expanded='true']) {
-  background: var(--primitive-background-hover);
+  background: var(--surface-02-hover);
 }
 
 #storybook-explorer-tree :is([data-testid='context-menu'], [data-testid='tree-change-status-button'], [data-testid='tree-status-button']):active {
-  background: var(--primitive-background-pressed);
+  background: var(--surface-02-pressed);
 }
 
 #root [role='toolbar'] :is(button, [role='button']) {
@@ -68,5 +68,5 @@ html[data-design] > body:has(> #storybook-docs:not([hidden])) {
 }
 
 :is(#storybook-docs, #storybook-panel-root) .docblock-argstable input:is([type='radio'], [type='checkbox']) {
-  accent-color: var(--brand-500);
+  accent-color: var(--app-primary);
 }

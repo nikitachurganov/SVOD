@@ -1,6 +1,7 @@
 // Run after npm run build:surveys with RESEARCH_TEST_STATES=1 npm run test:research:ui.
 // All survey data, status changes and failure responses use the workflow's local fixtures.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 export async function checkSurveyStates({
   page, origin, survey, question, results, org, project, errors, screenshot, setRole, setSurvey,
@@ -251,10 +252,11 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
     answers: { 'q-one': value }, preview: [{ kind: 'value', label: 'Доставка', text: i ? 'Нет' : 'Да' }],
   }));
   let failList = false;
+  const csv = '\uFEFFНомер;Ответ\r\n1;Да\r\n2;Нет\r\n';
   await page.route(/\/surveys\/study-one\/responses(?:\/[^?]+)?(?:\?|$)/, async route => {
     if (route.request().resourceType() === 'document') return route.fallback();
     const id = new URL(route.request().url()).pathname.split('/').pop();
-    if (id === 'export.csv') return route.fulfill({ contentType: 'text/csv', body: 'id,answer\n1,yes\n2,no' });
+    if (id === 'export.csv') return route.fulfill({ contentType: 'text/csv', body: csv });
     if (id === 'responses') return route.fulfill({ status: failList ? 500 : 200, json: { total: 2, flagged: 0, items } });
     const row = items.find(item => item.id === id);
     if (!row) return route.fulfill({ status: 404, json: {} });
@@ -278,11 +280,19 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   failList = true;
   await page.goto(base + '/results/responses');
   await show(page.getByText(/Не удалось загрузить ответы/));
-  await page.goto(base + '/publication');
-  const download = page.waitForEvent('download');
-  await button('Скачать ответы (CSV)').click();
-  assert.equal((await download).suggestedFilename(), survey.name + '.csv');
-  console.log('PASS responses: details, next, previous, missing response, list failure, CSV download');
+  failList = false;
+  setSurvey({ ...survey, status: 'archived', project_name: 'Добро пожаловать' });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const responsesPath = width === 390 ? '/responses' : '/results/responses';
+    for (const [path, name] of [[responsesPath, 'Скачать CSV'], ['/publication', 'Скачать ответы (CSV)']]) {
+      await page.goto(base + path);
+      const [download] = await Promise.all([page.waitForEvent('download'), button(name).click()]);
+      assert.equal(download.suggestedFilename(), survey.name + '.csv');
+      assert.equal(await readFile(await download.path(), 'utf8'), csv);
+    }
+  }
+  console.log('PASS responses: details, navigation, list failure, archived CSV from both tabs at 1440 and 390');
 
   await page.addInitScript(() => { localStorage.removeItem('access_token'); });
   await page.setViewportSize({ width: 390, height: 844 });

@@ -14,7 +14,7 @@
 }
 
 .app-route-breadcrumbs li:first-child,
-.app-route-breadcrumbs .ant-breadcrumb-separator {
+.app-route-breadcrumbs .sv-breadcrumb-separator {
   flex-shrink: 0;
 }
 
@@ -23,8 +23,8 @@
   max-width: 60%;
 }
 
-.app-route-breadcrumbs .ant-breadcrumb-link,
-.app-route-breadcrumbs .ant-breadcrumb-link > a,
+.app-route-breadcrumbs .sv-breadcrumb-link,
+.app-route-breadcrumbs .sv-breadcrumb-link > a,
 .app-route-breadcrumbs [aria-current='page'] {
   display: block;
   overflow: hidden;
@@ -37,9 +37,9 @@
   font-weight: 500;
 }
 
-.app-route-breadcrumbs .ant-breadcrumb-link > a,
+.app-route-breadcrumbs .sv-breadcrumb-link > a,
 .app-route-breadcrumbs [aria-current='page'] {
-  padding-inline: 6px;
+  padding-inline: var(--space-8px);
 }
 
 .app-content-header--breadcrumb-row {
@@ -53,21 +53,21 @@
 .app-content-header--breadcrumb-row > .app-route-breadcrumbs {
   flex: 0 0 28px;
   overflow: auto hidden;
-  padding-inline: 16px;
-  font-size: 12px;
+  padding-inline: var(--space-16px);
+  font-size: var(--text-xs);
   line-height: 20px;
   scrollbar-width: none;
 }
 
-.app-content-header--breadcrumb-row .ant-breadcrumb-separator {
+.app-content-header--breadcrumb-row .sv-breadcrumb-separator {
   margin-inline: 3px;
 }
 
-.app-content-header--breadcrumb-row .app-route-breadcrumbs .ant-breadcrumb-item {
+.app-content-header--breadcrumb-row .app-route-breadcrumbs .sv-breadcrumb-item {
   flex-shrink: 0;
   max-width: 40vw;
 }
 
-.app-content-header--breadcrumb-row .app-route-breadcrumbs .ant-breadcrumb-item:not(:first-child):not(:last-child) {
+.app-content-header--breadcrumb-row .app-route-breadcrumbs .sv-breadcrumb-item:not(:first-child):not(:last-child) {
   max-width: min(16vw, 9rem);
 }

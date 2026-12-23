@@ -1,29 +1,29 @@
 import type { ComponentProps } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonType } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const variants = {
   primary: 'default',
   contrast: 'default',
   outline: 'outline',
-  filled: 'secondary',
+  secondary: 'secondary',
   floating: 'floating',
   dashed: 'outline',
-  text: 'ghost',
   destructive: 'destructive',
   ghost: 'ghost',
-} as const;
+} as const satisfies Record<ButtonType, ComponentProps<typeof Button>['variant']>;
 
 const sizes = {
   xs: 'icon-xs',
+  compact: 'icon-compact',
   sm: 'icon-sm',
   md: 'icon',
   lg: 'icon-lg',
 } as const;
 
 export type IconButtonProps = Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'asChild'> & {
-  variant?: keyof typeof variants;
+  variant?: ButtonType;
   size?: keyof typeof sizes;
   loading?: boolean;
   'aria-label': string;
@@ -44,8 +44,7 @@ export function IconButton({
         variant === 'contrast' && 'button-contrast',
         variant === 'dashed' && 'border-dashed',
         variant === 'floating' && 'rounded-full',
-        variant === 'ghost' && 'bg-transparent focus-visible:bg-fill disabled:bg-fill',
-        size === 'lg' && '[&_svg:not([class*="size-"])]:size-5',
+        size === 'lg' && "[&_svg:not([class*='size-'])]:size-5",
         className,
       )}
     >

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { InputNumber, Tooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
+import { InputNumber } from '@/components/ui/fields/text';
 
 /** One credit+ is 1000 tokens; the server counts in tokens */
 export const TOKENS_PER_CREDIT = 1000;
@@ -32,7 +33,7 @@ export const MemberAiLimitInput = ({ value, disabled, onCommit, unit = 'credits'
   };
 
   return (
-    <Tooltip
+    <AppTooltip
       title={
         unit === 'credits'
           ? 'Сколько кредитов+ в месяц этот человек может потратить из общего пула команды. Пусто — без личного лимита.'
@@ -51,9 +52,10 @@ export const MemberAiLimitInput = ({ value, disabled, onCommit, unit = 'credits'
         value={draft}
         disabled={disabled}
         onChange={(next) => setDraft(typeof next === 'number' ? next : null)}
+        onInvalidDraft={() => setDraft(toUnits(value, perUnit))}
         onBlur={commit}
         onPressEnter={commit}
       />
-    </Tooltip>
+    </AppTooltip>
   );
 };

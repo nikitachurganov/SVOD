@@ -1,10 +1,13 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Folder, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { IconButton, type IconButtonProps } from '@/components/ui/icon-button';
 import { cn } from '@/lib/utils';
+import type { SurveyListItem } from '@/shared/api/surveys.api';
+import { IS_CLASSIC } from '@/shared/config/design';
 import { UserAvatar } from '../UserAvatar';
 import { ResearchStatus } from './ResearchStatus';
+import { TestTypeIcon } from './TestTypeIcon';
 import './research-row.css';
 
 type ResearchRowProps = {
@@ -14,27 +17,42 @@ type ResearchRowProps = {
   author: ComponentProps<typeof UserAvatar>;
   status: ComponentProps<typeof ResearchStatus>['status'];
   responseCount?: number;
+  kind?: SurveyListItem['kind'];
   projectName?: string;
   showProject?: boolean;
   actions: ReactNode;
 };
 
-export function ResearchRow({ name, to, navigationState, author, status, responseCount, projectName, showProject, actions }: ResearchRowProps) {
+export function ResearchRow({ name, to, navigationState, author, status, responseCount, kind, projectName, showProject, actions }: ResearchRowProps) {
+  const typeLabel = kind === 'screens' ? 'Экраны' : showProject ? 'Опрос' : undefined;
+  const projectLabel = showProject ? projectName || 'Без проекта' : undefined;
   return (
     <li
       data-slot="research-row"
       title={projectName && `${projectName} · ${author.name || 'Автор неизвестен'}`}
       className={cn(
-        'app-research-row relative flex min-w-0 items-center rounded-lg bg-fill pl-5 pr-1 transition-colors hover:bg-fill-hover active:bg-fill-pressed',
-        showProject ? 'h-14' : 'h-11',
+        'app-research-row relative flex min-w-0 items-center rounded-lg pl-5 pr-1 transition-colors',
+        IS_CLASSIC
+          ? 'bg-fill hover:bg-fill-hover active:bg-fill-pressed'
+          : 'bg-secondary hover:bg-[var(--surface-02-hover)] active:bg-[var(--surface-02-pressed)]',
+        showProject ? 'min-h-16 py-2' : typeLabel ? 'h-14' : 'h-11',
       )}
     >
       <div className="min-w-0 flex-1 pr-4">
-        <Link to={to} state={navigationState} className="app-research-row__link block truncate text-[13px] font-medium text-foreground no-underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none sm:text-sm">{name}</Link>
-        {showProject && <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-          <Folder className="size-3 shrink-0" aria-hidden="true" />
-          <span className="truncate"><span className="sr-only">Проект: </span>{projectName}</span>
-        </div>}
+        <Link
+          to={to}
+          state={navigationState}
+          aria-label={showProject ? name : undefined}
+          aria-description={projectLabel ? `${typeLabel} · Проект: ${projectLabel}` : undefined}
+          className="app-research-row__link flex items-center gap-2 text-[13px] font-medium text-foreground no-underline before:absolute before:inset-0 before:content-[''] focus-visible:outline-none sm:text-sm"
+        >
+          {showProject && <TestTypeIcon kind={kind} title={typeLabel} />}
+          <span className="min-w-0">
+            <span className="block truncate">{name}</span>
+            {projectLabel && <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">{projectLabel}</span>}
+          </span>
+        </Link>
+        {!showProject && typeLabel && <div className="text-xs text-muted-foreground">{typeLabel}</div>}
       </div>
       {!!responseCount && responseCount > 0 && <span className="mr-5 shrink-0 whitespace-nowrap text-xs text-muted-foreground sm:text-[13px]">{responseCount} отв.</span>}
       <UserAvatar {...author} className={cn('mr-2.5', author.className)} />

@@ -65,9 +65,7 @@ try {
   await write.check();
   const selectTeam = async (label) => {
     await permissions.click();
-    await page.locator('.ant-select-item-option-content').getByText(label, { exact: true }).or(
-      page.locator('.ant-select-item-option-content').filter({ hasText: label })
-    ).click();
+    await page.getByRole('option', { name: label }).click();
   };
   await selectTeam('Исследования');
   await write.waitFor({ state: 'hidden' });

@@ -1,3 +1,7 @@
+.app-research-rows {
+  row-gap: 10px;
+}
+
 .app-research-row {
   --research-row-action-size: var(--app-control-sm);
   --research-row-actions-progress: 0;
@@ -7,7 +11,7 @@ html[data-design='classic'] .app-research-row {
   --research-row-action-size: 1.75rem;
 }
 
-.app-research-row:has(.app-research-row__link:focus-visible) {
+:where(html[data-keyboard]) .app-research-row:has(.app-research-row__link:focus-visible) {
   outline: 2px solid var(--button-focus-ring, var(--ring));
   outline-offset: -2px;
 }

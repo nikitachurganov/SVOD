@@ -13,8 +13,7 @@ export const SheetHandle = ({ close }: { close: () => boolean }) => {
   const start = useRef<number | null>(null);
   const pulled = useRef(false);
   const move = (button: HTMLElement, offset: number) => {
-    // A shadcn sheet, or the antd drawer AppModal turns into on a phone
-    const sheet = button.closest<HTMLElement>('[data-slot="dialog-content"], .ant-drawer-section');
+    const sheet = button.closest<HTMLElement>('[data-slot="dialog-content"]');
     if (!sheet) return;
     sheet.style.transition = start.current === null ? 'transform 160ms ease-out' : 'none';
     sheet.style.transform = offset ? `translateY(${offset}px)` : '';
@@ -42,7 +41,7 @@ export const SheetHandle = ({ close }: { close: () => boolean }) => {
     // A pull ends with a click too; only a plain tap (or the keyboard) closes here
     onClick={() => { if (!pulled.current) close(); pulled.current = false; }}
   >
-    <span className="h-1 w-9 rounded-full bg-black/20 dark:bg-white/25" aria-hidden="true" />
+    <span className="h-1 w-9 rounded-full bg-[var(--surface-02-pressed)]" aria-hidden="true" />
   </button>;
 };
 

@@ -1,11 +1,16 @@
 import { Tabs } from '@/components/ui/tabs';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Form, Input, InputNumber, Table, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Form } from '@/components/ui/fields/form';
+import { Input, InputNumber } from '@/components/ui/fields/text';
+import { Table } from '@/components/ui/DataTable';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import {
   adminAction, adminErrorText,
   approvePlanRequest,
@@ -119,7 +124,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
         <Button type="link" style={{ padding: 0, height: 'auto', textAlign: 'left' }} onClick={() => onOpenUser(row.user_id)}>
           <div>
             <div>{row.user_name || row.user_email}</div>
-            <div style={{ fontSize: 12, ...muted }}>{row.user_email}</div>
+            <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{row.user_email}</div>
           </div>
         </Button>
       ),
@@ -131,7 +136,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
       render: (_, row) => (
         <div>
           <div>{PLAN_TITLES[row.plan_code] ?? row.plan_code}</div>
-          <div style={{ fontSize: 12, ...muted }}>
+          <div style={{ fontSize: 'var(--text-xs)', ...muted }}>
             {REQUEST_TERM_LABELS[row.billing_interval] ?? row.billing_interval}
           </div>
         </div>
@@ -144,7 +149,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
       render: (_, row) => (
         <div>
           <div>{row.contact}</div>
-          {row.comment ? <div style={{ fontSize: 12, ...muted }}>{row.comment}</div> : null}
+          {row.comment ? <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{row.comment}</div> : null}
         </div>
       ),
     },
@@ -161,12 +166,12 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
       width: 190,
       render: (_, row) => (
         <div>
-          <Tag color={STATE_TAGS[row.status].color}>{STATE_TAGS[row.status].label}</Tag>
+          <Tag tone={statusTone(STATE_TAGS[row.status].color)}>{STATE_TAGS[row.status].label}</Tag>
           {row.assignee_id?<small>{support?.admins.find(a=>a.id===row.assignee_id)?.name??'Назначен сотрудник'}</small>:support&&row.status==='pending'&&<Button size="small" loading={saving} onClick={()=>decide(()=>adminAction('plan-requests/'+row.id+'/claim',{key:crypto.randomUUID()}),'Заявка назначена',()=>{})}>Взять в работу</Button>}
           {row.processed_at ? (
-            <div style={{ fontSize: 12, ...muted }}>{formatDateTime(row.processed_at)}</div>
+            <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{formatDateTime(row.processed_at)}</div>
           ) : null}
-          {row.decision_note ? <div style={{ fontSize: 12, ...muted }}>{row.decision_note}</div> : null}
+          {row.decision_note ? <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{row.decision_note}</div> : null}
         </div>
       ),
     },
@@ -177,7 +182,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
       fixed: 'right',
       render: (_, row) =>
         row.status === 'pending' ? (
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8px)' }}>
             <Button type="primary" size="small" onClick={() => startApprove(row)}>
               Активировать
             </Button>
@@ -190,7 +195,7 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
   ];
 
   return (
-    <Card className="registry-page__card">
+    <AppCard className="registry-page__card">
       <div className="admin-filters">
         <Tabs<Filter>
           variant="plate"
@@ -256,7 +261,6 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
             () => setApproving(null),
           );
         }}
-        destroyOnHidden
       >
         <p style={{ marginTop: 0 }}>
           {approving?.user_name || approving?.user_email} · {approving ? REQUEST_TERM_LABELS[approving.billing_interval] : ''}
@@ -295,7 +299,6 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
             () => setRejecting(null),
           );
         }}
-        destroyOnHidden
       >
         <Form form={rejectForm} layout="vertical" requiredMark={false}>
           <Form.Item name="reason" label="Причина (её увидит человек)">
@@ -303,6 +306,6 @@ export const AdminRequestsTab = ({ onOpenUser, onDecided, refreshKey, support,re
           </Form.Item>
         </Form>
       </Modal>
-    </Card>
+    </AppCard>
   );
 };

@@ -1,7 +1,15 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Empty, Grid, Modal, Spin, Switch, Tabs, Tag } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppTabs } from '@/shared/ui/AppTabs';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { Empty } from '@/components/ui/display';
+import { AppModal as Modal } from '@/shared/ui/AppModal';
+import { Switch } from '@/components/ui/fields/choices';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Archive, Download, Pause, Play } from 'lucide-react';
@@ -13,7 +21,7 @@ import {
   MoreOutlined,
   ShareAltOutlined,
   ThunderboltOutlined,
-} from '@ant-design/icons';
+} from '@/shared/ui/materialIcons';
 import axios from 'axios';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -55,6 +63,7 @@ const GLASS_KEY = 'svod-survey-glass';
 const useSurveyGlass = (search: string): boolean => {
   const flag = new URLSearchParams(search).get('glass');
   useEffect(() => {
+    if (isSupportView) return;
     try {
       if (flag === '1') localStorage.setItem(GLASS_KEY, '1');
       else if (flag === '0') localStorage.removeItem(GLASS_KEY);
@@ -152,7 +161,7 @@ export const SurveyViewPageClassic = () => {
   // Tabs opened at least once stay mounted (hidden), keeping their filters and paging
   const [visitedTabs, setVisitedTabs] = useState<Set<SurveyTabKey>>(() => new Set([activeTab]));
   if (!visitedTabs.has(activeTab)) setVisitedTabs(new Set(visitedTabs).add(activeTab));
-  const isMobile = Grid.useBreakpoint().md === false;
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const controlSize = isMobile ? 'large' : 'middle';
 
   const load = useCallback(async () => {
@@ -379,10 +388,11 @@ export const SurveyViewPageClassic = () => {
     analytics: (
       <>
         {!results ? null : results.total === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Аналитика появится после первых ответов" />
+          <Empty description="Аналитика появится после первых ответов" />
         ) : (
-          <Spin spinning={resultsLoading}>
+          <Loading spinning={resultsLoading}>
             <SurveyAnalyticsTab
+              readOnly={isSupportView}
               qualityControl={qualityFilter}
               surveyId={survey.id}
               results={results}
@@ -393,7 +403,7 @@ export const SurveyViewPageClassic = () => {
               onGenerateAiSummary={generateAiSummary}
               onOpenResponse={(responseId) => navigateInResearch(`${base}/responses/${responseId}`)}
             />
-          </Spin>
+          </Loading>
         )}
         <SurveyExternalAnalyses key={survey.id} surveyId={survey.id} />
       </>
@@ -423,7 +433,7 @@ export const SurveyViewPageClassic = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '0 1 auto' }}>
             <h1 style={{ margin: 0, fontSize: 22, lineHeight: 1.3, wordBreak: 'break-word', color: 'var(--app-text)' }}>{survey.name}</h1>
             <Tag
-              color={SURVEY_STATUS_COLOR[survey.status]}
+              tone={statusTone(SURVEY_STATUS_COLOR[survey.status])}
               style={{ margin: 0, flex: 'none', lineHeight: '22px' }}
             >
               {SURVEY_STATUS_LABEL[survey.status]}
@@ -450,7 +460,7 @@ export const SurveyViewPageClassic = () => {
                 Сгенерировать тестовые ответы
               </Button>
             )}
-            {!isArchived && (
+            {!isArchived && !isSupportView && (
               <Button
                 type="primary"
                 size={controlSize}
@@ -465,12 +475,13 @@ export const SurveyViewPageClassic = () => {
               <Button
                 size={controlSize}
                 icon={<MessageOutlined />}
+                disabled={isSupportView}
                 onClick={() => setChatOpen(true)}
               >
                 {glass ? 'Агент' : 'Спросить ИИ'}
               </Button>
             )}
-            <Menu trigger={<Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} disabled={busy} />}>
+            <Menu trigger={<Button size={controlSize} icon={<MoreOutlined />} aria-label="Другие действия" loading={busy} disabled={busy || isSupportView} />}>
               {statusAction && canChange && (
                 <DropdownMenuItem icon={statusAction.status === 'closed' ? Pause : Play} onSelect={() => void changeStatus(statusAction.status)}>
                   {statusAction.label}
@@ -500,7 +511,7 @@ export const SurveyViewPageClassic = () => {
 
         {/* The tab bar lives in the header (like the registry pages); the panels are below */}
         <div className="survey-page__container">
-          <Tabs
+          <AppTabs
             className="survey-page__tabs"
             activeKey={activeTab}
             onChange={(key) => navigateInResearch(tabPath(key as SurveyTabKey))}
@@ -534,8 +545,6 @@ export const SurveyViewPageClassic = () => {
       <Modal
         open={previewOpen}
         footer={null}
-        centered
-        destroyOnClose
         width={1000}
         className="survey-preview-modal"
         title={null}

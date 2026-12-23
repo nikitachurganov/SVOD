@@ -5,15 +5,15 @@
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 32px 24px;
+  gap: var(--space-24px);
+  padding: var(--space-32px) var(--space-24px);
   background: var(--app-bg);
 }
 
 .profile-page__title {
   margin: 0 auto;
   width: min(100%, 960px);
-  font-size: 28px;
+  font-size: var(--app-title-lg, 28px);
   line-height: 36px;
   font-weight: 600;
   color: var(--app-text);
@@ -31,12 +31,12 @@
 /* One calm card per section; its blocks are separated by thin lines instead of being separate cards */
 .profile-page__panel {
   border: 1px solid var(--app-border-secondary);
-  border-radius: 12px;
+  border-radius: var(--app-radius-sm, 12px);
   background: var(--app-surface);
 }
 
 .profile-page__section {
-  padding: 24px;
+  padding: var(--space-24px);
 }
 
 .profile-page__section + .profile-page__section {
@@ -44,15 +44,15 @@
 }
 
 .profile-page__section-title {
-  margin: 0 0 16px;
-  font-size: 16px;
+  margin: 0 0 var(--space-16px);
+  font-size: var(--text-base);
   line-height: 24px;
   font-weight: 600;
   color: var(--app-text);
 }
 
 .profile-page__alert {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-16px);
 }
 
 /* A setting: what it is on the left, the control on the right */
@@ -60,19 +60,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: var(--space-24px);
 }
 
 .profile-page__row-label h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-base);
   line-height: 24px;
   font-weight: 600;
   color: var(--app-text);
 }
 
 .profile-page__row-label p {
-  margin: 4px 0 0;
+  margin: var(--space-4px) 0 0;
   font-size: 13px;
   line-height: 20px;
   color: var(--app-text-secondary);
@@ -85,26 +85,26 @@
 
 .profile-page__avatar-control {
   align-items: center;
-  gap: 16px;
+  gap: var(--space-16px);
 }
 
 .profile-page__avatar {
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--app-radius-sm, 12px);
   background: var(--app-text-placeholder);
   color: var(--app-text-on-brand);
-  font-size: 28px;
+  font-size: var(--app-title-lg, 28px);
 }
 
 /* The photo is the upload button: a dimmed layer with the upload icon shows on hover and focus */
 .profile-page__avatar-button {
   position: relative;
   display: block;
-  width: 72px;
-  height: 72px;
+  width: var(--size-72);
+  height: var(--size-72);
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--app-radius-sm, 12px);
   background: none;
   cursor: pointer;
   overflow: hidden;
@@ -124,8 +124,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: var(--app-overlay);
+  color: var(--primitive-text-always-white);
   font-size: 22px;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -141,27 +141,28 @@
 @media (hover: none) {
   .profile-page__avatar-overlay {
     inset: auto 4px 4px auto;
-    width: 24px;
-    height: 24px;
+    width: var(--size-24);
+    height: var(--size-24);
     border-radius: 50%;
-    font-size: 12px;
+    font-size: var(--text-xs);
     opacity: 1;
   }
 }
 
-/* New design: the same circle as in the header, black or in the colour chosen below */
+/* Use the same default contrast surface as the header avatar. */
 .profile-page__avatar-button--round,
 .profile-page__avatar-button--round .profile-page__avatar {
   border-radius: 50%;
 }
 
 .profile-page__avatar-button--round .profile-page__avatar {
-  background: #000;
-  color: #fff;
+  background: var(--primitive-background-contrast);
+  color: var(--primitive-text-inverse);
 }
 
 .profile-page__avatar-button--round .profile-page__avatar[data-folder-color] {
   background: var(--folder-color);
+  color: var(--primitive-text-always-white);
 }
 
 @media (hover: none) {
@@ -176,17 +177,15 @@
 }
 
 .profile-page__color-row {
-  margin-top: 24px;
+  margin-top: var(--space-24px);
 }
 
 .profile-page__colors {
   justify-content: flex-end;
 }
 
-/* The black swatch needs a hairline to stay visible on a dark surface */
 .folder-colors .folder-colors__swatch.profile-page__swatch-default {
-  background: #000;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  background: var(--primitive-background-contrast);
 }
 
 .profile-page__form {
@@ -196,18 +195,18 @@
 .profile-page__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
+  column-gap: var(--space-16px);
 }
 
 .profile-page__value {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-8px) var(--space-12px);
 }
 
 .profile-page__value-text {
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 22px;
   color: var(--app-text);
   overflow-wrap: anywhere;
@@ -217,7 +216,7 @@
 .profile-page__status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-8px);
   font-size: 13px;
   line-height: 20px;
   color: var(--app-text-secondary);
@@ -225,33 +224,33 @@
 
 .profile-page__status::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: 50%;
   background: var(--app-text-placeholder);
 }
 
 .profile-page__status--ok::before {
-  background: var(--ant-color-success, #52c41a);
+  background: var(--semantic-surface-success);
 }
 
 .profile-page__status--warn::before {
-  background: var(--ant-color-warning, #faad14);
+  background: var(--semantic-surface-warning);
 }
 
 .profile-page__hint {
-  margin: 12px 0 0;
-  font-size: 12px;
+  margin: var(--space-12px) 0 0;
+  font-size: var(--text-xs);
   line-height: 18px;
   color: var(--app-text-secondary);
 }
 
 .profile-page__section--danger .profile-page__row-label {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-16px);
 }
 
 .profile-page__section--danger .profile-page__row-label h3 {
-  color: var(--ant-color-error, #ff4d4f);
+  color: var(--app-error);
 }
 
 /* Plans that are not available yet */
@@ -259,8 +258,8 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  gap: var(--space-12px);
+  padding: var(--space-12px) 0;
   border-bottom: 1px solid var(--app-border-secondary);
 }
 
@@ -271,9 +270,9 @@
 .profile-page__feature-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: var(--size-36);
+  height: var(--size-36);
+  border-radius: var(--app-radius-xs, 8px);
   background: var(--app-surface-elevated);
   color: var(--app-text-secondary);
   font-size: 18px;
@@ -285,14 +284,14 @@
 }
 
 .profile-page__feature-text h4 {
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   font-weight: 600;
   color: var(--app-text);
 }
 
 .profile-page__feature-text p {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
   color: var(--app-text-secondary);
 }
@@ -309,8 +308,8 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px 32px;
-  padding: 20px;
+  gap: var(--space-16px) var(--space-32px);
+  padding: var(--space-20px);
   border-radius: 10px;
   background: var(--app-surface-elevated);
 }
@@ -318,7 +317,7 @@
 .profile-page__plan-label,
 .profile-page__facts dt {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
   color: var(--app-text-secondary);
 }
@@ -326,7 +325,7 @@
 .profile-page__plan-name {
   display: block;
   margin-top: 2px;
-  font-size: 24px;
+  font-size: var(--app-title-md, 24px);
   line-height: 32px;
   font-weight: 600;
   color: var(--app-text);
@@ -335,13 +334,13 @@
 .profile-page__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 32px;
+  gap: var(--space-16px) var(--space-32px);
   margin: 0;
 }
 
 .profile-page__facts dd {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 22px;
   color: var(--app-text);
 }
@@ -349,28 +348,28 @@
 .profile-page__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--space-8px);
+  margin-top: var(--space-16px);
 }
 
 @media (max-width: 760px) {
   .profile-page {
-    padding: 16px;
-    gap: 16px;
+    padding: var(--space-16px);
+    gap: var(--space-16px);
   }
 
   .profile-page__title {
-    font-size: 24px;
+    font-size: var(--app-title-md, 24px);
     line-height: 32px;
   }
 
   .profile-page__section {
-    padding: 16px;
+    padding: var(--space-16px);
   }
 
   .profile-page__row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12px);
   }
 
   .profile-page__row-control {
@@ -385,7 +384,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .profile-page__form .ant-btn {
+  .profile-page__form [data-slot="button"] {
     width: 100%;
   }
 
@@ -399,10 +398,10 @@
   }
 
   .profile-page__plan {
-    padding: 16px;
+    padding: var(--space-16px);
   }
 
-  .profile-page__actions .ant-btn {
+  .profile-page__actions [data-slot="button"] {
     flex: 1 1 100%;
   }
 }

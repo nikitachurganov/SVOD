@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
   DROP_SLOT_STYLE,
   PANEL_DROP_PLACEHOLDER_HEIGHT,
@@ -165,7 +165,7 @@ interface CanvasFieldOverlayProps {
   field: FormFieldInstance;
 }
 
-export const CanvasFieldOverlay = ({ field }: CanvasFieldOverlayProps) => {
+export const CanvasDragPreview = ({ children }: { children: ReactNode }) => {
   return (
     <div
       style={{
@@ -175,13 +175,21 @@ export const CanvasFieldOverlay = ({ field }: CanvasFieldOverlayProps) => {
         // The overlay is rendered outside the app container, so it must set its own text colour
         color: 'var(--app-text)',
         boxShadow: 'var(--app-elevation-2)',
-        padding: '12px 16px',
+        padding: 'var(--space-12px) var(--space-16px)',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
         opacity: 0.92,
       }}
     >
+      {children}
+    </div>
+  );
+};
+
+export const CanvasFieldOverlay = ({ field }: CanvasFieldOverlayProps) => {
+  return (
+    <CanvasDragPreview>
       <div>
         <span style={{ fontWeight: 600, fontSize: '1rem', display: 'block' }}>
           {field.label || 'Поле'}
@@ -191,6 +199,6 @@ export const CanvasFieldOverlay = ({ field }: CanvasFieldOverlayProps) => {
         </span>
       </div>
       <FieldRenderer field={field} />
-    </div>
+    </CanvasDragPreview>
   );
 };

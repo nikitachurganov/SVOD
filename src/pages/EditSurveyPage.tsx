@@ -140,7 +140,7 @@ export const EditSurveyPage = () => {
 
   if (error || !survey || !known || !id) {
     return (
-      <div style={{ padding: 24 }}>
+      <div style={{ padding: 'var(--space-24px)' }}>
         <Alert type="error" showIcon message={error ?? 'Опрос не найден'} />
       </div>
     );
@@ -151,12 +151,14 @@ export const EditSurveyPage = () => {
     title: string,
     pages: FormPageInstance[],
     methodology?: MethodologyState,
+    aiHistory?: import('../shared/ui/form-builder/AiFormBuilderPanel').ChatEntry[],
   ) => {
     let updated: SurveyDetail;
     try {
       updated = await updateSurvey(id, {
         name: title,
         description: survey.description,
+        creation_method: aiHistory?.some(entry => entry.generatedQuestions && entry.decision === 'applied') ? 'ai' : 'manual',
         pages: mapPagesToPayload(pages),
         methodology_meta: methodology?.meta ?? survey.methodology_meta,
         anonymous: survey.anonymous,

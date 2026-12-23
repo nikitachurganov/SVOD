@@ -14,5 +14,5 @@ export const DROP_SLOT_STYLE: CSSProperties = {
   boxSizing: 'border-box',
   border: '2px dashed var(--app-primary)',
   borderRadius: 'var(--app-radius-md)',
-  background: 'var(--app-highlight)',
+  background: 'var(--secondary)',
 };

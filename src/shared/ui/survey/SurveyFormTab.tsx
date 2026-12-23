@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Card, Empty } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Empty } from '@/components/ui/display';
 import { List } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { SurveyEditWarning } from '@/shared/ui/survey/SurveyEditWarning';
@@ -146,15 +147,15 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
   const startEditing = () => (hasResponses && !actionsInHeader ? setWarningOpen(true) : onEdit());
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <Card styles={{ body: { padding: isMobile ? '16px' : '20px 24px' } }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-24px)' }}>
+      <AppCard bodyStyle={{ padding: isMobile ? '16px' : '20px 24px' }}>
         {/* In the new design the page header names the survey and holds the actions, so the form goes without its own title row */}
-        {!actionsInHeader && <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        {!actionsInHeader && <div style={{ display: 'flex', gap: 'var(--space-12px)', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>Форма опроса</h2>
             <span style={{ color: 'var(--app-text-secondary)' }}>{pluralizeQuestions(survey.questions_count)}</span>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8px)', flexWrap: 'wrap' }}>
             {hasQuestions && (
               <Button icon={<EyeOutlined />} onClick={onPreview}>
                 Предпросмотр
@@ -192,8 +193,7 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
           </div>
         ) : (
           <Empty
-            style={{ margin: '24px 0 8px' }}
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            style={{ margin: 'var(--space-24px) 0 var(--space-8px)' }}
             description="В опросе пока нет вопросов. Добавьте их в редакторе — тогда форму можно будет посмотреть глазами респондента."
           >
             {!archived && !readOnly && (
@@ -203,7 +203,7 @@ export const SurveyFormTab = ({ survey, onEdit, readOnly = false, onPreview, onO
             )}
           </Empty>
         )}
-      </Card>
+      </AppCard>
 
       {onOpenReport && <SurveyMethodologyTags survey={survey} onOpenReport={onOpenReport} />}
 

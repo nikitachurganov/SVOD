@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Input, QRCode } from 'antd';
+import { Input } from '@/components/ui/input';
+import { QRCodeCanvas } from 'qrcode.react';
+import './ShareSurveyModal.css';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import type { InputRef } from 'antd';
 import { CheckOutlined, CopyOutlined, DownloadOutlined, ExportOutlined } from '../materialIcons';
 import { IS_CLASSIC } from '../../config/design';
 
@@ -52,7 +53,7 @@ export const ShareSurveyModal = ({
 }: ShareSurveyModalProps) => {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
-  const inputRef = useRef<InputRef>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const qrPrintRef = useRef<HTMLDivElement>(null);
   const link = buildPublicSurveyUrl(publicToken);
   const note = status === 'closed' && closedNote ? { type: 'info' as const, text: closedNote } : STATUS_NOTE[status];
@@ -111,9 +112,8 @@ export const ShareSurveyModal = ({
           </div>
         ) : null
       }
-      destroyOnHidden
     >
-      <p style={{ margin: '0 0 12px' }}>{INTRO[status]}</p>
+      <p style={{ margin: '0 0 var(--space-12px)' }}>{INTRO[status]}</p>
       {isDraft ? (
         onPublish ? (
           <Button type="primary" loading={publishing} onClick={onPublish}>
@@ -124,7 +124,7 @@ export const ShareSurveyModal = ({
         ) : null
       ) : (
         <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-8px)', flexWrap: 'wrap', alignItems: 'center' }}>
         <Input
           style={{ flex: '1 1 220px', minWidth: 0 }}
           ref={inputRef}
@@ -154,13 +154,13 @@ export const ShareSurveyModal = ({
       {showQr && (
         <div className="share-survey__qr">
           {/* Black on white whatever the theme: phone cameras read it reliably */}
-          <QRCode value={link} size={136} bordered={false} color="#000000" bgColor="#ffffff" errorLevel="M" className="share-survey__qr-code" />
+          <QRCodeCanvas value={link} size={136} fgColor="#000000" bgColor="#ffffff" level="M" className="share-survey__qr-code" />
           <div className="share-survey__qr-text">
             <p>QR-код ведёт на эту же ссылку. Покажите его на экране или напечатайте на листовке.</p>
             <Button icon={<DownloadOutlined />} onClick={downloadQr}>Скачать PNG</Button>
           </div>
           <div ref={qrPrintRef} hidden>
-            <QRCode value={link} size={1024} bordered={false} color="#000000" bgColor="#ffffff" errorLevel="M" />
+            <QRCodeCanvas value={link} size={1024} fgColor="#000000" bgColor="#ffffff" level="M" />
           </div>
         </div>
       )}

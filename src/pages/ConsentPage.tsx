@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AI_PROVIDER_NAME } from '../shared/config/aiProvider';
 import { LEGAL } from '../shared/config/legal';
 import '../components/legal/legal.css';
 
@@ -56,7 +57,7 @@ export const ConsentPage = () => (
       </li>
       <li>ООО «Рег.ру» — для размещения серверов и баз данных в РФ;</li>
       <li>
-        Провайдеру языковых моделей (OpenRouter) — исключительно в виде деперсонализированных текстов анкет при
+        Провайдеру языковых моделей ({AI_PROVIDER_NAME}) — исключительно в виде деперсонализированных текстов анкет при
         использовании функций ИИ-ассистента.
       </li>
     </ul>

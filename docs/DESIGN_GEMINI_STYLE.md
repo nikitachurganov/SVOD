@@ -1,6 +1,6 @@
 # СВОД — визуал «в стиле Google / Gemini»
 
-Короткая дизайн-система для сервиса опросов (режим `surveys`). Сведена из экранов Gemini, NotebookLM, Google One и Google Drive на Mobbin (2026-11-09). Документ — источник правды для токенов `--app-*` (`src/brand-tokens.css`) и темы antd (`src/shared/context/theme.context.tsx`).
+Короткая дизайн-система для сервиса опросов (режим `surveys`). Сведена из экранов Gemini, NotebookLM, Google One и Google Drive на Mobbin (2026-11-09). Документ — источник правды для токенов `--app-*` (`src/brand-tokens.css`) и темы СВОДа (`src/shared/context/theme.context.tsx`).
 
 Подборка на Mobbin: [СВОД — Gemini-стиль](https://mobbin.com/collections/45f7ac2e-2fae-4174-937a-3cf6f9473a3b/mobile/screens) (24 экрана, видна только вам и команде).
 

@@ -62,7 +62,7 @@ export const AdminColumnsPicker = ({
   const rowClass = isPhone ? sheetRowClass : popupRowClass;
   const iconClass = cn('shrink-0 text-muted-foreground', isPhone ? 'size-5' : 'size-4');
   const headClass = cn('flex shrink-0 items-center justify-between gap-3 font-semibold text-foreground', isPhone ? 'px-2 text-sm' : 'px-3 py-2 text-xs');
-  const separator = <div className={cn(sheetSeparatorClass, !isPhone && 'my-1.5')} aria-hidden="true" />;
+  const separator = <div className={cn(sheetSeparatorClass, !isPhone && 'my-2')} aria-hidden="true" />;
 
   const presetSection = (
     <>
@@ -77,7 +77,7 @@ export const AdminColumnsPicker = ({
             <li key={preset.name} className="flex shrink-0 items-center gap-1">
               <UiButton variant="ghost" size="sm"
                 type="button"
-                className={cn(rowClass, 'min-w-0 flex-1', preset.name === activePreset && 'bg-black/5 dark:bg-white/10')}
+                className={cn(rowClass, 'min-w-0 flex-1', preset.name === activePreset && 'bg-fill-hover')}
                 aria-pressed={preset.name === activePreset}
                 title="Показать столбцы этого пресета"
                 onClick={() => onChange(preset.columns)}
@@ -98,7 +98,7 @@ export const AdminColumnsPicker = ({
         </ul>
       )}
       {/* The same grey strip as the theme switch of the account menu */}
-      <form onSubmit={save} className="flex shrink-0 items-center gap-1 rounded-lg bg-[#f0f2f4] p-1 focus-within:ring-2 focus-within:ring-[#fc8507] dark:bg-white/[.07]">
+      <form onSubmit={save} className="flex shrink-0 items-center gap-1 rounded-lg bg-fill-hover p-1 [[data-keyboard]_&]:focus-within:ring-2 [[data-keyboard]_&]:focus-within:ring-ring">
         <input
           className={cn('min-w-0 flex-1 border-0 bg-transparent px-2 text-foreground outline-none focus-visible:outline-none', isPhone ? 'h-10 text-base' : 'h-7 text-xs')}
           placeholder="Название набора"

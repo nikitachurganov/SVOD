@@ -6,7 +6,7 @@ from prometheus_client import start_http_server
 
 from app.core.config import settings
 from app.core.database import async_session_factory
-from app.services import account_deletion_service
+from app.services import account_deletion_service, metrika_export
 from app.services import mcp_oauth_service, ops_alert_service, payment_service, subscription_lifecycle_service
 
 logging.basicConfig(level=logging.INFO)
@@ -33,8 +33,21 @@ async def run_billing_tick() -> None:
             logger.exception("Billing tick, %s, failed", name)
 
 
+async def export_loop() -> None:
+    while True:
+        try:
+            await metrika_export.hourly()
+        except Exception:
+            logger.exception("Hourly Metrika job failed")
+        await asyncio.sleep(3600)
+
+
 async def run() -> None:
     start_http_server(settings.WORKER_METRICS_PORT)
+    await asyncio.gather(export_loop(), billing_loop())
+
+
+async def billing_loop() -> None:
     while True:
         if settings.BILLING_ENABLED:
             await run_billing_tick()

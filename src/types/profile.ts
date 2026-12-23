@@ -25,6 +25,7 @@ export interface UserProfile {
   /** Platform role: «admin» opens the administrator pages */
   role: string;
   /** The mailbox was confirmed by a link from an email */
+  isInternal?: boolean;
   emailVerified: boolean;
   /** The server can send the confirmation email; without it nobody is asked to confirm */
   emailVerificationAvailable: boolean;

@@ -16,13 +16,17 @@ from app.models.survey import Survey
 from app.repositories import admin_repository, survey_repository
 from app.schemas.admin import AdminResponseItem, AdminResponsesPage, AdminSurveyItem
 from app.schemas.survey import SurveyResponseDetail
-from app.services import respondent_key, survey_answers, survey_service
+from app.services import respondent_key, survey_methodology_service, survey_service
 
 SURVEYS_SHOWN = 200
 
 
 def _item(row: admin_repository.SurveyOfAuthor) -> AdminSurveyItem:
     survey = row.survey
+    labels = [
+        str(field.get("label") or "Без названия")
+        for field in survey_methodology_service.iter_leaf_fields(survey.pages)
+    ]
     return AdminSurveyItem(
         id=survey.id,
         name=survey.name,
@@ -31,7 +35,8 @@ def _item(row: admin_repository.SurveyOfAuthor) -> AdminSurveyItem:
         team_name=survey.organization.name if survey.organization is not None else "",
         project_name=survey.project.name if survey.project is not None else "",
         anonymous=survey.anonymous,
-        questions_count=len(survey_answers.question_defs(survey.pages)),
+        questions_count=len(labels),
+        question_labels=labels,
         responses_count=row.responses,
         locked_count=row.locked,
         demo_count=row.demo,

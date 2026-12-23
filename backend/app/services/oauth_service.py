@@ -23,6 +23,7 @@ from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services import author_funnel
 from app.core.name_utils import build_display_name, normalize_name_part
 from app.core.security import ALGORITHM, NO_PASSWORD_HASH, create_access_token, is_pending_activation
 from app.models.user import User
@@ -151,6 +152,7 @@ async def complete(
         raise OAuthFlowError(ERROR_FAILED) from None
 
     user, created = await resolve_account(session, profile)
+    await author_funnel.signed_in(session, user)
     user_repository.record_login(session, user, datetime.now(timezone.utc))
     await session.commit()
     return OAuthResult(token=create_access_token(subject=str(user.id)), is_new_user=created)
@@ -184,6 +186,7 @@ async def resolve_account(session: AsyncSession, profile: OAuthProfile) -> tuple
             # activation link: they take it over, as when signing up with a password. The
             # organization invitation stays pending and can be accepted from the notifications.
             user.password_hash = NO_PASSWORD_HASH
+            await author_funnel.register(session, user)
     else:
         first_name = (normalize_name_part(profile.first_name) or _FALLBACK_FIRST_NAME)[:100]
         last_name = (normalize_name_part(profile.last_name) or _FALLBACK_LAST_NAME)[:100]
@@ -199,6 +202,7 @@ async def resolve_account(session: AsyncSession, profile: OAuthProfile) -> tuple
             ),
         )
         created = True
+        await author_funnel.register(session, user)
 
     if user.email_verified_at is None:
         # The provider vouched for the mailbox

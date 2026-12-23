@@ -1,10 +1,12 @@
 /* Shared by native scroll containers and the Radix scroll areas. */
 :root {
-  --app-scrollbar-thumb: var(--dns-controls-transparency-gray, color-mix(in srgb, var(--app-text) 28%, transparent));
-  --app-scrollbar-hover: var(--dns-controls-hover-gray, var(--app-text-secondary));
-  --app-scrollbar-width: 16px;
+  --app-scrollbar-width: var(--size-16);
   --app-scrollbar-inset: 6px;
-  --app-scrollbar-end: 16px;
+  --app-scrollbar-end: var(--space-16px);
+}
+html[data-design='classic'] {
+  --app-scrollbar-thumb: color-mix(in srgb, var(--app-text) 28%, transparent);
+  --app-scrollbar-hover: var(--app-text-secondary);
 }
 
 /* Radix vertical scroll areas use the same inset and thumb as native lists. */
@@ -33,19 +35,15 @@
     scrollbar-color: var(--app-scrollbar-thumb) transparent;
   }
 }
-
-/* Ant Design sets an inherited scrollbar color on tables and both properties on time columns. */
 @supports selector(::-webkit-scrollbar) {
-  :root .ant-table-wrapper .ant-table,
-  :root .ant-picker-dropdown .ant-picker-time-panel-column {
+  :root .sv-table-wrapper .sv-table {
     scrollbar-color: auto;
     scrollbar-width: auto;
   }
 }
 
 /* Preserve the 4px thumb in compact controls. */
-textarea,
-.ant-picker-time-panel-column {
+textarea {
   --app-scrollbar-width: 8px;
   --app-scrollbar-inset: 2px;
   --app-scrollbar-end: 2px;
@@ -69,8 +67,7 @@ textarea,
   margin-block: calc(var(--app-scrollbar-end) - var(--app-scrollbar-inset));
 }
 
-::-webkit-scrollbar-thumb,
-:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   background-color: var(--app-scrollbar-thumb);
   background-clip: padding-box;
   border: var(--app-scrollbar-inset) solid transparent;
@@ -78,7 +75,7 @@ textarea,
 }
 
 ::-webkit-scrollbar-thumb:vertical {
-  min-height: 32px;
+  min-height: var(--size-32);
 }
 
 ::-webkit-scrollbar-thumb:horizontal {
@@ -86,8 +83,6 @@ textarea,
 }
 
 ::-webkit-scrollbar-thumb:hover,
-::-webkit-scrollbar-thumb:active,
-:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb:hover,
-:root .ant-picker-dropdown .ant-picker-time-panel-column::-webkit-scrollbar-thumb:active {
+::-webkit-scrollbar-thumb:active {
   background-color: var(--app-scrollbar-hover);
 }

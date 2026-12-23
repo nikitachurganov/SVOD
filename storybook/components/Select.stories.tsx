@@ -1,6 +1,7 @@
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
-import { Label } from '@/components/ui/label';
+import { FieldLabel } from '@/components/ui/field-label';
 import * as Select from '@/components/ui/select';
 import { logicProblems } from '@/shared/survey-logic/surveyLogicEditor';
 import type { FormPageInstance } from '@/shared/types/form-builder.types';
@@ -26,17 +27,18 @@ function SelectExample({ initialOpen, invalid, size, background, filled, ...args
 
   return (
     <div className="w-full max-w-[280px] space-y-1">
-      <Label htmlFor={id} className="block leading-5 font-medium">Тип проекта</Label>
-      <Select.Select key={String(filled)} defaultValue={filled ? 'survey' : undefined} {...args} defaultOpen={initialOpen}>
-        <Select.SelectTrigger id={id} size={size} background={background} aria-invalid={invalid} className="w-full">
-          <Select.SelectValue placeholder="Выберите тип" />
-        </Select.SelectTrigger>
-        <Select.SelectContent position="popper" align="start">
-          <Select.SelectItem value="research">Исследование</Select.SelectItem>
-          <Select.SelectItem value="survey">Опрос</Select.SelectItem>
-          <Select.SelectItem value="archive" disabled>Архив</Select.SelectItem>
-        </Select.SelectContent>
-      </Select.Select>
+      <FieldLabel htmlFor={id} size={size} label="Тип проекта">
+        <Select.Select key={String(filled)} defaultValue={filled ? 'survey' : undefined} {...args} defaultOpen={initialOpen}>
+          <Select.SelectTrigger id={id} size={size} background={background} aria-invalid={invalid} className="w-full">
+            <Select.SelectValue placeholder="Выберите тип" />
+          </Select.SelectTrigger>
+          <Select.SelectContent position="popper" align="start">
+            <Select.SelectItem value="research">Исследование</Select.SelectItem>
+            <Select.SelectItem value="survey">Опрос</Select.SelectItem>
+            <Select.SelectItem value="archive" disabled>Архив</Select.SelectItem>
+          </Select.SelectContent>
+        </Select.Select>
+      </FieldLabel>
     </div>
   );
 }
@@ -48,8 +50,9 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     docs: { description: { component: 'Открывает список значений и позволяет выбрать одно. Подпись группы и недоступные пункты задаются внутри списка.' } },
-    sourceFiles: [
+    sourceFiles: ['src/shared/ui/OptionsSelect.tsx',
       'src/components/ui/select.tsx',
+      'src/components/ui/field-label.tsx',
       'src/shared/ui/survey/StudiesFilters.tsx',
       'src/shared/ui/survey/ResearchSearchField.tsx',
       'src/shared/ui/form-builder/TransitionSelect.tsx',
@@ -125,3 +128,11 @@ export const Filters: Story = {
   parameters: { design: figmaDesignsFor('form-select--filters') },
   render: (args) => <StudyFiltersExample {...args} />,
 };
+
+function ProjectFilter() {
+  const [project, setProject] = useState('');
+  return <OptionsSelect aria-label="Проект" value={project} onChange={setProject}
+    options={[{ value: '', label: 'Все проекты' }, { value: 'study', label: 'Исследование' }]} />;
+}
+
+export const Projects: StoryObj = { name: 'Фильтр по проекту', render: () => <ProjectFilter /> };

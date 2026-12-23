@@ -45,6 +45,7 @@ class SurveyProject(Base):
 
 class Survey(Base):
     __tablename__ = "surveys"
+    kind: Mapped[str] = mapped_column(String(12), nullable=False, default="survey", server_default="survey")
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -72,6 +73,8 @@ class Survey(Base):
     # Cached AI summary of the results: {bullets, generated_at, responses_used, exclude_flagged}
     ai_summary: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft", index=True)
+    creation_method: Mapped[str | None] = mapped_column(String(16))
+    is_welcome: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     public_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     anonymous: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     closes_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

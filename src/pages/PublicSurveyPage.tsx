@@ -1,5 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Result, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Result } from '@/components/ui/display';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CheckCircleFilled, CloseOutlined } from '../shared/ui/materialIcons';
@@ -199,13 +201,13 @@ export const PublicSurveyPage = ({
 
   const previewBar = preview && onClose ? (
     <div className="survey-preview-bar" role="status">
-      <strong style={{ fontSize: 16 }}>Предпросмотр</strong>
+      <strong style={{ fontSize: 'var(--text-base)' }}>Предпросмотр</strong>
       <Button type="text" icon={<CloseOutlined />} onClick={onClose} aria-label="Закрыть предпросмотр" />
     </div>
   ) : preview ? (
     <div className="survey-preview-bar" role="status">
       <span>
-        <Tag color="blue" style={{ marginInlineEnd: 8 }}>
+        <Tag tone={statusTone("blue")} style={{ marginInlineEnd: 8 }}>
           Предпросмотр
         </Tag>
         Так форму увидит респондент. Ответы не сохраняются и не попадают в статистику.
@@ -244,18 +246,18 @@ export const PublicSurveyPage = ({
       <div className="public-form-flow">
         {previewBar}
         <div className="public-form-flow--centered public-form-flow--fade-in" style={{ flex: 1 }}>
-          <div style={{ maxWidth: 560, width: '100%', padding: '0 16px', textAlign: 'center' }}>
-            <CheckCircleFilled style={{ color: 'var(--app-success)', fontSize: 56, marginBottom: 16 }} />
+          <div style={{ maxWidth: 560, width: '100%', padding: '0 var(--space-16px)', textAlign: 'center' }}>
+            <CheckCircleFilled style={{ color: 'var(--app-success)', fontSize: 56, marginBottom: 'var(--space-16px)' }} />
             {endingBlocks.map((block) => (
               <FormTextBlock key={block.id} title={block.label} text={block.description} />
             ))}
             {preview && (
-              <p style={{ color: 'var(--app-text-secondary)', fontSize: 13, marginTop: 16 }}>
+              <p style={{ color: 'var(--app-text-secondary)', fontSize: 13, marginTop: 'var(--space-16px)' }}>
                 Это предпросмотр: ответ не сохранён, статистика не изменилась.
               </p>
             )}
             {preview && (
-              <Button type="primary" onClick={goBack} style={{ marginTop: 8 }}>
+              <Button type="primary" onClick={goBack} style={{ marginTop: 'var(--space-8px)' }}>
                 {onClose ? 'Закрыть' : 'Вернуться к опросу'}
               </Button>
             )}
@@ -329,7 +331,7 @@ export const PublicSurveyPage = ({
                 description={submitError}
                 closable
                 onClose={() => setSubmitError(null)}
-                style={{ marginBottom: 16 }}
+                style={{ marginBottom: 'var(--space-16px)' }}
               />
             ) : null
           }

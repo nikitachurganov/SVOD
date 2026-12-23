@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Checkbox, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Checkbox } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 
@@ -52,18 +53,18 @@ export const MethodologyPickerModal = ({
         сохранятся там, где это возможно.
       </p>
       {error && <Alert type="error" message={error} showIcon />}
-      {!catalog && !error && <Spin />}
+      {!catalog && !error && <Loading />}
       {catalog && (
         <div style={{ maxHeight: '55vh', overflowY: 'auto' }}>
           {catalog.categories.map((category) => (
-            <div key={category.id} style={{ marginBottom: 12 }}>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>{category.name}</div>
+            <div key={category.id} style={{ marginBottom: 'var(--space-12px)' }}>
+              <div style={{ fontWeight: 600, marginBottom: 'var(--space-4px)' }}>{category.name}</div>
               {catalog.methodologies
                 .filter((m) => m.category_id === category.id)
                 .map((m) => {
                   const checked = selected.includes(m.id);
                   return (
-                    <div key={m.id} style={{ marginBottom: 6 }}>
+                    <div key={m.id} style={{ marginBottom: 'var(--space-8px)' }}>
                       <Checkbox
                         checked={checked}
                         disabled={!checked && selected.length >= MAX_SELECTED}
@@ -73,8 +74,8 @@ export const MethodologyPickerModal = ({
                       </Checkbox>
                       <div
                         style={{
-                          marginLeft: 24,
-                          fontSize: 12,
+                          marginLeft: 'var(--space-24px)',
+                          fontSize: 'var(--text-xs)',
                           color: 'var(--app-text-secondary)',
                         }}
                       >

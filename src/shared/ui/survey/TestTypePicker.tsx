@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import {
   ArrowUpDown, Blocks, ChartNoAxesCombined, ClipboardList, CodeXml,
@@ -6,16 +7,17 @@ import {
   UserRoundCheck, Vote, type LucideIcon,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Tag } from '@/components/ui/tag';
+import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { CreateResearchButton } from './CreateResearchButton';
 import { SurveyStartOptions } from './SurveyStartOptions';
+import { TestTypeIcon } from './TestTypeIcon';
 
 type TestType = { name: string; description: string; icon: LucideIcon; quickStart?: boolean };
 const groups: { title: string; tone: string; types: TestType[] }[] = [
   {
     title: 'Базовые блоки',
-    tone: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+    tone: 'bg-selected text-on-selected',
     types: [
       { name: 'Предпочтение', description: 'Сравните несколько изображений и узнайте, какое нравится больше.', icon: Images, quickStart: true },
       { name: 'Сортировка карточек', description: 'Узнайте, как участники группируют идеи по категориям.', icon: Layers },
@@ -24,7 +26,7 @@ const groups: { title: string; tone: string; types: TestType[] }[] = [
   },
   {
     title: 'UX-тесты',
-    tone: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300',
+    tone: 'bg-violet-low text-violet',
     types: [
       { name: 'Figma', description: 'Проверьте, как участники выполняют задание в прототипе Figma.', icon: PanelsTopLeft, quickStart: true },
       { name: 'Сайт', description: 'Посмотрите, как пользователи решают задачу на сайте.', icon: Globe },
@@ -35,7 +37,7 @@ const groups: { title: string; tone: string; types: TestType[] }[] = [
   },
   {
     title: 'Маркетинг и CX',
-    tone: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-300',
+    tone: 'bg-pink-low text-[color:var(--semantic-text-pink)]',
     types: [
       { name: 'Ранжирование', description: 'Попросите участников расставить варианты по приоритету.', icon: ArrowUpDown },
       { name: 'NPS®', description: 'Измерьте индекс лояльности клиентов (Net Promoter Score®).', icon: Star },
@@ -48,7 +50,7 @@ const groups: { title: string; tone: string; types: TestType[] }[] = [
   },
   {
     title: 'Другое',
-    tone: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    tone: 'bg-fill-hover text-foreground',
     types: [
       { name: 'Скрининг', description: 'Отберите участников теста по ответам на вопросы.', icon: UserRoundCheck },
       { name: 'Сплит-блок', description: 'Распределите участников поровну между группами блоков.', icon: Split },
@@ -60,7 +62,9 @@ const groups: { title: string; tone: string; types: TestType[] }[] = [
   },
 ];
 
-const card = 'flex w-full min-w-0 flex-col gap-1.5 rounded-lg bg-fill p-3 text-left text-foreground';
+const isAvailable = (name: string) => ['Пять секунд', 'Первый клик'].includes(name);
+
+const card = 'flex w-full min-w-0 flex-col gap-2 rounded-lg bg-fill p-3 text-left text-foreground';
 
 function SurveyDialog({ projectId, children }: { projectId?: string; children: ReactElement }) {
   return (
@@ -68,7 +72,12 @@ function SurveyDialog({ projectId, children }: { projectId?: string; children: R
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="sv-ui max-h-[90dvh] gap-0 p-0 duration-300 ease-out motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none sm:max-w-[min(54rem,calc(100%-4rem))]"
+        onOpenAutoFocus={(event) => {
+          if (!(event.currentTarget instanceof HTMLElement)) return;
+          event.preventDefault();
+          event.currentTarget.focus({ preventScroll: true });
+        }}
+        className="sv-ui max-h-[90dvh] gap-0 bg-background p-0 duration-300 ease-out motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none sm:max-w-[min(54rem,calc(100%-4rem))]"
         overlayClassName="duration-300 ease-out motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none"
         header={<DialogTitle className="px-4 pt-4 pr-14 pb-2 text-xl font-bold tracking-tight sm:px-6 sm:pt-5">Как начнем</DialogTitle>}
       >
@@ -81,28 +90,31 @@ function SurveyDialog({ projectId, children }: { projectId?: string; children: R
 }
 
 const quickTypes = groups.flatMap(({ types }) => types.filter(type => type.quickStart));
-const quickTag = 'shrink-0 font-medium whitespace-nowrap';
 
 export function QuickTestTypes() {
+  const navigate = useNavigate();
   return (
     <div className="flex items-center justify-between gap-5 md:gap-8">
       <div role="group" aria-label="Быстрое создание теста"
-        className="no-scrollbar -m-1 flex min-w-0 gap-2 overflow-x-auto p-1">
+        className="no-scrollbar -m-1 flex min-w-0 gap-1 overflow-x-auto p-1">
         <SurveyDialog>
-          <Tag interactive size="lg" className={quickTag}>
+          <Button type="button" variant="secondary" size="sm">
             <ClipboardList className="text-primary" aria-hidden="true" />
             Опрос
-          </Tag>
+          </Button>
         </SurveyDialog>
         <TooltipProvider>
-          {quickTypes.map(({ name, icon: Icon }) => (
+          {quickTypes.map(({ name, icon: Icon }) => name === 'Пять секунд' ? (
+            <Button key={name} type="button" variant="secondary" size="sm" onClick={() => navigate('/surveys/new/screens?template=five')}><Icon />{name}</Button>
+          ) : (
             <Tooltip key={name}>
               <TooltipTrigger asChild>
-                <Tag size="lg" role="button" aria-disabled="true" tabIndex={0} className={`${quickTag} cursor-default opacity-50`}>
+                <Button type="button" variant="secondary" size="sm" aria-disabled="true"
+                  className="cursor-default aria-disabled:pointer-events-auto">
                   <Icon aria-hidden="true" />
                   {name}
                   <LockKeyhole aria-hidden="true" />
-                </Tag>
+                </Button>
               </TooltipTrigger>
               <TooltipContent sideOffset={8}>Этот тип теста скоро появится в сервисе</TooltipContent>
             </Tooltip>
@@ -120,9 +132,7 @@ function SurveyTypeCard({ projectId }: { projectId?: string }) {
       <button type="button" aria-label="Опрос"
         className={`${card} transition-colors hover:bg-fill-hover active:bg-[var(--fill-pressed)]`}>
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-orange-100/50 text-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
-            <ClipboardList className="size-4" aria-hidden="true" />
-          </span>
+          <TestTypeIcon kind="survey" />
           Опрос
         </span>
         <span className="text-[13px] leading-[19px]">Составьте анкету с помощью ИИ, вручную или по шаблону.</span>
@@ -132,6 +142,8 @@ function SurveyTypeCard({ projectId }: { projectId?: string }) {
 }
 
 export function TestTypePicker({ projectId }: { projectId?: string }) {
+  const navigate = useNavigate();
+  const open = (template = '') => navigate('/surveys/new/screens?' + new URLSearchParams({ ...(projectId ? { project: projectId } : {}), ...(template ? { template } : {}) }));
   return (
     <div className="@container">
       <div className="grid items-start gap-6 @[480px]:grid-cols-2 @[920px]:grid-cols-4">
@@ -140,14 +152,18 @@ export function TestTypePicker({ projectId }: { projectId?: string }) {
             <h2 className="text-sm font-semibold text-foreground">{title}</h2>
             <div className="grid gap-3">
               {index === 0 && <SurveyTypeCard projectId={projectId} />}
-              {types.map(({ name, description, icon: Icon }) => (
-                <button key={name} type="button" disabled className={`${card} disabled:opacity-50`}>
+              {index === 0 && <button className={card} type="button" onClick={() => open()}>
+                <span className="flex items-center gap-2 text-sm font-medium"><TestTypeIcon kind="screens" />Экраны</span>
+                <span className="text-[13px] leading-[19px]">Покажите макет, изучите клики и прокрутку, задайте вопросы.</span>
+              </button>}
+              {[...types].sort((a, b) => Number(isAvailable(b.name)) - Number(isAvailable(a.name))).map(({ name, description, icon: Icon }) => (
+                <button key={name} type="button" disabled={!isAvailable(name)} onClick={() => open(name === 'Пять секунд' ? 'five' : 'click')} className={`${card} disabled:opacity-50`}>
                   <span className="flex items-center gap-2 text-sm font-medium">
                     <span className={`flex size-6 shrink-0 items-center justify-center rounded-lg ${tone}`}>
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
                     {name}
-                    <LockKeyhole className="ml-auto size-3.5 shrink-0" aria-hidden="true" />
+                    {!isAvailable(name) && <LockKeyhole className="ml-auto size-3.5 shrink-0" aria-hidden="true" />}
                   </span>
                   <span className="text-[13px] leading-[19px]">{description}</span>
                 </button>

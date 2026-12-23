@@ -53,7 +53,7 @@ export const NotificationsBell = ({ open, onOpenChange, className }: Props) => {
           <UiButton variant="ghost" size="icon-sm" type="button" aria-label={label} className={className}>
             <span className="relative flex items-center justify-center">
               <Bell className="h-4 w-4" />
-              {pendingCount > 0 && <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fc8507] px-1 text-[10px] font-bold text-white">{count}</span>}
+              {pendingCount > 0 && <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count}</span>}
             </span>
           </UiButton>
         </PopoverTrigger>

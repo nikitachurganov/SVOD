@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Form, Input } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import axios from 'axios';
 
 import type { SurveyProject, SurveyProjectPayload } from '../../api/surveys.api';
 import { FOLDER_COLORS, resolveFolderColor } from '../../lib/folderColors';
+import { PROJECT_NAME_HINT, projectNameTooShort } from '../../utils/surveyCatalog';
 
 const NAME_MAX = 200;
 const DESCRIPTION_MAX = 1000;
@@ -96,22 +99,25 @@ export const ProjectFormModal = ({ open, project, onSubmit, onClose }: ProjectFo
       onOk={() => void submit()}
       onCancel={onClose}
       maskClosable={!saving}
-      destroyOnHidden
     >
-      <Form form={form} layout="vertical" requiredMark={false} style={{ marginTop: 16 }}>
+      <Form form={form} layout="vertical" requiredMark={false} style={{ marginTop: 'var(--space-16px)' }}>
         <Form.Item
           name="name"
           label="Название"
+          validateFirst
           rules={[
             { required: true, whitespace: true, message: 'Укажите название проекта' },
+            { validator: async (_, name: string) => {
+              if (!project && projectNameTooShort(name)) throw new Error(PROJECT_NAME_HINT);
+            } },
             { max: NAME_MAX, message: `Не длиннее ${NAME_MAX} символов` },
           ]}
         >
-          <Input
+          <TextInput
             autoFocus
             maxLength={NAME_MAX + 50}
             placeholder="Например, «Удовлетворённость обучением»"
-            onPressEnter={() => void submit()}
+            onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } }}
           />
         </Form.Item>
         <Form.Item

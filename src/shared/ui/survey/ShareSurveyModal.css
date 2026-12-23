@@ -1,0 +1,10 @@
+/* The QR code, its note and the download sit on one tinted panel, so they read as one block in both themes */
+.share-survey__qr { display: flex; align-items: center; gap: var(--space-16px); margin-top: var(--space-16px); padding: var(--space-16px); border-radius: var(--app-radius-md); background: color-mix(in srgb, var(--app-text) 5%, transparent); }
+canvas.share-survey__qr-code { flex: none; padding: var(--space-8px); border-radius: var(--radius-md); background: var(--semantic-icon-always-light-primary); }
+.share-survey__qr-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12px); min-width: 0; }
+.share-survey__qr-text p { margin: 0; color: var(--app-text-secondary); font-size: var(--text-sm); line-height: 1.5; }
+
+@media (max-width: 520px) {
+  .share-survey__qr { flex-direction: column; }
+  .share-survey__qr-text { align-items: center; text-align: center; }
+}

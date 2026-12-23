@@ -41,6 +41,7 @@ export const SeeAll = example('shared/ui/survey/SeeAllButton', () => <SeeAllButt
 export const Create = example('shared/ui/survey/CreateResearchButton', () => <CreateResearchButton />);
 export const CreateSurvey = example('shared/ui/survey/CreateSurveyModal', () => <CreateSurveyModal open organizationId={organization.id} projects={[project]} onContinue={noop} onClose={noop} />);
 export const MoveSurvey = example('shared/ui/survey/MoveSurveyModal', () => <MoveSurveyModal open organizationId={organization.id} currentProjectId={project.id} surveyName={survey.name} onMove={done} onClose={noop} />);
-export const EditProject = example('shared/ui/survey/ProjectFormModal', () => <ProjectFormModal open onSubmit={done} onClose={noop} />);
+export const NewProject = example('shared/ui/survey/ProjectFormModal', () => <ProjectFormModal open onSubmit={done} onClose={noop} />);
+export const EditProject = example('shared/ui/survey/ProjectFormModal', () => <ProjectFormModal open project={project} onSubmit={done} onClose={noop} />);
 export const EmptyState = example('shared/ui/survey/SurveyEmptyState', () => <SurveyEmptyState title="Здесь появятся тесты" />);
 export const Share = example('shared/ui/survey/ShareSurveyModal', () => <ShareSurveyModal open onClose={noop} publicToken={survey.public_token} status={survey.status} />);

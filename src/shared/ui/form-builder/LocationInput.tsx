@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AutoComplete, Select } from 'antd';
+import { AutoComplete, Select } from '@/components/ui/fields/select';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import {
   buildLocationDisplayValue,
@@ -232,7 +232,7 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
   };
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       <FieldLabel
         label={field.label || 'Страна и город'}
         required={field.required}
@@ -246,12 +246,12 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
       ) : null}
 
       {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {field.description}
         </div>
       ) : null}
       {error ? (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       ) : null}

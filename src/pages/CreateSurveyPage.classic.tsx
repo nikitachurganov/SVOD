@@ -1,7 +1,7 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
 import { useEffect, useState } from 'react';
-import { Result } from 'antd';
+import { Result } from '@/components/ui/display';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -99,11 +99,13 @@ export const CreateSurveyPageClassic = () => {
     title: string,
     pages: FormPageInstance[],
     methodology?: MethodologyState,
+    aiHistory?: import('../shared/ui/form-builder/AiFormBuilderPanel').ChatEntry[],
   ) => {
     const created = await createSurvey(
       activeOrganization.id,
       {
         name: title,
+        creation_method: aiHistory?.some(entry => entry.generatedQuestions && entry.decision === 'applied') ? 'ai' : 'manual',
         pages: mapPagesToPayload(pages),
         methodology_meta: methodology?.meta ?? null,
       },

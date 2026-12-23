@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Select, Tag, Pagination, Skeleton } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Tag } from '@/components/ui/tag';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { PageControls } from '@/shared/ui/PageControls';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
+import { Select } from '@/components/ui/fields/select';
 import { isAxiosError } from 'axios';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -144,14 +150,14 @@ export function RefundForm({
           label="ФИО"
           rules={[{ required: true, whitespace: true, message: 'Укажите ФИО' }]}
         >
-          <Input maxLength={255} />
+          <TextInput disabled={busy} maxLength={255} />
         </Form.Item>
         <Form.Item label="Почта аккаунта">
-          <Input value={email} readOnly />
+          <TextInput disabled={busy} value={email} readOnly />
         </Form.Item>
         {mail && (
           <Form.Item name="submitted_at" label="Письмо получено по местному времени" rules={[{ required: true }]}>
-            <Input type="datetime-local" />
+            <TextInput disabled={busy} type="datetime-local" />
           </Form.Item>
         )}
         <Form.Item
@@ -264,7 +270,7 @@ function MyTicket({ id, accepted, changed }: { id: string; accepted: boolean; ch
           )}
         </>
       ) : (
-        !error && <Skeleton active />
+        !error && <LoadingBlock />
       )}
       <Button onClick={() => reload((v) => v + 1)}>Обновить</Button>
       <SupportContact />
@@ -374,12 +380,11 @@ export function MyRefunds() {
           {product(t.payment)} · {stamp(t.submitted_at)}
         </div>
       ))}
-      <Pagination
+      <PageControls
         current={page}
         total={data.total}
         pageSize={25}
         hideOnSinglePage
-        showSizeChanger={false}
         onChange={setPage}
       />
     </section>

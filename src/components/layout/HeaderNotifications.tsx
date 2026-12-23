@@ -1,7 +1,7 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Popover } from 'antd';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BellOutlined } from '../../shared/ui/materialIcons';
 import { useRegisterAuxiliaryPanelCloser } from '../../shared/context/appShellPanels.context';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
@@ -63,14 +63,25 @@ export const HeaderNotifications = ({
       : 'Уведомления';
 
   return (
-    <Popover
-      classNames={{ root: 'app-header-notifications-popover' }}
-      open={open}
-      onOpenChange={handleOpenChange}
-      trigger="click"
-      placement="bottomRight"
-      arrow={false}
-      content={
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <span className="app-header-notifications-wrap">
+        <PopoverTrigger asChild>
+          <UiButton variant="ghost" size="sm"
+            type="button"
+            className={`app-header__action-btn${open ? ' app-header__action-btn--active' : ''}`}
+            aria-label={label}
+            onClick={closeProfile}
+          >
+            {icon ?? <BellOutlined style={{ fontSize: 'var(--text-base)' }} />}
+          </UiButton>
+        </PopoverTrigger>
+        {pendingCount > 0 ? (
+          <span className="app-header-notifications-badge" aria-hidden>
+            {pendingCount > 99 ? '99+' : pendingCount}
+          </span>
+        ) : null}
+      </span>
+      <PopoverContent align="end" className="w-auto bg-transparent p-0 shadow-none ring-0">
         <div className="app-header-notifications-popover-content">
           {/* Scrolling lives on this inner box, not the rounded/shadowed outer one —
               otherwise the native scrollbar renders as a straight bar cutting across
@@ -84,26 +95,7 @@ export const HeaderNotifications = ({
             />
           </div>
         </div>
-      }
-    >
-      <span className="app-header-notifications-wrap">
-        <UiButton variant="ghost" size="sm"
-          type="button"
-          className={`app-header__action-btn${open ? ' app-header__action-btn--active' : ''}`}
-          aria-label={label}
-          onClick={() => {
-            closeProfile();
-            handleOpenChange(!open);
-          }}
-        >
-          {icon ?? <BellOutlined style={{ fontSize: 16 }} />}
-        </UiButton>
-        {pendingCount > 0 ? (
-          <span className="app-header-notifications-badge" aria-hidden>
-            {pendingCount > 99 ? '99+' : pendingCount}
-          </span>
-        ) : null}
-      </span>
+      </PopoverContent>
     </Popover>
   );
 };

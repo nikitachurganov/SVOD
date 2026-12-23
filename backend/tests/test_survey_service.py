@@ -56,6 +56,7 @@ def _survey(**overrides):
 def _session():
     session = MagicMock()
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
     return session
 
 

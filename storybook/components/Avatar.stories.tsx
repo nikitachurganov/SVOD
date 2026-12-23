@@ -12,9 +12,9 @@ const meta = {
     sourceFiles: ['src/shared/ui/UserAvatar.tsx'],
     design: figmaDesignsFor('images-avatar--default'),
   },
-  args: { name: 'Анна Орлова', label: 'Анна Орлова' },
+  args: { name: 'Анна Орлова' },
   render: (args) => (
-    <UserAvatar {...args} />
+    <UserAvatar label={args.name.trim() || 'Без имени'} {...args} />
   ),
 } satisfies Meta<typeof UserAvatar>;
 

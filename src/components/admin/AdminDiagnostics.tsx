@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Collapse, Select, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Collapse } from '@/components/ui/display';
+import { Select } from '@/components/ui/fields/select';
 import { Stethoscope } from 'lucide-react';
 import { SURVEY_STATUS_LABEL } from '../../pages/surveyStatus';
 import { adminErrorText, diagnoseSurvey, diagnosticSurveys } from '../../shared/api/admin.api';
@@ -11,7 +14,7 @@ const steps = {
   access: 'Доступ к опросу',
   responses: 'Ответы',
   analytics: 'Аналитика',
-  csv: 'Право на выгрузку CSV',
+  csv: 'Выгрузка CSV',
 };
 const states = {
   ok: ['success', 'В норме'],
@@ -67,7 +70,7 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+    <div style={{ display: 'grid', gap: 'var(--space-12px)', gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <div style={muted}>
         Проверка учитывает права пользователя и не меняет его данные. Каждый запуск попадает в журнал.
       </div>
@@ -110,7 +113,7 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
         </div>
       )}
       {error && <div role="alert">{error}</div>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8px)' }}>
         {survey && <AppButton type="primary" loading={busy} onClick={() => void run()}>
           {report ? 'Повторить проверку' : 'Запустить проверку'}
         </AppButton>}
@@ -124,17 +127,17 @@ function DiagnosticPanel({ userId, onEvent }: Props) {
         <div aria-live="polite">
           <div style={muted}>Проверка от {formatDateTime(report.checked_at)}</div>
           {report.checks.map((check) => (
-            <div key={check.key} style={{ padding: '8px 0', borderBottom: '1px solid var(--app-border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <div key={check.key} style={{ padding: 'var(--space-8px) 0', borderBottom: '1px solid var(--app-border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-8px)' }}>
                 <strong style={{ marginRight: 'auto' }}>{steps[check.key]}</strong>
                 <span style={muted}>{check.elapsed_ms} мс</span>
-                <Tag color={states[check.status][0]}>{states[check.status][1]}</Tag>
+                <Tag tone={statusTone(states[check.status][0])}>{states[check.status][1]}</Tag>
               </div>
               <div style={muted}>{check.message}</div>
             </div>
           ))}
           {report.checks.every((check) => check.status === 'ok') && (
-            <p style={muted}>Серверные проверки прошли. Если ошибка повторяется, уточните время сбоя и версию браузера.</p>
+            <p style={muted}>Серверные проверки прошли. Сохранение файла на устройстве не проверялось. Уточните время сбоя, браузер и текст ошибки.</p>
           )}
         </div>
       )}
@@ -147,12 +150,11 @@ export function AdminDiagnostics(props: Props) {
     <>
     {props.actions}
     <Collapse
-      size="small"
-      style={{ marginBottom: 16 }}
+      style={{ marginBottom: 'var(--space-16px)' }}
       items={[{
         key: 'diagnostics',
-        label: <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Stethoscope size={16} aria-hidden />Диагностический режим
+        label: <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8px)' }}>
+          <Stethoscope size={16} aria-hidden />Проверка опроса
         </span>,
         children: <DiagnosticPanel key={props.userId} {...props} />,
       }]}

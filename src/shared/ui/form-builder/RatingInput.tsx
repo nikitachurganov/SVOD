@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Radio, Rate, Slider } from 'antd';
+import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import { getRatingConfig } from '../../utils/fieldConfig';
@@ -98,7 +98,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
               onChange={(next) => handleChange(next)}
             />
             {config.showValue ? (
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                 Значение: {current?.value ?? '—'}
               </div>
             ) : null}
@@ -113,9 +113,9 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
               disabled={config.disabled}
               onChange={(event) => handleChange(Number(event.target.value))}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-8px)' }}>
                 {config.leftLabel ? (
-                  <span style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                     {config.leftLabel}
                   </span>
                 ) : null}
@@ -125,14 +125,14 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
                   </Radio.Button>
                 ))}
                 {config.rightLabel ? (
-                  <span style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                     {config.rightLabel}
                   </span>
                 ) : null}
               </div>
             </Radio.Group>
             {config.showValue && current ? (
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 8 }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginTop: 'var(--space-8px)' }}>
                 Выбрано: {current.value}
                 {current.npsCategory ? ` (${current.npsCategory})` : ''}
               </div>
@@ -141,7 +141,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
               <Button
                 type="link"
                 size="small"
-                style={{ paddingLeft: 0, marginTop: 4 }}
+                style={{ paddingLeft: 0, marginTop: 'var(--space-4px)' }}
                 onClick={() => handleChange(null)}
               >
                 Сбросить
@@ -165,12 +165,12 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
       )}
       {renderControl()}
       {field.description && !hideMeta ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {field.description}
         </div>
       ) : null}
       {error ? (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       ) : null}

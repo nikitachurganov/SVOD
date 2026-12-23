@@ -1,327 +1,69 @@
-import { Button as UiButton } from '@/components/ui/button';
-import { Switch } from 'antd';
-import { AppButton as Button } from '@/shared/ui/AppButton';
+import { Switch } from '@/components/ui/fields/choices';
+import { Plus, X } from 'lucide-react';
+import { IconButton } from '@/components/ui/icon-button';
+import { AppButton } from '@/shared/ui/AppButton';
 import { AutoGrowInput } from './AutoGrowInput';
-
-import { PlusOutlined, CloseOutlined } from '../materialIcons';
-
 import type { FieldOption } from '../../types/form-builder.types';
-
 import { createOtherOption } from '../../utils/choiceField.utils';
 
-
-
 interface FieldOptionsEditorProps {
-
   fieldType: 'radio' | 'checkbox' | 'dropdown';
-
   options: FieldOption[];
-
   onChange: (options: FieldOption[]) => void;
-
 }
 
-
-
-const OptionIndicator = ({
-
-  fieldType,
-
-}: {
-
-  fieldType: FieldOptionsEditorProps['fieldType'];
-
-}) => {
-
-  if (fieldType === 'radio') {
-
-    return (
-
-      <input
-
-        type="radio"
-
-        disabled
-
-        style={{ pointerEvents: 'none', margin: 0, accentColor: 'var(--app-primary)' }}
-
-      />
-
-    );
-
-  }
-
-  if (fieldType === 'checkbox') {
-
-    return (
-
-      <input
-
-        type="checkbox"
-
-        disabled
-
-        style={{ pointerEvents: 'none', margin: 0, accentColor: 'var(--app-primary)' }}
-
-      />
-
-    );
-
-  }
-
-  return (
-
-    <span
-
-      style={{
-
-        display: 'inline-flex',
-
-        alignItems: 'center',
-
-        justifyContent: 'center',
-
-        width: 16,
-
-        height: 16,
-
-        flexShrink: 0,
-
-      }}
-
-    >
-
-      <span
-
-        style={{
-
-          width: 6,
-
-          height: 6,
-
-          borderRadius: '50%',
-
-          background: 'var(--app-text-helper)',
-
-          display: 'block',
-
-        }}
-
-      />
-
-    </span>
-
-  );
-
-};
-
-
-
 export const FieldOptionsEditor = ({ fieldType, options, onChange }: FieldOptionsEditorProps) => {
-
-  const regularOptions = options.filter((opt) => !opt.isOther);
-
-  const otherOption = options.find((opt) => opt.isOther);
-
-
-
-  const handleLabelChange = (id: string, label: string) => {
-
-    onChange(options.map((opt) => (opt.id === id ? { ...opt, label } : opt)));
-
-  };
-
-
-
-  const handleRemove = (id: string) => {
-
-    const target = options.find((opt) => opt.id === id);
-
-    if (!target || target.isOther) {
-
-      onChange(options.filter((opt) => opt.id !== id));
-
-      return;
-
-    }
-
-    if (regularOptions.length <= 1) return;
-
-    onChange(options.filter((opt) => opt.id !== id));
-
-  };
-
-
+  const regularOptions = options.filter((option) => !option.isOther);
+  const otherOption = options.find((option) => option.isOther);
 
   const handleAdd = () => {
-
-    // «Другое» always stays the last option
     onChange([
-
       ...regularOptions,
-
       { id: crypto.randomUUID(), label: `Вариант ${regularOptions.length + 1}` },
-
       ...(otherOption ? [otherOption] : []),
-
     ]);
-
   };
-
-
-
-  const handleToggleOther = () => {
-
-    if (otherOption) {
-
-      onChange(options.filter((opt) => !opt.isOther));
-
-      return;
-
-    }
-
-    onChange([...options, createOtherOption()]);
-
-  };
-
-
 
   return (
-
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-
-      {regularOptions.map((opt) => (
-
+    <div className="flex flex-col gap-1">
+      {regularOptions.map((option) => (
         <div
-
-          key={opt.id}
-
-          style={{
-
-            display: 'flex',
-
-            alignItems: 'center',
-
-            gap: 6,
-
-            padding: '3px 0',
-
-          }}
-
+          key={option.id}
+          className="flex min-h-[var(--app-control-md)] min-w-0 items-center gap-2 rounded-[var(--control-md-radius)] bg-secondary pl-4 pr-1 transition-colors hover:bg-[var(--surface-02-hover)] active:bg-[var(--surface-02-pressed)]"
         >
-
-          <span
-
-            style={{
-
-              pointerEvents: 'none',
-
-              display: 'flex',
-
-              alignItems: 'center',
-
-              flexShrink: 0,
-
-            }}
-
-          >
-
-            <OptionIndicator fieldType={fieldType} />
-
-          </span>
-
-
-
+          {fieldType !== 'dropdown' && (
+            <input type={fieldType} disabled aria-hidden="true" className="pointer-events-none m-0 shrink-0" />
+          )}
           <AutoGrowInput
-
-            value={opt.label}
-
+            value={option.label}
             placeholder="Вариант"
-
-            disabled={opt.isOther}
-
-            onChange={(next) => handleLabelChange(opt.id, next)}
-
-            style={{
-
-              flex: 1,
-
-              minWidth: 0,
-
-              padding: '1px 4px',
-
-              fontSize: 'inherit',
-
-              border: 'none',
-
-              outline: 'none',
-
-              background: 'transparent',
-
-              color: opt.isOther ? 'var(--app-text-secondary)' : 'var(--app-text)',
-
-            }}
-
+            onChange={(label) => onChange(options.map((item) => item.id === option.id ? { ...item, label } : item))}
+            className="min-w-0 flex-1 border-0 bg-transparent text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
           />
-
-
-
-          <UiButton variant="ghost" size="icon-sm"
-
-            onClick={() => handleRemove(opt.id)}
-
-            disabled={!opt.isOther && regularOptions.length <= 1}
-
-
-
-            aria-label={`Удалить вариант ${opt.label}`}
-
+          <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange(options.filter((item) => item.id !== option.id))}
+            disabled={regularOptions.length <= 1}
+            aria-label={`Удалить вариант ${option.label}`}
           >
-
-            <CloseOutlined style={{ fontSize: 12 }} />
-
-          </UiButton>
-
+            <X aria-hidden="true" className="size-3" />
+          </IconButton>
         </div>
-
       ))}
-
-
-
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, marginTop: 2 }}>
-
-        <Button
-
-          type="text"
-
-          size="small"
-
-          icon={<PlusOutlined />}
-
-          onClick={handleAdd}
-
-          style={{ alignSelf: 'flex-start', paddingInline: 0 }}
-
-        >
-
+      <div className="mt-1 flex flex-col items-start gap-1">
+        <AppButton size="small" icon={<Plus aria-hidden="true" />} onClick={handleAdd}>
           Добавить вариант
-
-        </Button>
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-
-          <Switch size="small" checked={Boolean(otherOption)} onChange={handleToggleOther} />
-
+        </AppButton>
+        <label className="flex items-center gap-2 text-[13px]">
+          <Switch size="small" checked={Boolean(otherOption)} onChange={() => {
+            onChange(otherOption ? regularOptions : [...options, createOtherOption()]);
+          }} />
           Вариант «Другое»
-
         </label>
-
       </div>
-
     </div>
-
   );
-
 };
 
 

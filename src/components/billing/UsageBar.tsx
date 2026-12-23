@@ -1,4 +1,4 @@
-import { Progress } from 'antd';
+import { Progress } from '@/components/ui/display';
 import type { UsageMetric } from '../../types/billing';
 import { formatNumber, isUnlimited } from './billingFormat';
 import './billing.css';
@@ -25,7 +25,6 @@ export const UsageBar = ({ label, metric, format = formatNumber }: Props) => {
       {unlimited ? null : (
         <Progress
           percent={percent}
-          showInfo={false}
           size="small"
           status={metric.max > 0 && metric.used >= metric.max ? 'exception' : 'normal'}
         />

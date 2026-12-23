@@ -1,13 +1,9 @@
 import axios from 'axios';
 import api from '../lib/api';
+import { AI_PROVIDER } from '../config/aiProvider';
 import { aiModelField } from '../lib/aiModel';
 import type { AuthorPreview } from '../../types/author';
 import type { CreateFormPagePayload } from './forms.api';
-import {
-  trackFirstResponses,
-  trackSurveyCreated,
-  trackSurveyPublished,
-} from '../analytics/goals';
 
 const BASE_URL = import.meta.env.VITE_API_URL as string | undefined;
 
@@ -67,6 +63,9 @@ export interface MethodologyReport {
 }
 
 export interface SurveyListItem {
+  kind?: 'survey' | 'screens';
+  completed?: number;
+  unfinished?: number;
   id: string;
   name: string;
   description: string;
@@ -125,6 +124,7 @@ export interface SurveyProjectPayload {
 }
 
 export interface SurveyPayload {
+  creation_method?: 'ai' | 'manual';
   name: string;
   description?: string | null;
   pages: CreateFormPagePayload[];
@@ -330,8 +330,7 @@ export const getSurveys = async (
   if (filters.mine) params.mine = true;
   if (filters.includeArchived) params.include_archived = true;
   if (filters.projectId) params.project_id = filters.projectId;
-  const { data } = await api.get<SurveyListItem[]>('/surveys', { params });
-  trackFirstResponses(data);
+  const { data } = await api.get<SurveyListItem[]>('/research', { params });
   return data;
 };
 
@@ -405,7 +404,6 @@ export const moveSurveyToProject = async (
 
 export const getSurveyById = async (id: string): Promise<SurveyDetail> => {
   const { data } = await api.get<SurveyDetail>(`/surveys/${id}`);
-  trackFirstResponses([data]);
   return data;
 };
 
@@ -421,9 +419,9 @@ export const createSurvey = async (
     description: payload.description ?? null,
     pages: payload.pages,
     methodology_meta: payload.methodology_meta ?? null,
+    creation_method: payload.creation_method,
     anonymous: payload.anonymous ?? true,
   });
-  trackSurveyCreated(data.id, 'scratch');
   notifySurveysChanged();
   return data;
 };
@@ -437,8 +435,6 @@ export const createSurveyFromDemo = async (
     organization_id: organizationId,
     draft_id: draftId,
   });
-  // The same draft answers with the same survey on a reload: the analytics counts it once
-  trackSurveyCreated(data.id, 'landing_demo');
   notifySurveysChanged();
   return data;
 };
@@ -449,6 +445,7 @@ export const updateSurvey = async (id: string, payload: SurveyPayload): Promise<
     description: payload.description ?? null,
     pages: payload.pages,
     methodology_meta: payload.methodology_meta ?? null,
+    creation_method: payload.creation_method,
     anonymous: payload.anonymous ?? true,
     closes_at: payload.closes_at ?? null,
   });
@@ -461,7 +458,6 @@ export const setSurveyStatus = async (
   status: Exclude<SurveyStatus, 'archived'>,
 ): Promise<SurveyDetail> => {
   const { data } = await api.patch<SurveyDetail>(`/surveys/${id}/status`, { status });
-  if (status === 'open') trackSurveyPublished(data.id);
   notifySurveysChanged();
   return data;
 };
@@ -589,7 +585,7 @@ export const generateSurveyAiSummary = async (
   const { data } = await api.post<SurveyAiSummary>(
     `/surveys/${id}/ai-summary`,
     { exclude_flagged: options.excludeFlagged ?? true, force: options.force ?? false, ...aiModelField() },
-    { timeout: 120_000 },
+    { timeout: 120_000, headers: { 'X-SVOD-AI-Provider': AI_PROVIDER } },
   );
   return data;
 };
@@ -602,7 +598,7 @@ export const askSurveyAnalysisChat = async (
   const { data } = await api.post<SurveyAnalysisChatResponse>(
     `/surveys/${id}/ai-chat`,
     { messages, exclude_flagged: excludeFlagged, ...aiModelField() },
-    { timeout: 190_000 },
+    { timeout: 190_000, headers: { 'X-SVOD-AI-Provider': AI_PROVIDER } },
   );
   return data;
 };
@@ -617,9 +613,13 @@ export const downloadSurveyResponsesCsv = async (id: string, name: string): Prom
   link.href = url;
   link.download = `${name.slice(0, 80) || 'survey'}.csv`;
   document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // The browser may start reading the blob asynchronously after the click.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 };
 
 // ─── Methodologies ────────────────────────────────────────────────────────────
@@ -745,7 +745,11 @@ export const submitPublicSurvey = async (
   payload: { answers: Record<string, unknown>; duration_seconds?: number },
 ): Promise<void> => {
   try {
-    await publicApi.post(`/public/surveys/${token}/responses`, payload);
+    // Optional identity only for filtering known team responses. Never require sign-in.
+    let access: string | null = null;
+    try { access = localStorage.getItem('access_token'); } catch { /* anonymous browser */ }
+    await publicApi.post(`/public/surveys/${token}/responses`, payload,
+      access ? { headers: { Authorization: `Bearer ${access}` } } : {});
   } catch (err) {
     throw mapPublicError(err);
   }

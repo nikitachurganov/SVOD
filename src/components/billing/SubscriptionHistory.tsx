@@ -29,7 +29,7 @@ export const SubscriptionHistory = ({ reloadKey }: { reloadKey: number }) => {
 
   return (
     <>
-      <h3 className="profile-page__section-title" style={{ marginTop: 24 }}>
+      <h3 className="profile-page__section-title" style={{ marginTop: 'var(--space-24px)' }}>
         Что происходило с тарифом
       </h3>
       <ul className="billing-history">

@@ -1,23 +1,32 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Button as AntButton } from 'antd';
 import { LoaderCircle } from 'lucide-react';
-import { Button as UiButton } from '@/components/ui/button';
+import { Button as UiButton, type ButtonType } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { IS_CLASSIC } from '../config/design';
 
-/**
- * The button of the whole app. It takes antd's props, so a screen only changes its import:
- * the production design (IS_CLASSIC) still draws antd's button, the new design draws the shadcn one.
- */
-type AntProps = ComponentProps<typeof AntButton>;
-export type ButtonType = 'primary' | 'contrast' | 'outline' | 'filled' | 'floating' | 'dashed' | 'text' | 'destructive';
-export type AppButtonProps = Omit<AntProps, 'type'> & { type?: AntProps['type'] | ButtonType };
+export type { ButtonType } from '@/components/ui/button';
+export type AppButtonProps = Omit<ComponentProps<'button'>, 'type'> & {
+  type?: ButtonType | 'default' | 'text' | 'link' | 'filled';
+  variant?: 'solid' | 'outlined' | 'dashed' | 'filled' | 'text' | 'link';
+  size?: 'small' | 'middle' | 'large';
+  htmlType?: ComponentProps<'button'>['type'];
+  icon?: ReactNode;
+  iconPlacement?: 'start' | 'end';
+  iconPosition?: 'start' | 'end';
+  shape?: 'default' | 'circle' | 'round';
+  loading?: boolean;
+  danger?: boolean;
+  block?: boolean;
+  ghost?: boolean;
+  href?: string;
+  target?: string;
+  rel?: string;
+  rootClassName?: string;
+};
 
 type UiVariant = NonNullable<ComponentProps<typeof UiButton>['variant']>;
 type UiSize = NonNullable<ComponentProps<typeof UiButton>['size']>;
 
 const variantOf = ({ type, variant, color, danger }: AppButtonProps): UiVariant => {
-  // antd 5+ may describe the look with variant/color instead of type
   const kind =
     variant === 'solid' ? 'primary'
       : variant === 'outlined' || variant === 'dashed' ? 'default'
@@ -40,7 +49,7 @@ const sizeOf = (size: AppButtonProps['size'], iconOnly: boolean): UiSize => {
   return size === 'small' ? 'sm' : size === 'large' ? 'lg' : 'default';
 };
 
-const AppButtonNew = (props: AppButtonProps) => {
+const Button = (props: AppButtonProps) => {
   const {
     type,
     variant,
@@ -60,12 +69,7 @@ const AppButtonNew = (props: AppButtonProps) => {
     className,
     children,
     disabled,
-    // antd-only props that have no meaning for a plain button
-    classNames: _classNames,
-    styles: _styles,
     rootClassName,
-    prefixCls: _prefixCls,
-    autoInsertSpace: _autoInsertSpace,
     ...rest
   } = props;
 
@@ -134,16 +138,18 @@ const AppButtonNew = (props: AppButtonProps) => {
 };
 
 export const AppButton = ({ type, ...props }: AppButtonProps) => {
-  const Button = IS_CLASSIC ? AntButton : AppButtonNew;
   switch (type) {
     case 'floating':
-      return <AppButtonNew {...props} type="floating" />;
+      return <Button {...props} type="floating" />;
     case 'contrast':
       return <Button {...props} type="primary" className={cn('button-contrast', props.className)} />;
     case 'destructive':
       return <Button {...props} type="primary" danger />;
     case 'outline':
       return <Button {...props} type="default" />;
+    case 'ghost':
+      return <Button {...props} type="text" />;
+    case 'secondary':
     case 'filled':
       return <Button {...props} variant="filled" />;
     default:

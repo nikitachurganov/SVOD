@@ -1,7 +1,7 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { SettingFilled } from '@ant-design/icons';
+import { SettingFilled } from '@/shared/ui/materialIcons';
 import {
   CircleArrowUp, PanelLeft, PanelLeftClose, Search, Settings,
 } from 'lucide-react';
@@ -29,7 +29,7 @@ interface Props {
 }
 
 const rowBase = 'flex h-10 items-center rounded-lg text-xs font-medium transition-colors cursor-pointer';
-const rowIdle = 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10';
+const rowIdle = 'text-foreground/80 hover:bg-fill-hover';
 
 /** Icons and badges share one 20px slot, so every icon sits on the same vertical axis */
 const Slot = ({ children }: { children: React.ReactNode }) => <div className="flex w-5 shrink-0 items-center justify-center">{children}</div>;
@@ -42,7 +42,7 @@ export function SidebarNavItem({ label, active, collapsed, icon, ...linkProps }:
 }) {
   return (
     <Link {...linkProps} aria-label={label} aria-current={active ? 'page' : undefined}
-      className={cn(rowBase, 'gap-2.5 px-2.5', active ? 'font-semibold text-[#fc8507]' : rowIdle, collapsed && 'w-10')}>
+      className={cn(rowBase, 'gap-2.5 px-2.5', active ? 'font-semibold text-primary' : rowIdle, collapsed && 'w-10')}>
       <Slot>{icon}</Slot>
       {!collapsed && <span className="truncate">{label}</span>}
     </Link>
@@ -83,7 +83,7 @@ export const SurveysSidebar = ({ onNavigate, isCollapsed: collapsed, onToggleCol
           {/* Brand row: 40px high in both states, so nothing below moves when the panel folds. Folded, it is
               one button: the mark, which turns into the unfold icon under the pointer (a touch screen has no
               pointer to hover with, so it shows the icon right away). */}
-          <div className="flex h-10 items-center justify-between gap-1.5">
+          <div className="flex h-10 items-center justify-between gap-2">
             {collapsed ? <Tooltip><TooltipTrigger asChild>
               <UiButton variant="ghost" size="icon-sm" type="button" onClick={onToggleCollapse} aria-label="Развернуть навигацию" className="group/expand text-muted-foreground">
                 <img src={markUrl} alt="" className="h-6 w-6 group-hover/expand:hidden group-focus-visible/expand:hidden pointer-coarse:hidden" />

@@ -197,32 +197,30 @@ html[data-theme='dark'] .auth-page {
   min-width: 0;
 }
 
-.auth-page__form-fields.ant-form-vertical .ant-form-item-label {
+.auth-page__form-fields.sv-form .sv-form-item-label {
   padding-bottom: 8px;
 }
 
-.auth-page__form-fields .ant-form-item-label > label {
+.auth-page__form-fields .sv-form-item-label > label {
   height: auto;
 }
 
-.auth-page__form-fields .ant-form-item-label > label::after {
+.auth-page__form-fields .sv-form-item-label > label::after {
   content: none;
 }
 
-.auth-page__form .ant-form-item {
+.auth-page__form .sv-form-item {
   margin-bottom: 0;
 }
 
-.auth-page__form .ant-form-item-label > label {
+.auth-page__form .sv-form-item-label > label {
   font-size: 16px;
   line-height: 24px;
   color: var(--app-text);
 }
 
-.auth-page__input.ant-input,
-.auth-page__input.ant-input-affix-wrapper,
-.auth-page__input.ant-input-lg,
-.auth-page__input.ant-input-affix-wrapper-lg {
+.auth-page__input.sv-field,
+.auth-page__input.sv-box {
   padding-inline: 0;
   border: none;
   border-bottom: 1px solid var(--app-border);
@@ -235,7 +233,7 @@ html[data-theme='dark'] .auth-page {
   min-height: 40px;
 }
 
-.auth-page__input.ant-input-affix-wrapper .ant-input {
+.auth-page__input.sv-box input {
   border: none;
   background: transparent;
   color: var(--auth-input-text);
@@ -243,28 +241,27 @@ html[data-theme='dark'] .auth-page {
 }
 
 /* Clip the browser's autofill background so the form surface shows through. */
-input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
-.auth-page__input.ant-input-affix-wrapper input.ant-input:is(:autofill, :-webkit-autofill) {
+input.auth-page__input.sv-field:is(:autofill, :-webkit-autofill),
+.auth-page__input.sv-box input:is(:autofill, :-webkit-autofill) {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: var(--auth-input-text);
   caret-color: var(--auth-input-text);
 }
 
-.auth-page__input.ant-input::placeholder,
-.auth-page__input.ant-input-affix-wrapper .ant-input::placeholder {
+.auth-page__input.sv-field::placeholder,
+.auth-page__input.sv-box input::placeholder {
   color: var(--auth-input-placeholder);
   opacity: 1;
 }
 
-.auth-page__input.ant-input-affix-wrapper .ant-input-suffix,
-.auth-page__input.ant-input-affix-wrapper .ant-input-password-icon {
+.auth-page__input.sv-box .sv-field-action {
   color: var(--auth-input-icon);
 }
 
-.auth-page__input.ant-input:focus,
-.auth-page__input.ant-input-affix-wrapper:focus,
-.auth-page__input.ant-input-affix-wrapper-focused {
+html:where([data-keyboard]) .auth-page__input.sv-field:focus,
+html:where([data-keyboard]) .auth-page__input.sv-box:focus,
+html:where([data-keyboard]) .auth-page__input.sv-box:focus-within {
   border-bottom-color: var(--app-primary);
   box-shadow: none;
 }
@@ -280,11 +277,6 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   margin: 0;
   color: var(--app-text-secondary);
   font-size: 14px;
-}
-
-.auth-page__divider.ant-divider-horizontal.ant-divider-with-text::before,
-.auth-page__divider.ant-divider-horizontal.ant-divider-with-text::after {
-  border-block-start-color: var(--app-border);
 }
 
 .auth-page__social-row {
@@ -305,12 +297,12 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.02);
 }
 
-.auth-page__social-btn.ant-btn {
+.auth-page__social-btn[data-slot="button"] {
   border-color: var(--app-border);
   background: var(--auth-social-bg);
 }
 
-.auth-page__social-btn.ant-btn:disabled {
+.auth-page__social-btn[data-slot="button"]:disabled {
   border-color: var(--app-border);
   background: var(--auth-social-bg-disabled);
   color: var(--auth-social-text-disabled);
@@ -330,9 +322,7 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
   line-height: 22px;
   color: var(--app-text-secondary);
 }
-
-/* Ant "link" button that reads as an inline link inside a line of text */
-.auth-page__switch-link.ant-btn {
+.auth-page__switch-link[data-slot="button"] {
   height: auto;
   padding: 0;
   font-size: inherit;
@@ -342,22 +332,22 @@ input.auth-page__input.ant-input:is(:autofill, :-webkit-autofill),
 
 /* Links of the page are brand orange, not the default blue */
 .auth-page a,
-.auth-page .auth-page__switch-link.ant-btn {
+.auth-page .auth-page__switch-link[data-slot="button"] {
   color: #c2410c;
 }
 
 .auth-page a:hover,
-.auth-page .auth-page__switch-link.ant-btn:hover {
+.auth-page .auth-page__switch-link[data-slot="button"]:hover {
   color: #9a3412;
 }
 
 html[data-theme='dark'] .auth-page a,
-html[data-theme='dark'] .auth-page .auth-page__switch-link.ant-btn {
+html[data-theme='dark'] .auth-page .auth-page__switch-link[data-slot="button"] {
   color: #ff8a4c;
 }
 
 html[data-theme='dark'] .auth-page a:hover,
-html[data-theme='dark'] .auth-page .auth-page__switch-link.ant-btn:hover {
+html[data-theme='dark'] .auth-page .auth-page__switch-link[data-slot="button"]:hover {
   color: #ffa573;
 }
 
@@ -406,11 +396,11 @@ html[data-theme='dark'] .auth-page .auth-page__switch-link.ant-btn:hover {
 }
 
 /* A long label wraps; the box itself keeps its size and sits by the first line */
-.auth-page__consents .ant-checkbox-wrapper {
+.auth-page__consents .sv-choice {
   align-items: flex-start;
 }
 
-.auth-page__consents .ant-checkbox {
+.auth-page__consents .sv-choice-icon {
   flex: none;
   margin-top: 2px;
 }
@@ -419,7 +409,7 @@ html[data-theme='dark'] .auth-page .auth-page__switch-link.ant-btn:hover {
   margin: -4px 0 0 24px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--ant-color-error, #ff4d4f);
+  color: var(--app-text-error);
 }
 
 @media (max-width: 980px) {

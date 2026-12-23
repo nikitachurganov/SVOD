@@ -31,7 +31,11 @@ export const Home = example('pages/SurveyHomePage', () => (
 ), { route: '/surveys', figma: 'screens-research--home' });
 export const AllSurveys = example('pages/SurveysPage', () => <SurveysPage />, { route: '/surveys' });
 export const ClassicHome = example('pages/SurveysPage.classic', () => <SurveysPageClassic />, { route: '/surveys', classic: true });
-export const Studies = example('pages/SurveyStudiesPage', () => <SurveyStudiesPage />, { route: '/surveys/studies' });
+export const Studies = example('pages/SurveyStudiesPage', () => (
+  <div className="app-surveys-shell h-dvh">
+    <div className="app-shell-content h-full"><SurveyStudiesPage /></div>
+  </div>
+), { route: '/surveys/studies' });
 export const Projects = example('pages/SurveyProjectsPage', () => <SurveyProjectsPage />, { route: '/surveys/projects', figma: 'screens-research--projects' });
 export const Project = example('pages/ProjectSurveysPage', () => <ProjectSurveysPage />, { route: '/surveys/projects/project-one', routePattern: '/surveys/projects/:projectId', figma: 'screens-research--project' });
 export const NewTest = example('pages/NewTestPage', () => <NewTestPage />, { route: '/surveys/new' });

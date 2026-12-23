@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Result } from 'antd';
+import { Result } from '@/components/ui/display';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -81,7 +81,7 @@ export const CreateSurveyPage = () => {
 
   if (!activeOrganization) {
     return (
-      <div style={{ padding: 24 }}>
+      <div style={{ padding: 'var(--space-24px)' }}>
         <Alert
           type="info"
           showIcon
@@ -122,6 +122,7 @@ export const CreateSurveyPage = () => {
       activeOrganization.id,
       {
         name: title,
+        creation_method: aiHistory?.some(entry => entry.generatedQuestions && entry.decision === 'applied') ? 'ai' : 'manual',
         pages: mapPagesToPayload(pages),
         methodology_meta: methodology?.meta ?? null,
       },

@@ -1,11 +1,28 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.models.user_login import UserLogin
+
+
+async def record_first_publication(
+    session: AsyncSession, user_id: uuid.UUID, published_at: datetime
+) -> datetime | None:
+    """Only the transaction that wins the first publication receives the signup time."""
+    statement = (
+        update(User)
+        .where(
+            User.id == user_id,
+            User.publication_tracking_enabled.is_(True),
+            User.first_survey_published_at.is_(None),
+        )
+        .values(first_survey_published_at=published_at, updated_at=User.updated_at)
+        .returning(User.created_at)
+    )
+    return await session.scalar(statement)
 
 
 async def get_by_id(session: AsyncSession, user_id: uuid.UUID) -> User | None:

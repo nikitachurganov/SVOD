@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Table } from 'antd';
+import { Table } from '@/components/ui/DataTable';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ThunderboltOutlined } from '../shared/ui/materialIcons';
-import type { CollapseProps } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import type { CollapseProps } from '@/components/ui/display';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import { Link } from 'react-router-dom';
 import { PlanActions } from '../components/billing/PlanActions';
 import { PlansFaq, TeamPlansFaq, TeamPlansPanel, TeamPublicCatalog } from '../components/billing/TeamPlansPanel';
@@ -216,7 +216,7 @@ export const PlansPage = () => {
       key: 'comparison',
       label: 'Подробное сравнение: что входит в каждый тариф (таблица)',
       children: (
-        <div className="plans-page__table" style={{ marginTop: 8 }}>
+        <div className="plans-page__table" style={{ marginTop: 'var(--space-8px)' }}>
           <Table<Row>
             rowKey="key"
             columns={columns}

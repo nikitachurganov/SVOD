@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Upload } from 'antd';
+import { FileInput } from '@/components/ui/fields/upload';
 import { toast } from 'sonner';
 import { useField } from '@formily/react';
 import type { Field } from '@formily/core';
@@ -28,35 +28,25 @@ export const FormilyFileUpload = ({ fieldType, label, required }: FormilyFileUpl
   }, [field, required]);
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {label ? <FieldLabel label={label} required={required} question /> : null}
-      <Upload.Dragger
+      <FileInput
         accept={getFileAccept(fieldType).join(',')}
-        multiple
-        showUploadList
-        fileList={files.map((file, index) => ({
-          uid: `${field.path}-${index}`,
-          name: file.name,
-          status: 'done' as const,
-        }))}
-        beforeUpload={(file) => {
-          const fileError = validateFieldFile(file, fieldType);
-          if (fileError) {
-            toast.error(fileError);
-            return Upload.LIST_IGNORE;
-          }
-          field.onInput([...files, file]);
-          return false;
+        files={files}
+        onFiles={batch => {
+          const accepted = batch.filter(file => {
+            const message = validateFieldFile(file, fieldType);
+            if (message) toast.error(message);
+            return !message;
+          });
+          if (accepted.length) field.onInput([...files, ...accepted]);
         }}
-        onRemove={(file) => {
-          const next = files.filter((item) => item.name !== file.name);
-          field.onInput(next);
-        }}
+        onRemove={index => field.onInput(files.filter((_, i) => i !== index))}
       >
         <p style={{ color: 'var(--app-text-secondary)' }}>{getFileUploadPrompt(fieldType)}</p>
-      </Upload.Dragger>
+      </FileInput>
       {error ? (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       ) : null}

@@ -94,7 +94,9 @@ def _settings_checks() -> list[Check]:
             )
         )
 
-    if settings.OPENROUTER_MANAGEMENT_KEY.strip():
+    if settings.AI_PROVIDER == "selectel":
+        checks.append(Check(WARN, "Баланс Selectel", "настройте уведомления о балансе в панели Selectel"))
+    elif settings.OPENROUTER_MANAGEMENT_KEY.strip():
         checks.append(Check(OK, "Баланс OpenRouter", f"отслеживается, порог {settings.OPENROUTER_LOW_BALANCE_USD:g} $"))
     else:
         checks.append(

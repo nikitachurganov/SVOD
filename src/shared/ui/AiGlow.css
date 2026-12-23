@@ -23,7 +23,7 @@
   --ai-glow-duration: 8s;
 }
 
-:is(.survey-ai-toggle, .survey-ai-glow) .anticon,
+:is(.survey-ai-toggle, .survey-ai-glow) .sv-icon,
 .survey-ai-toggle [data-icon] {
   color: var(--primary);
 }

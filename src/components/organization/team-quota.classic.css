@@ -50,7 +50,7 @@
   color: var(--app-primary);
 }
 
-.team-quota .ant-progress {
+.team-quota .sv-progress {
   margin: 0;
   line-height: 1;
 }

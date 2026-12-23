@@ -11,10 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.survey import Survey, SurveyProject
 from app.repositories import survey_repository
+from app.repositories.survey_repository import WELCOME_PROJECT_NAME, WELCOME_SURVEY_NAME
 from app.services import survey_demo_service
 
-WELCOME_PROJECT_NAME = "Добро пожаловать"
-WELCOME_SURVEY_NAME = "Пример опроса: знакомство с СВОД"
 # Made-up answers the sample survey starts with: few enough for the free plan to analyse them all
 WELCOME_RESPONSES_COUNT = 5
 WELCOME_RESPONSES_SPREAD_DAYS = 3
@@ -132,6 +131,7 @@ async def seed_welcome_project(
             pages=welcome_survey_pages(),
             # Open, with answers already in: the analysis can be tried on the first visit
             status="open",
+            is_welcome=True,
             public_token=secrets.token_urlsafe(24),
             anonymous=True,
         ),

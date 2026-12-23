@@ -3,7 +3,7 @@
 ## Stack
 
 - **React 19** + **TypeScript 5.9** + **Vite 7**
-- **Ant Design 6** + `@ant-design/icons`
+- Компоненты СВОДа на React и Radix UI, иконки `lucide-react`
 - **React Router 7** — `createBrowserRouter`, `RouterProvider`
 - **axios** — только через `shared/api` и `shared/lib/api.ts`
 - Стили: `brand-tokens.css`, `index.css`, CSS-классы с префиксом `app-`
@@ -68,7 +68,7 @@
 ## Стили
 
 - Использовать `--app-*` и `--brand-*` из `brand-tokens.css`.
-- Новые цвета — только через токены или Ant Design theme (`ThemeProvider`).
+- Новые цвета — только через токены СВОДа.
 - Layout sidebar: `--app-sidebar-width: 258px`, collapsed: `56px`.
 - Inline styles допустимы там, где уже приняты в проекте (form-builder, некоторые pages), но для shell/layout предпочитать CSS-классы.
 - Assets: `src/assets/logo.svg`, `src/assets/FAV icon.svg`.

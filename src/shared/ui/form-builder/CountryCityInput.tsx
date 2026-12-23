@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Select, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Select } from '@/components/ui/fields/select';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import type { CountryCityFieldConfig } from '../../types/field-config.types';
 import {
@@ -141,16 +142,16 @@ export const CountryCityInput = ({
       : 'Выберите город');
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       <FieldLabel
         label={field.label || 'Страна и город'}
         required={field.required}
         htmlFor={`field-${field.id}-country`}
       />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12px)' }}>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginBottom: 'var(--space-4px)' }}>
             Страна
           </div>
           <Select
@@ -164,21 +165,16 @@ export const CountryCityInput = ({
             options={countryOptions}
             optionFilterProp="label"
             onSearch={setCountryQuery}
-            onChange={(iso2) => {
-              if (!iso2) {
-                onChange('');
-                return;
-              }
-              handleCountryChange(String(iso2));
-            }}
+            onClear={() => onChange('')}
+            onChange={iso2 => handleCountryChange(String(iso2))}
             style={{ width: '100%' }}
             status={error ? 'error' : undefined}
-            notFoundContent={countriesLoading ? <Spin size="small" /> : 'Ничего не найдено'}
+            notFoundContent={countriesLoading ? <Loading size="small" /> : 'Ничего не найдено'}
           />
         </div>
 
         <div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginBottom: 'var(--space-4px)' }}>
             Город
           </div>
           <Select
@@ -193,28 +189,22 @@ export const CountryCityInput = ({
             optionFilterProp="label"
             virtual={cityOptions.length > 100}
             onSearch={setCityQuery}
-            onChange={(cityName) => {
-              if (!cityName) {
-                if (!current?.country) {
-                  onChange('');
-                  return;
-                }
-                onChange({
-                  country: current.country,
-                  countryName: current.countryName || getCountryNameRu(current.country),
-                  city: '',
-                });
-                return;
-              }
-              handleCityChange(String(cityName));
+            onClear={() => {
+              if (!current?.country) return onChange('');
+              onChange({
+                country: current.country,
+                countryName: current.countryName || getCountryNameRu(current.country),
+                city: '',
+              });
             }}
+            onChange={cityName => handleCityChange(String(cityName))}
             style={{ width: '100%' }}
             status={error ? 'error' : undefined}
             notFoundContent={
               !current?.country ? (
                 'Сначала выберите страну'
               ) : citiesLoading ? (
-                <Spin size="small" />
+                <Loading size="small" />
               ) : (
                 'Ничего не найдено'
               )
@@ -224,12 +214,12 @@ export const CountryCityInput = ({
       </div>
 
       {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {field.description}
         </div>
       ) : null}
       {error ? (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       ) : null}

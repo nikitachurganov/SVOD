@@ -135,6 +135,7 @@ export interface ChatEntry extends FormAiChatMessage {
   snapshot?: { title: string; pages: FormPageInstance[]; methodology?: MethodologyState };
   proposal?: { title: string; pages: FormPageInstance[]; methodology?: MethodologyState; basis: string };
   appliedState?: string;
+  generatedQuestions?: boolean;
   decision?: 'applied' | 'rejected' | 'undone';
 }
 
@@ -272,7 +273,7 @@ export const AiFormBuilderPanel = ({
 
       setEntries((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: 'assistant', content: response.reply, snapshot, proposal },
+        { id: crypto.randomUUID(), role: 'assistant', content: response.reply, generatedQuestions: Boolean(response.pages?.length), snapshot, proposal },
       ]);
     } catch (error) {
       setEntries((prev) => [
@@ -351,7 +352,7 @@ export const AiFormBuilderPanel = ({
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: isUser ? 'flex-end' : 'flex-start',
-                gap: 4,
+                gap: 'var(--space-4px)',
               }}
             >
               {/* Gemini: the person's message is a grey bubble, the assistant answers in plain text */}
@@ -390,7 +391,7 @@ export const AiFormBuilderPanel = ({
                   icon={<UndoOutlined />}
                   onClick={() => handleUndo(entry)}
                   disabled={isLoading || (!!entry.appliedState && entry.appliedState !== currentState)}
-                  style={{ padding: 0, height: 'auto', fontSize: 12 }}
+                  style={{ padding: 0, height: 'auto', fontSize: 'var(--text-xs)' }}
                 >
                   Отменить изменения
                 </Button>
@@ -408,7 +409,7 @@ export const AiFormBuilderPanel = ({
                   : 'Опишите, какая форма нужна, — ИИ соберёт её из доступных полей. Можно попросить изменить текущую форму: добавить, удалить или переименовать поля.'}
               </p>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
               {SURVEY_EXAMPLE_PROMPTS.map((prompt) => (
                 <UiButton variant="secondary" size="sm"
                   key={prompt}
@@ -442,7 +443,7 @@ export const AiFormBuilderPanel = ({
 
       {/* Only a shortage is shown here: the balance and the price of an action live on the tariffs page */}
       {isSurvey && <AiQuotaNote className="ai-quota-note" warningsOnly={!IS_CLASSIC} />}
-      {isSurvey && IS_CLASSIC && <div style={{ padding: '0 12px' }}><AiModelSelect /></div>}
+      {isSurvey && IS_CLASSIC && <div style={{ padding: '0 var(--space-12px)' }}><AiModelSelect /></div>}
 
       <div className="shrink-0 px-[var(--block-gutter)] pt-1 pb-[var(--block-gutter)]">
         {awaitingProposal && <p className="research-ai-pending" role="status">Примените или отклоните предложенные изменения перед следующим запросом.</p>}

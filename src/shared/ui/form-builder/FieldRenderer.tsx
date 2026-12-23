@@ -1,17 +1,11 @@
-import {
-  Input,
-  Select,
-  DatePicker,
-  TimePicker,
-  Radio,
-  Checkbox,
-  Upload,
-  Rate,
-  Slider,
-} from 'antd';
+import { Input } from '@/components/ui/input';
+import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Radio, Checkbox, Rate, Slider } from '@/components/ui/fields/choices';
+import { FileInput } from '@/components/ui/fields/upload';
+import { DatePicker, TimePicker } from '@/components/ui/pickers';
 import { FIELD_TYPE_LABELS, type FormFieldInstance } from '../../types/form-builder.types';
 
-const { TextArea } = Input;
 
 interface FieldRendererProps {
   field: FormFieldInstance;
@@ -38,12 +32,12 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'longText':
       return (
-        <TextArea
+        <AutoGrowInput multiline background="white"
           id={`${prefix}-long`}
           disabled
           placeholder={FIELD_TYPE_LABELS.longText}
-          rows={2}
-          value=""
+          fixedRows={2}
+          value="" onChange={() => {}}
         />
       );
 
@@ -53,7 +47,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
           name={`${prefix}-radio`}
           disabled
           value=""
-          style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4px)' }}
         >
           {options.map((opt) => (
             <Radio key={opt.id} value={opt.id}>
@@ -65,7 +59,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'checkbox':
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4px)' }}>
           {options.map((opt) => (
             <Checkbox key={opt.id} disabled>
               {opt.label}
@@ -76,7 +70,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'dropdown':
       return (
-        <Select
+        <OptionsSelect
           id={`${prefix}-dropdown`}
           disabled
           placeholder={FIELD_TYPE_LABELS.dropdown}
@@ -171,10 +165,10 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
       return (
         <div
           style={{
-            padding: 12,
+            padding: 'var(--space-12px)',
             background: 'var(--app-surface-accent)',
             border: '1px dashed var(--app-border)',
-            borderRadius: 4,
+            borderRadius: 'var(--radius-xs, 4px)',
             color: 'var(--app-text-secondary)',
             fontSize: '0.75rem',
           }}
@@ -197,9 +191,9 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
     case 'file_image':
     case 'file_document':
       return (
-        <Upload.Dragger disabled style={{ pointerEvents: 'none' as const }}>
+        <FileInput disabled style={{ pointerEvents: 'none' as const }}>
           <p style={{ margin: 0 }}>{FIELD_TYPE_LABELS[field.type]}</p>
-        </Upload.Dragger>
+        </FileInput>
       );
 
     case 'address':
@@ -214,7 +208,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'address_country_city':
       return (
-        <Select
+        <OptionsSelect
           id={`${prefix}-country-city`}
           disabled
           placeholder={FIELD_TYPE_LABELS.address_country_city}
@@ -224,7 +218,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'location':
       return (
-        <Select
+        <OptionsSelect
           id={`${prefix}-location`}
           disabled
           placeholder={FIELD_TYPE_LABELS.location}
@@ -234,7 +228,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'rating':
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
           <Rate disabled count={5} />
           <Slider disabled min={1} max={5} />
         </div>

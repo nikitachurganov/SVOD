@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectRecentSurveys } from '../shared/utils/surveyCatalog';
 import { ProjectMenu } from '@/shared/ui/survey/ProjectMenu';
-import { Empty, Grid, Input } from 'antd';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { Empty } from '@/components/ui/display';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -52,7 +55,7 @@ export const SurveysPage = () => {
   const [editing, setEditing] = useState<SurveyProject | null>(null);
   const [deleting, setDeleting] = useState<SurveyProject | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const isMobile = Grid.useBreakpoint().md === false;
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   const load = useCallback(() => {
     if (!organizationId) {
@@ -66,8 +69,7 @@ export const SurveysPage = () => {
     setSurveysLoading(true);
     setSurveysFailed(false);
     setLoadFailed(false);
-    // The survey list only feeds the stats; the page still works without it
-    getSurveys(organizationId)
+    getSurveys(organizationId, { includeArchived: true })
       .then(setSurveys)
       .catch(() => { setSurveys([]); setSurveysFailed(true); })
       .finally(() => setSurveysLoading(false));
@@ -92,11 +94,7 @@ export const SurveysPage = () => {
   );
 
   const recentSurveys = useMemo(
-    () =>
-      surveys
-        .filter((survey) => survey.status !== 'archived')
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-        .slice(0, RECENT_SURVEYS),
+    () => selectRecentSurveys(surveys, RECENT_SURVEYS),
     [surveys],
   );
 
@@ -156,7 +154,6 @@ export const SurveysPage = () => {
     if (!organizationId) {
       return (
         <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
           description="Пространство ещё загружается."
         />
       );
@@ -245,18 +242,18 @@ export const SurveysPage = () => {
       <>
         {projects.length > SEARCH_FROM && (
           <Input
-            allowClear
+            allowClear onClear={() => setSearch('')}
             prefix={<SearchOutlined />}
             placeholder="Поиск по названию проекта"
             aria-label="Поиск проекта по названию"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             size={isMobile ? 'large' : 'middle'}
-            style={{ maxWidth: isMobile ? undefined : 360, marginBottom: 16 }}
+            style={{ maxWidth: isMobile ? undefined : 360, marginBottom: 'var(--space-16px)' }}
           />
         )}
         {visibleProjects.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Ничего не найдено" />
+          <Empty description="Ничего не найдено" />
         ) : (
           <ul className="project-grid" aria-label="Проекты">
             {visibleProjects.map((project) => (

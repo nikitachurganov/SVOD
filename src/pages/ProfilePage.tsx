@@ -1,7 +1,9 @@
 import {SupportContact} from '@/components/support/Refund'
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Form, Input } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -14,6 +16,7 @@ import { useAuth } from '../shared/hooks/auth.hooks';
 import { useNotifications } from '../shared/context/notifications.context';
 import { passwordRules, requiredRule } from '../shared/utils/formRules';
 import { personNameRule } from '../shared/utils/personName';
+import { AnalyticsExclusion } from '../components/profile/AnalyticsExclusion';
 import { ProfileAvatarCard } from '../components/profile/ProfileAvatarCard';
 import { McpConnections } from '../components/organization/McpConnections';
 import { ProfileAiTab } from '../components/profile/ProfileAiTab';
@@ -172,6 +175,7 @@ export const ProfilePage = () => {
         <div className="profile-page__content">
           <TabsContent value="profile" className="profile-page__panel focus-visible:ring-2 focus-visible:ring-ring/50">
             <ProfileAvatarCard />
+            <AnalyticsExclusion internal={!!profile?.isInternal} />
 
             <div className="profile-page__section">
               <h3 className="profile-page__section-title">Личные данные</h3>
@@ -188,7 +192,7 @@ export const ProfilePage = () => {
               ) : null}
 
               {/* Keyed by the saved name: the fields refill from the server once the profile is loaded or saved */}
-              <Form
+              <Form<NameFormValues>
                 key={`${profile?.lastName}|${profile?.firstName}`}
                 layout="vertical"
                 requiredMark={false}
@@ -201,10 +205,10 @@ export const ProfilePage = () => {
               >
                 <div className="profile-page__fields">
                   <Form.Item name="lastName" label="Фамилия" rules={nameRules('фамилию')}>
-                    <Input autoComplete="family-name" maxLength={NAME_MAX_LENGTH} />
+                    <TextInput autoComplete="family-name" maxLength={NAME_MAX_LENGTH} />
                   </Form.Item>
                   <Form.Item name="firstName" label="Имя" rules={nameRules('имя')}>
-                    <Input autoComplete="given-name" maxLength={NAME_MAX_LENGTH} />
+                    <TextInput autoComplete="given-name" maxLength={NAME_MAX_LENGTH} />
                   </Form.Item>
                 </div>
                 <Button type="primary" htmlType="submit" loading={nameSaving}>
@@ -331,7 +335,6 @@ export const ProfilePage = () => {
         onCancel={closeDeleteDialog}
         maskClosable={!deleting}
         closable={!deleting}
-        destroyOnClose
       >
         <p>Это действие нельзя отменить. Для подтверждения введите ваш пароль.</p>
         {deleteError ? (

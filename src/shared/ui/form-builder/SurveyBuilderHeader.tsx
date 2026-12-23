@@ -10,12 +10,16 @@ const HeaderTitleInput = ({
   error,
   placeholder,
   label,
+  maxLength = 200,
+  readOnly,
 }: {
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
   placeholder: string;
   label: string;
+  maxLength?: number;
+  readOnly?: boolean;
 }) => (
   <div className="form-editor__title">
     <div className="form-editor__title-box" data-value={value || placeholder}>
@@ -28,7 +32,8 @@ const HeaderTitleInput = ({
         placeholder={placeholder}
         aria-label={label}
         aria-invalid={error ? true : undefined}
-        maxLength={200}
+        maxLength={maxLength}
+        readOnly={readOnly}
         onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -69,12 +74,15 @@ type EditorProps = {
   onUndo?: () => void;
   saveLabel?: string;
   saving?: boolean;
+  saveDisabled?: boolean;
   saveStatus?: string;
 } & (
   | { loading: true; mode: 'edit'; titleSkeleton?: ReactNode }
   | {
       loading?: false;
       titleLabel: string;
+      titleMaxLength?: number;
+      titleReadOnly?: boolean;
       placeholder?: string;
       titleError?: string | null;
       onTitleChange: (value: string) => void;
@@ -129,7 +137,7 @@ export function SurveyBuilderHeader(props: SurveyBuilderHeaderProps) {
           </Button>
         ) : (
           <Button type="primary" size="small" data-tour="save-survey" aria-label={props.saveLabel ?? 'Сохранить'}
-            loading={saving} onClick={props.loading ? undefined : props.onSave} disabled={saving || loading}>
+            loading={saving} onClick={props.loading ? undefined : props.onSave} disabled={saving || loading || props.saveDisabled}>
             {saving ? 'Сохранение…' : props.saveLabel ?? 'Сохранить'}
           </Button>
         )}
@@ -137,6 +145,7 @@ export function SurveyBuilderHeader(props: SurveyBuilderHeaderProps) {
       <div className="research-workspace__title">
         {mode === 'edit' && props.loading ? (props.titleSkeleton ?? <h1>{title}</h1>) : mode === 'read' ? <h1>{title}</h1> : (
           <HeaderTitleInput label={props.titleLabel}
+            maxLength={props.titleMaxLength} readOnly={props.titleReadOnly}
             placeholder={props.placeholder ?? 'Название опроса'} value={title}
             error={props.titleError} onChange={props.onTitleChange} />
         )}

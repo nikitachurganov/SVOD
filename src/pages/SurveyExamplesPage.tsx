@@ -11,7 +11,7 @@ export const SurveyExamplesPage = () => <div className="app-dashboard-page sv-ui
       {SURVEY_EXAMPLES.map((example) => {
         const metric = getExampleMetric(example);
         return <li key={example.slug}>
-          <Link to={`/surveys/examples/${example.slug}`} className="group flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <Link to={`/surveys/examples/${example.slug}`} className="group flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-card-hover active:bg-card-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <Badge variant="outline" className="self-start border-border/80 bg-muted/40 text-[11px] font-medium text-muted-foreground">{example.method}</Badge>
             <div className="flex-1 space-y-1">
               <h2 className="text-sm font-bold leading-snug text-foreground">{example.title}</h2>

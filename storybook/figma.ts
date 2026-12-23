@@ -1,4 +1,5 @@
 export const figmaFile = 'https://www.figma.com/design/ahJF58VQ2KGwDC0vyB6cOm/SVOD-Components';
+export const tokensFile = 'https://www.figma.com/design/wXws7je9wkzDKd82zpJHaP/Tokens--Copy-';
 export const figmaMapUrl = figmaFile + '?node-id=156-25';
 const serviceFile = 'https://www.figma.com/design/yVoUXpjNKwi4srpF3wqTHx/СВОД-Сервис';
 const dnsFile = 'https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library';
@@ -7,10 +8,23 @@ type FigmaNode = readonly [id: string, name: string, file?: string];
 
 // Stable Storybook IDs linked to master sets, specific variants and documentation pages in the component library.
 export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
+  'layout-screens--templates': [
+    ['750:3', 'Экраны · Выбор сценария · Светлая тема', serviceFile],
+    ['750:92', 'Экраны · Выбор сценария · Тёмная тема', serviceFile],
+  ],
+  'profile-analytics--excluded': [['713:913', 'Профиль · Аналитика отключена', serviceFile]],
+  'profile-analytics--paused': [['713:933', 'Профиль · Временное включение', serviceFile]],
+  'profile-analytics--shared': [['713:947', 'Профиль · Общий компьютер', serviceFile]],
+  'profile-analytics--failure': [['713:950', 'Профиль · Ошибка сохранения', serviceFile]],
   'layout-homebanner--default': [
-    ['569:40', 'HomeBanner · Главная в тёмной теме', serviceFile],
-    ['569:1056', 'HomeBanner · Главная в светлой теме', serviceFile],
+    ['643:17448', 'HomeBanner · Обновлённая главная', serviceFile],
+    ['643:17441', 'Главная · Основное состояние', serviceFile],
+    ['640:9163', 'HomeBanner · Локальный компонент', serviceFile],
+    ['640:14350', 'HomeBanner · Главная в светлой теме', serviceFile],
     ['569:2', 'Главная · Основные состояния на ПК', serviceFile],
+  ],
+  'layout-testtypepicker--quick-start': [
+    ['643:17454', 'Главная · Быстрое создание теста', serviceFile],
   ],
   'form-researchsearchfield--default': [
     ['201:1575', 'ResearchSearchField · Size, Background, State'],
@@ -18,16 +32,30 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
     ['589:13318', 'Каталог тестов · Фокус в поиске', serviceFile],
   ],
   'form-formpagenavigation--default': [
+    ['735:19528', 'Вкладки конструктора · Управление страницами', serviceFile],
+    ['735:19464', 'Конструктор · Пустая страница вопросов', serviceFile],
+    ['622:23034', 'Ручная сборка · Управление страницами', serviceFile],
     ['186:60', 'Страницы опроса в конструкторе · Dark'],
     ['618:4150', 'Страница опроса · Управление страницами', serviceFile],
   ],
-  'navigation-surveyssidebar--default': [['202:402', 'SurveysSidebar · isOpen']],
+  'navigation-surveyssidebar--default': [
+    ['202:402', 'SurveysSidebar · isOpen'],
+    ['643:17497', 'Главная · Раскрытое меню', serviceFile],
+  ],
   'layout-contentblock--default': [
     ['172:3', 'ContentBlock · Основной блок'],
     ['172:4', 'ContentBlockHeader · Шапка'],
     ['172:5', 'ContentBlockBody · Содержимое'],
   ],
-  'layout-contentblock--editor': [['173:26', 'ContentBlock · Редактор опроса']],
+  'layout-contentblock--editor': [
+    ['732:1375', 'Создание опроса · Вручную · 1082 × 1010 · Light', serviceFile],
+    ['734:632', 'Создание опроса · Вручную · 1082 × 1010 · Dark', serviceFile],
+    ['622:23508', 'Ручная сборка · Пустая страница вопросов · 1600 × 1400', serviceFile],
+    ['622:22911', 'Ручная сборка · Рабочая область', serviceFile],
+    ['173:26', 'ContentBlock · Редактор опроса'],
+    ['622:22845', 'Ручная сборка · Приветствие', serviceFile],
+    ['622:22839', 'Ручная сборка · Все состояния', serviceFile],
+  ],
   'layout-contentblock--with-tabs': [['175:609', 'Конструктор · С вкладками']],
   'layout-contentblock--without-tabs': [['176:868', 'Конструктор · Без вкладок']],
   'layout-surveybuilderheader--create': [
@@ -44,16 +72,22 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
     ['618:3254', 'Страница опроса · Редактирование', serviceFile],
   ],
   'form-messageinput--default': [['36561:159404', 'Message input', dnsFile]],
-  'actions-aibutton--default': [['36:1068', 'AiButton · Size, State'], ['37:969', 'AiButton · компоненты и спецификация']],
+  'actions-aibutton--default': [['36:1068', 'AiButton · Size, State'], ['323:4634', 'AiButton · компоненты и спецификация']],
   'actions-button--default': [['1:4352', 'Button · Type, Size, State, isToggled'], ['18:125', 'DNS · Secondary (gray) · M', dnsFile]],
-  'actions-button--toggled': [['214:3897', 'Button · Filled · M · isToggled']],
+  'actions-button--toggled': [['214:3897', 'Button · Secondary · M · isToggled']],
   'actions-button--floating': [['105:104', 'Button · Floating · S']],
   'actions-link--default': [['1:4904', 'Link · Size, State']],
   'actions-iconbutton--default': [['1:5088', 'IconButton · Type, Size, State, isToggled'], ['15846:1904', 'DNS · Icon button · Secondary (gray) · M', dnsFile]],
-  'actions-iconbutton--toggled': [['214:4305', 'IconButton · Filled · M · isToggled']],
+  'actions-iconbutton--toggled': [['214:4305', 'IconButton · Secondary · M · isToggled']],
   'actions-iconbutton--floating': [['105:743', 'IconButton · Floating · S']],
+  'actions-iconbutton--disabled': [
+    ['1:5102', 'IconButton · Primary · XS · Disabled'],
+    ['80:521', 'IconButton · Secondary · M · Disabled'],
+    ['105:794', 'IconButton · Floating · L · Disabled'],
+  ],
   'layout-researchrow--default': [
     ['74:117', 'ResearchRow · State'],
+    ['642:35544', 'Главная · Строка теста со счётчиком ответов', serviceFile],
     ['588:75', 'Каталог тестов · Строка с проектом', serviceFile],
     ['589:12132', 'Каталог тестов · Наведение на строку', serviceFile],
     ['589:12936', 'Каталог тестов · Нажатие на строку', serviceFile],
@@ -61,24 +95,29 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
   'navigation-sidebarnavitem--default': [['104:65', 'SidebarNavItem · State'], ['104:66', 'Боковая панель · светлая и тёмная темы']],
   'layout-sidebarlimits--default': [['97:34', 'SidebarLimits · Usage'], ['97:87', 'SidebarLimits · светлая и тёмная темы'], ['97:176', 'SidebarLimits · 90 % · тёмная тема']],
   'information-researchstatus--default': [['76:1042', 'ResearchStatus · Status']],
-  'form-checkbox--default': [['1:5323', 'Checkbox · Value, State'], ['37:1058', 'Checkbox · компоненты и спецификация']],
+  'form-checkbox--default': [['1:5323', 'Checkbox · Value, State, Size'], ['37:1058', 'Checkbox · компоненты и спецификация']],
+  'form-datepicker--default': [['388:1630', 'DatePicker · State, Background, Size'], ['388:21', 'DatePicker · компоненты и спецификация']],
+  'form-datepicker--open': [['388:610', 'DatePicker · Open']],
+  'form-datepicker--invalid': [['388:386', 'DatePicker · Error']],
+  'form-datepicker--disabled': [['388:437', 'DatePicker · Disabled']],
+  'form-timepicker--default': [['388:2371', 'TimePicker · State, Background, Size'], ['388:1714', 'TimePicker · компоненты и спецификация']],
+  'form-timepicker--open': [['388:1975', 'TimePicker · Open']],
+  'form-timepicker--invalid': [['388:1887', 'TimePicker · Error']],
+  'form-timepicker--disabled': [['388:1914', 'TimePicker · Disabled']],
+  'form-daterangepicker--default': [['388:4596', 'DateRangePicker · State, Background, Size'], ['388:2423', 'DateRangePicker · компоненты и спецификация']],
+  'form-daterangepicker--open': [['388:3417', 'DateRangePicker · Open']],
+  'form-daterangepicker--invalid': [['388:2973', 'DateRangePicker · Error']],
+  'form-daterangepicker--disabled': [['388:3073', 'DateRangePicker · Disabled']],
   'form-input--default': [['1:5167', 'Input · State, Background, Size'], ['37:1091', 'Input · компоненты и спецификация'], ['20:448', 'DNS · Input field · Gray · M', dnsFile]],
   'form-phoneinput--default': [['1:5200', 'PhoneInput · State, Background, Size'], ['37:1132', 'PhoneInput · компоненты и спецификация']],
-  'form-radiobutton--default': [['1:5381', 'RadioButton · Value, State'], ['37:1167', 'RadioButton · компоненты и спецификация']],
+  'form-radiobutton--default': [['1:5381', 'RadioButton · Value, State, Size'], ['37:1167', 'RadioButton · компоненты и спецификация']],
   'form-select--default': [['1:5271', 'Select · State, Background, Size'], ['37:1239', 'Select · компоненты и спецификация']],
   'form-select--open': [['60:292', 'Select · Open · Gray']],
-  'form-select--filters': [['523:675', 'Тесты · панель поиска и фильтров', serviceFile]],
-  'form-fieldblock--answer-transitions': [
-    ['539:1824', 'Показ вопроса и переход', serviceFile],
-    ['532:25', 'Условия показа · все состояния', serviceFile],
-  ],
-  'form-fieldblock--first-question': [
-    ['539:580', 'Первый вопрос', serviceFile],
-    ['539:6051', 'Первый вопрос · телефон', serviceFile],
-  ],
-  'form-fieldblock--duplicate-transitions': [['539:4467', 'Одинаковые условия перехода', serviceFile]],
-  'form-fieldblock--combined-conditions': [['539:3784', 'Составное правило · доступные ответы', serviceFile]],
-  'form-switch--default': [['1:5419', 'Switch · Value, State'], ['37:1286', 'Switch · компоненты и спецификация']],
+  'form-select--filters': [['588:54', 'Тесты · панель поиска и фильтров', serviceFile]],
+  'form-fieldblock--answer-transitions': [['625:7201', 'Логический переход · заполненное условие', serviceFile]],
+  'form-fieldblock--first-question': [['625:4304', 'Логический переход · первый вопрос', serviceFile]],
+  'form-fieldblock--incomplete-transition': [['625:5169', 'Логический переход · пустые поля', serviceFile]],
+  'form-switch--default': [['1:5419', 'Switch · Value, State, Size'], ['37:1286', 'Switch · компоненты и спецификация']],
   'form-textarea--default': [['1:5233', 'Textarea · State, Background, Size'], ['37:1321', 'Textarea · компоненты и спецификация']],
   'form-toolpanel--default': [
     ['36:1324', 'ToolPanel · Layout, Search background'],
@@ -94,6 +133,10 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
   'information-skeleton--default': [['1:5929', 'Skeleton · State'], ['37:1950', 'Skeleton · компоненты и спецификация']],
   'information-snackbar--default': [['1:5896', 'Snackbar · State'], ['37:1977', 'Snackbar · компоненты и спецификация']],
   'layout-card--default': [['1:5934', 'Card · State'], ['37:2012', 'Card · компоненты и спецификация']],
+  'layout-resourcecards--default': [
+    ['569:1251', 'Возможности платформы · Светлая тема', serviceFile],
+    ['643:17491', 'Возможности платформы · Тёмная тема', serviceFile],
+  ],
   'layout-separator--default': [['1:5942', 'Separator · Type'], ['37:2047', 'Separator · компоненты и спецификация']],
   'navigation-apptabs--default': [['1:5987', 'AppTabs · Style, State, Size'], ['37:2074', 'AppTabs · компоненты и спецификация']],
   'navigation-menu--default': [['1:6266', 'Menu · State'], ['37:2123', 'Menu · компоненты и спецификация']],
@@ -110,6 +153,7 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
   'components-layout--sidebar': [['84:28', 'AccountMenuTrigger · Default · Expanded'], ['87:74', 'Avatar · RoundedSquare']],
   'components-layout--collapsed-sidebar': [['84:72', 'AccountMenuTrigger · Default · Collapsed'], ['87:74', 'Avatar · RoundedSquare']],
   'components-layout--account': [['93:90', 'AccountMenuTrigger · Ghost · Expanded']],
+  'components-layout--collapsed-account': [['93:158', 'AccountMenuTrigger · Ghost · Collapsed']],
   'components-layout--account-triggers': [['84:84', 'AccountMenuTrigger · Variant, Layout, State']],
   'overlays-alertdialog--default': [['1:6383', 'AlertDialog · State'], ['37:2305', 'AlertDialog · компоненты и спецификация']],
   'overlays-appmodal--default': [['1:6351', 'AppModal · State'], ['37:2366', 'AppModal · компоненты и спецификация']],

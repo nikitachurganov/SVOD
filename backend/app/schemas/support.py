@@ -9,6 +9,17 @@ class Input(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
 
+class ViewOptions(BaseModel):
+    response_id: UUID | None = None
+    field_id: str | None = Field(None, min_length=1, max_length=256)
+    limit: int | None = Field(None, ge=1, le=200)
+    offset: int = Field(0, ge=0)
+    flagged: bool | None = None
+    order: Literal["newest", "oldest"] = "newest"
+    row: str | None = Field(None, min_length=1, max_length=100)
+    col: str | None = Field(None, min_length=1, max_length=100)
+
+
 class Page(BaseModel):
     page: int = Field(1, ge=1)
     page_size: int = Field(25, ge=1, le=100)

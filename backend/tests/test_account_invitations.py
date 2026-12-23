@@ -83,6 +83,8 @@ class ActivationTests(unittest.IsolatedAsyncioTestCase):
         inv = account_invitation(user)
         session = MagicMock()
         session.commit = AsyncMock()
+        session.execute = AsyncMock()
+        session.flush = AsyncMock()
         with (
             patch.object(auth_service.organization_repository, "get_invitation_by_code", AsyncMock(return_value=inv)),
             patch.object(auth_service.organization_repository, "get_member", AsyncMock(return_value=None)),

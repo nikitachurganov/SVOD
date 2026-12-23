@@ -9,6 +9,11 @@
     "build": "tsc -b && vite build",
     "build:surveys": "tsc -b && vite build --outDir dist-surveys",
     "lint": "eslint .",
+    "design:sync": "node scripts/design-sync.mjs --write",
+    "design:check": "node scripts/design-sync.mjs",
+    "design:audit": "node scripts/design-sync.mjs --audit",
+    "design:browser": "node scripts/design-sync.mjs --browser",
+    "design:refresh": "node scripts/design-sync.mjs --refresh",
     "package:mcp": "python scripts/package-svod-mcp.py",
     "test:logic": "node scripts/test-survey-logic.ts",
     "test:research": "node scripts/test-research-navigation.ts",
@@ -17,21 +22,19 @@
     "storybook": "storybook dev --port 6006",
     "build-storybook": "storybook build",
     "postbuild-storybook": "node scripts/storybook-manifest.mjs",
-    "check:storybook": "tsc -p storybook/tsconfig.json && npm run build-storybook"
+    "check:storybook": "npm run design:check && tsc -p storybook/tsconfig.json && npm run build-storybook"
   },
   "dependencies": {
-    "@ant-design/charts": "^2.6.7",
-    "@ant-design/icons": "^6.1.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@formily/antd-v5": "^1.2.4",
+    "@fontsource-variable/inter": "^5.3.2",
     "@formily/core": "^2.3.7",
     "@formily/json-schema": "^2.3.7",
     "@formily/react": "^2.3.7",
     "@iconify/react": "^6.0.2",
+    "@rc-component/form": "^1.6.2",
     "@tailwindcss/vite": "^4.3.5",
-    "antd": "^6.3.0",
     "axios": "^1.13.5",
     "cities.json": "^1.1.59",
     "class-variance-authority": "^0.7.1",
@@ -39,6 +42,7 @@
     "dayjs": "^1.11.19",
     "i18n-iso-countries": "^7.14.0",
     "lucide-react": "^1.72.0",
+    "qrcode.react": "^4.2.0",
     "radix-ui": "^1.8.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -65,10 +69,5 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.3.1"
-  },
-  "overrides": {
-    "@formily/antd-v5": {
-      "antd": "$antd"
-    }
   }
 }

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Input, Select, Tag, Skeleton } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Input as TextInput } from '@/components/ui/input';
+import { Input } from '@/components/ui/fields/text';
 import { toast } from 'sonner';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -18,9 +23,9 @@ const failures: Record<string, string> = {
 export function Grant({ p }: { p: Payment }) {
   if (p.status !== 'succeeded') return <Tag>Не применимо</Tag>;
   return p.applied_at ? (
-    <Tag color="success">Начислено</Tag>
+    <Tag tone={statusTone("success")}>Начислено</Tag>
   ) : (
-    <Tag color="warning">
+    <Tag tone={statusTone("warning")}>
       Не начислено · {failures[p.failure_reason] || p.failure_reason || 'причина неизвестна'}
     </Tag>
   );
@@ -171,7 +176,7 @@ export function PaymentCard({ id, close, changed, openUser, select }: Props) {
             )}
           </>
         ) : (
-          !error && <Skeleton active />
+          !error && <LoadingBlock />
         )}
       </div>
     </Modal>
@@ -321,7 +326,7 @@ export function TicketCard({ id, support, close, changed, openUser, select }: Pr
                   <div className="support-card support-stack" onChange={() => setKey(crypto.randomUUID())}>
                     <strong>{labels[action]}</strong>
                     {action === 'assign' && (
-                      <Select
+                      <OptionsSelect
                         aria-label="Ответственный"
                         placeholder="Ответственный"
                         value={assignee}
@@ -333,13 +338,13 @@ export function TicketCard({ id, support, close, changed, openUser, select }: Pr
                       <label>
                         Сумма от 0,01 до{' '}
                         {rub(t.payment.amount_kopecks - t.payment.refunded_kopecks, t.payment.currency)}
-                        <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                        <TextInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
                       </label>
                     )}
                     {action === 'link' && (
                       <label>
                         ID возврата ЮKassa
-                        <Input value={refund} maxLength={64} onChange={(e) => setRefund(e.target.value)} />
+                        <TextInput value={refund} maxLength={64} onChange={(e) => setRefund(e.target.value)} />
                       </label>
                     )}
                     {textRequired && (
@@ -384,7 +389,7 @@ export function TicketCard({ id, support, close, changed, openUser, select }: Pr
           </section>
         </div>
       ) : (
-        !error && <Skeleton active />
+        !error && <LoadingBlock />
       )}
     </Modal>
   );

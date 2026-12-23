@@ -24,7 +24,7 @@ export function FiltersScreenContent({
     >
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
-        <DialogClose className="-mr-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-foreground hover:bg-black/5 dark:hover:bg-white/10" aria-label="Закрыть">
+        <DialogClose className="-mr-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-foreground hover:bg-fill-hover" aria-label="Закрыть">
           <XIcon className="size-5" aria-hidden="true" />
         </DialogClose>
       </div>

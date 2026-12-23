@@ -7,7 +7,9 @@ import { X } from 'lucide-react';
 import { Drawer } from '@/components/ui/drawer';
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Grid, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { CopyOutlined, RobotOutlined } from '../materialIcons';
 import { SurveyAiTitle } from './SurveyAiTitle';
@@ -70,14 +72,14 @@ const ReplyText = ({ text }: { text: string }) => (
       .map((line, index) => {
         const match = SECTION_RE.exec(line.trim());
         return match ? (
-          <p key={index} style={{ margin: '0 0 6px' }}>
-            <Tag color={SECTION_COLOR[match[1]]} style={{ marginInlineEnd: 6 }}>
+          <p key={index} style={{ margin: '0 0 var(--space-8px)' }}>
+            <Tag tone={statusTone(SECTION_COLOR[match[1]])} style={{ marginInlineEnd: 6 }}>
               {match[1]}
             </Tag>
             {match[2]}
           </p>
         ) : (
-          <p key={index} style={{ margin: '0 0 6px' }}>
+          <p key={index} style={{ margin: '0 0 var(--space-8px)' }}>
             {line}
           </p>
         );
@@ -115,7 +117,7 @@ export const SurveyAiChatPanel = ({
 }: SurveyAiChatPanelProps) => {
   // Inside the docked glass page --app-bg is transparent, so bubbles need a visible fill
   const bubbleBg = dock ? 'var(--app-surface-elevated)' : 'var(--app-bg)';
-  const isMobile = Grid.useBreakpoint().md === false;
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const { subscription, team, refresh: refreshSubscription } = useSubscription();
   // No data to analyse works like an exhausted quota: the field stays, sending does not
   const quotaExhausted = getAiQuota(subscription, team).exhausted || Boolean(unavailableNote);
@@ -151,7 +153,7 @@ export const SurveyAiChatPanel = ({
     });
     const onKey = (event: KeyboardEvent) => {
       // An open overlay handles its own Escape
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) onCloseRef.current();
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.sv-modal[data-state="open"]')) onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -207,7 +209,7 @@ export const SurveyAiChatPanel = ({
   // The new design names the helper the same way in the drawer as in the docked column
   const title = IS_CLASSIC ? (
     <span>
-      <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 8 }} />
+      <RobotOutlined style={{ color: 'var(--app-primary)', marginRight: 'var(--space-8px)' }} />
       Спросить ИИ о результатах
     </span>
   ) : <SurveyAiTitle />;
@@ -234,10 +236,10 @@ export const SurveyAiChatPanel = ({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          padding: 16,
+          padding: 'var(--space-16px)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 'var(--space-12px)',
         }}
       >
         {entries.length === 0 && (
@@ -248,7 +250,7 @@ export const SurveyAiChatPanel = ({
               открытых ответах именно этой группы.
             </p>
             {unavailableNote && <p style={{ margin: 0, color: 'var(--app-text)' }}>{unavailableNote}</p>}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
               {(unavailableNote ? [] : suggestions ?? EXAMPLE_PROMPTS).map((prompt) => (
                 <UiButton variant="outline" size="sm" className="h-auto min-h-9 justify-start whitespace-normal py-2 text-left"
                   key={prompt}
@@ -273,13 +275,13 @@ export const SurveyAiChatPanel = ({
                 maxWidth: isUser ? '88%' : '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
+                gap: 'var(--space-8px)',
               }}
             >
               <div
                 style={{
-                  padding: '8px 12px',
-                  borderRadius: 12,
+                  padding: 'var(--space-8px) var(--space-12px)',
+                  borderRadius: 'var(--app-radius-sm, 12px)',
                   fontSize: 13,
                   lineHeight: 1.5,
                   whiteSpace: isUser ? 'pre-wrap' : 'normal',
@@ -288,10 +290,10 @@ export const SurveyAiChatPanel = ({
                   background: isUser
                     ? 'var(--app-primary)'
                     : entry.isError
-                      ? 'color-mix(in srgb, var(--app-error) 10%, var(--app-surface))'
+                      ? 'var(--primitive-background-error)'
                       : bubbleBg,
                   color: isUser
-                    ? '#fff'
+                    ? 'var(--primitive-text-on-brand)'
                     : entry.isError
                       ? 'var(--app-text-error)'
                       : 'var(--app-text)',
@@ -303,7 +305,7 @@ export const SurveyAiChatPanel = ({
                 <div
                   style={{
                     border: '1px solid var(--app-border)',
-                    borderRadius: 8,
+                    borderRadius: 'var(--app-radius-xs, 8px)',
                     padding: 10,
                     background: 'var(--app-surface)',
                   }}
@@ -316,16 +318,16 @@ export const SurveyAiChatPanel = ({
                   key={index}
                   style={{
                     margin: 0,
-                    padding: '8px 12px',
+                    padding: 'var(--space-8px) var(--space-12px)',
                     borderLeft: '3px solid var(--app-primary)',
                     background: bubbleBg,
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-xs, 4px)',
                     fontSize: 13,
                     lineHeight: 1.5,
                   }}
                 >
                   «{quote.text}»
-                  <div style={{ marginTop: 4, fontSize: 12, color: 'var(--app-text-secondary)' }}>
+                  <div style={{ marginTop: 'var(--space-4px)', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                     — ответ на вопрос «{quote.question}»
                   </div>
                 </blockquote>
@@ -338,8 +340,8 @@ export const SurveyAiChatPanel = ({
           <div
             style={{
               alignSelf: 'flex-start',
-              padding: '8px 12px',
-              borderRadius: 12,
+              padding: 'var(--space-8px) var(--space-12px)',
+              borderRadius: 'var(--app-radius-sm, 12px)',
               background: bubbleBg,
               color: 'var(--app-text-secondary)',
               fontSize: 13,

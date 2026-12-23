@@ -1,4 +1,4 @@
-import { Checkbox } from 'antd';
+import { Checkbox } from '@/components/ui/fields/choices';
 import { CONSENTS, type Accepted } from './consents';
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 /** The documents to accept before going to the payment page, with the executor's details under them */
 export const ConsentChecklist = ({ accepted, onChange, disabled = false }: Props) => (
   <>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
       {CONSENTS.map(({ key, before, link, to }) => (
         <Checkbox
           key={key}

@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.api.deps import CurrentUser, DbSession
+from app.core.config import settings
 from app.core.metrics import SURVEY_RESULTS_FAILURES
 from app.models.user import User
 from app.schemas.survey import (
@@ -395,6 +396,16 @@ def _ai_rate_limit(user_id: uuid.UUID) -> None:
         )
 
 
+def _check_ai_provider(request: Request) -> None:
+    # Older app bundles asked for consent to send survey data to OpenRouter.
+    provider = request.headers.get("X-SVOD-AI-Provider", "openrouter")
+    if provider != settings.AI_PROVIDER:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Провайдер ИИ изменился. Обновите страницу и подтвердите передачу данных.",
+        )
+
+
 @router.get("/{survey_id}/ai-summary", response_model=SurveyAiSummary | None)
 async def get_ai_summary(
     survey_id: str, session: DbSession, user: CurrentUser
@@ -404,16 +415,18 @@ async def get_ai_summary(
 
 @router.post("/{survey_id}/ai-summary", response_model=SurveyAiSummary)
 async def generate_ai_summary(
-    survey_id: str, payload: SurveyAiSummaryRequest, session: DbSession, user: CurrentUser
+    survey_id: str, payload: SurveyAiSummaryRequest, session: DbSession, user: CurrentUser, request: Request
 ) -> SurveyAiSummary:
+    _check_ai_provider(request)
     _ai_rate_limit(user.id)
     return await survey_service.generate_ai_summary(session, user, survey_id, payload)
 
 
 @router.post("/{survey_id}/ai-chat", response_model=SurveyAiAnalysisChatResponse)
 async def ai_chat(
-    survey_id: str, payload: SurveyAiAnalysisChatRequest, session: DbSession, user: CurrentUser
+    survey_id: str, payload: SurveyAiAnalysisChatRequest, session: DbSession, user: CurrentUser, request: Request
 ) -> SurveyAiAnalysisChatResponse:
+    _check_ai_provider(request)
     _ai_rate_limit(user.id)
     return await survey_service.ai_chat(session, user, survey_id, payload)
 
@@ -421,9 +434,9 @@ async def ai_chat(
 @router.get("/{survey_id}/responses/export.csv")
 async def export_responses_csv(survey_id: str, session: DbSession, user: CurrentUser) -> Response:
     name, content = await survey_service.export_responses_csv(session, user, survey_id)
-    filename = quote(f"{name[:80]}.csv")
+    filename = quote(f"{name[:80]}.csv", safe="")
     return Response(
-        content="﻿" + content,  # BOM so Excel opens UTF-8 correctly
+        content=content,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )

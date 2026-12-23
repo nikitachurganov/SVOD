@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isSupportView, restrictSupportRequest, SUPPORT_STOP, workspacePath } from './diagnosticAccess';
 import { announcePaywall, parseBillingError } from './billingErrors';
 
 const BASE_URL = import.meta.env.VITE_API_URL as string | undefined;
@@ -17,12 +18,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  if (window.location.pathname === '/support-view') {
-    const path = config.url ?? '';
-    const read = config.method === 'get' && /^\/admin\/support-view\/(surveys|session|survey|results|profile)$/.test(path);
-    const command = config.method === 'post' && /^\/admin\/(users\/[a-f0-9-]+\/support-sessions|support-sessions\/[a-f0-9-]+\/end)$/.test(path);
-    if (!read && !command) throw new Error('В просмотре доступно только чтение');
-  }
+  if (isSupportView) restrictSupportRequest(config);
   const token = localStorage.getItem('access_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -44,11 +40,17 @@ const handledOnScreen = (limit: string | undefined, method: string | undefined, 
   SEAT_SCREENS.some((screen) => screen.method === method?.toLowerCase() && screen.path.test(url ?? ''));
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isSupportView && response.config.url === workspacePath) response.data = response.data.payload;
+    return response;
+  },
   (error) => {
     // A wrong password on the sign-in form is not an expired session: let the form show the error
     const isCredentialsRequest = /^\/auth\/(login|register)$/.test(error.config?.url ?? '');
-    if (axios.isAxiosError(error) && error.response?.status === 401 && !isCredentialsRequest && window.location.pathname !== '/support-view') {
+    if (isSupportView && [401, 403, 410].includes(error.response?.status)) {
+      window.dispatchEvent(new Event(SUPPORT_STOP));
+    }
+    if (axios.isAxiosError(error) && error.response?.status === 401 && !isCredentialsRequest && !isSupportView) {
       localStorage.removeItem('access_token');
       window.location.href = '/auth';
     }

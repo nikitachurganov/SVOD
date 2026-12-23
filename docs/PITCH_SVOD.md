@@ -84,11 +84,11 @@
 
 > **Текст**
 >
-> Фронтенд — React 19, TypeScript, Vite, Ant Design. Бэкенд — FastAPI с асинхронным SQLAlchemy, PostgreSQL 16, миграции Alembic. Авторизация — JWT. ИИ-функции — через OpenRouter, статистика считается на нашей стороне. Telegram-бот на aiogram, развёртывание — Docker Compose и nginx на VPS.
+> Фронтенд — React 19, TypeScript, Vite, Radix UI. Бэкенд — FastAPI с асинхронным SQLAlchemy, PostgreSQL 16, миграции Alembic. Авторизация — JWT. ИИ-функции — через OpenRouter, статистика считается на нашей стороне. Telegram-бот на aiogram, развёртывание — Docker Compose и nginx на VPS.
 
 **Визуализация**
 
-- **A. Ряд логотипов по слоям (рекомендую).** Три строки: Frontend (React, TS, Vite, Ant Design) / Backend (FastAPI, SQLAlchemy, PostgreSQL, Alembic) / Infra + AI (Docker, nginx, OpenRouter, aiogram).
+- **A. Ряд логотипов по слоям (рекомендую).** Три строки: Frontend (React, TS, Vite, Radix UI) / Backend (FastAPI, SQLAlchemy, PostgreSQL, Alembic) / Infra + AI (Docker, nginx, OpenRouter, aiogram).
 - **B. «Стек-пирамида»** от пользователя до инфраструктуры; на вершине — «ИИ».
 - **C. Только один слайд-плашка** с 6 крупными логотипами; остальное — в приложении.
 

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -77,7 +79,7 @@ export const ResetPasswordPage = () => {
         <div className="auth-page__panel-body">
           {linkState === 'checking' ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-              <Spin size="large" />
+              <Loading size="large" />
             </div>
           ) : linkState === 'invalid' ? (
             <>
@@ -107,7 +109,7 @@ export const ResetPasswordPage = () => {
                 />
               ) : null}
 
-              <Form
+              <Form<ResetFormValues>
                 layout="vertical"
                 size="large"
                 requiredMark={false}

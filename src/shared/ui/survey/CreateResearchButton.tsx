@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useOrganization } from '../../hooks/organization.hooks';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { IS_CLASSIC } from '../../config/design';
-import { Button, HOME_BUTTON_CLASS, HOME_ICON_BUTTON_CLASS } from '@/components/ui/button';
+import { Button, HOME_BUTTON_CLASS } from '@/components/ui/button';
 
 export const CreateResearchButton = ({ compact = false }: { compact?: boolean }) => {
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ export const CreateResearchButton = ({ compact = false }: { compact?: boolean })
     <Button
       type="button"
       size={square ? 'icon-sm' : 'sm'}
-      className={compact ? undefined : `shadow-xs ${square ? HOME_ICON_BUTTON_CLASS : HOME_BUTTON_CLASS}`}
+      className={IS_CLASSIC && !compact ? `shadow-xs ${HOME_BUTTON_CLASS}` : undefined}
       aria-label={square ? 'Новый тест' : undefined}
       onClick={() => navigate('/surveys/new')}
     >

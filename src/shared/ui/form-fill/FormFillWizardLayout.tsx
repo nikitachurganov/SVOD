@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import { Steps } from 'antd';
+import { Steps } from '@/components/ui/display';
 
 import logoUrl from '../../../assets/logo.svg';
 

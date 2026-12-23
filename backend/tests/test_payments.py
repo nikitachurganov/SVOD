@@ -703,7 +703,7 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         return [call.args[2] for call in self.journal.await_args_list]
 
     async def test_a_paid_payment_extends_the_plan_for_the_paid_term(self):
-        result = await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         self.assertEqual(result.outcome, "applied")
         self.assertEqual((self.row.status, self.row.paid_at, self.row.applied_at), (PAYMENT_SUCCEEDED, NOW, NOW))
@@ -719,14 +719,14 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_paid_seats_go_to_the_subscription(self):
         self.row.seats = 3
 
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         self.assertEqual(self.grant.await_args.kwargs["seats"], 3)
 
     async def test_a_seat_payment_adds_seats_and_extends_nothing(self):
         self.row.term, self.row.days, self.row.seats = "seats_add", 15, 3
 
-        result = await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         self.assertEqual(result.outcome, "applied")
         self.grant.assert_not_awaited()
@@ -739,7 +739,7 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.row.term, self.row.seats = "seats_add", 3
         self.add_seats.side_effect = ValueError("no plan")
 
-        result = await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         self.assertEqual(result.outcome, "unchanged")
         self.assertEqual((self.row.status, self.row.failure_reason), (PAYMENT_SUCCEEDED, "grant_failed"))
@@ -747,10 +747,10 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_same_seat_news_a_second_time_adds_nothing_again(self):
         self.row.term, self.row.seats = "seats_add", 3
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
         self.add_seats.reset_mock()
 
-        again = await payment_service.settle(MagicMock(), provider_payment(), NOW + timedelta(minutes=1))
+        again = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW + timedelta(minutes=1))
 
         self.assertEqual(again.outcome, "unchanged")
         self.add_seats.assert_not_awaited()
@@ -759,47 +759,47 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.row.plan_code, self.row.term, self.row.days = "pack", "one_off", 60
         self.row.amount_kopecks = 250_00
 
-        await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=250_00), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=250_00), NOW)
 
         self.assertIsNone(self.grant.await_args.kwargs["seats"])
 
     async def test_the_year_is_paid_for_a_year(self):
         self.row.term, self.row.days, self.row.amount_kopecks = "year", 365, 7900_00
 
-        await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=7900_00), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=7900_00), NOW)
 
         self.assertEqual((self.grant.await_args.kwargs["days"], self.grant.await_args.kwargs["interval"]), (365, "year"))
 
     async def test_the_same_news_a_second_time_grants_nothing_again(self):
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
         self.grant.reset_mock()
 
-        again = await payment_service.settle(MagicMock(), provider_payment(), NOW + timedelta(minutes=1))
+        again = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW + timedelta(minutes=1))
 
         self.assertEqual(again.outcome, "unchanged")
         self.grant.assert_not_awaited()
         self.assertEqual(self.row.paid_at, NOW)
 
     async def test_a_test_payment_is_marked_as_such(self):
-        await payment_service.settle(MagicMock(), provider_payment(is_test=True), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(is_test=True), NOW)
 
         self.assertTrue(self.row.is_test)
 
     async def test_a_payment_still_waiting_changes_nothing(self):
-        result = await payment_service.settle(MagicMock(), provider_payment(status="pending", paid=False), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(status="pending", paid=False), NOW)
 
         self.assertEqual(result.outcome, "unchanged")
         self.assertEqual(self.row.status, PAYMENT_PENDING)
         self.grant.assert_not_awaited()
 
     async def test_a_succeeded_status_without_the_paid_flag_is_not_money(self):
-        result = await payment_service.settle(MagicMock(), provider_payment(paid=False), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(paid=False), NOW)
 
         self.assertEqual(result.outcome, "unchanged")
         self.grant.assert_not_awaited()
 
     async def test_a_different_amount_grants_nothing_and_asks_for_a_human(self):
-        result = await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=100), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=100), NOW)
 
         self.assertEqual(result.outcome, "mismatch")
         self.assertEqual((self.row.status, self.row.failure_reason), (PAYMENT_MISMATCH, "amount_mismatch"))
@@ -807,14 +807,14 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.kinds(), ["payment_mismatch"])
 
     async def test_a_different_currency_is_a_mismatch_too(self):
-        result = await payment_service.settle(MagicMock(), provider_payment(currency="USD"), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(currency="USD"), NOW)
 
         self.assertEqual(result.outcome, "mismatch")
         self.grant.assert_not_awaited()
 
     async def test_a_mismatch_is_reported_once(self):
-        await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=100), NOW)
-        again = await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=100), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=100), NOW)
+        again = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=100), NOW)
 
         self.assertEqual(again.outcome, "unchanged")
         self.assertEqual(self.kinds(), ["payment_mismatch"])
@@ -830,7 +830,7 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.kinds(), ["payment_canceled"])
 
     async def test_a_late_cancellation_cannot_undo_a_payment_that_was_paid(self):
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         result = await payment_service.settle(
             MagicMock(), provider_payment(status="canceled", paid=False), NOW
@@ -840,11 +840,11 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.row.status, PAYMENT_SUCCEEDED)
 
     async def test_a_full_refund_is_recorded_once_and_takes_the_plan_back_once(self):
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
         self.grant.reset_mock()
 
-        first = await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
-        second = await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
+        first = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
+        second = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
 
         self.assertEqual((first.outcome, second.outcome), ("refunded", "unchanged"))
         self.assertEqual(self.row.refunded_kopecks, MONTH)
@@ -860,21 +860,21 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first.refund_effect, "expired")
 
     async def test_a_full_refund_takes_the_days_of_the_payment_a_partial_one_the_whole_period(self):
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
-        await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
         self.assertFalse(self.revoke.await_args.kwargs["whole_period"])
 
         self.revoke.reset_mock()
         self.row = our_payment(user_id=self.person.id, applied_at=NOW, status=PAYMENT_SUCCEEDED)
-        await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH // 3), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH // 3), NOW)
 
         self.assertTrue(self.revoke.await_args.kwargs["whole_period"])
 
     async def test_a_partial_refund_ends_the_plan_and_what_comes_after_takes_nothing_more(self):
         self.row = our_payment(user_id=self.person.id, applied_at=NOW, status=PAYMENT_SUCCEEDED)
 
-        part = await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH // 3), NOW)
-        more = await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
+        part = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH // 3), NOW)
+        more = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
 
         self.assertEqual((part.outcome, part.refund_effect), ("refunded", "expired"))
         self.assertEqual((more.outcome, more.refund_effect), ("refunded", None))
@@ -882,16 +882,16 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_refund_of_seats_takes_the_seats_not_the_period(self):
         self.row.term, self.row.days, self.row.seats = "seats_add", 15, 3
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
-        await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
 
         self.assertTrue(self.revoke.await_args.kwargs["seats_added"])
 
     async def test_a_refund_of_a_pack_is_the_pack_of_the_plan_not_the_researcher(self):
         self.row.plan_code, self.row.term, self.row.days = "pack", "one_off", 60
         self.row.amount_kopecks = 250_00
-        await payment_service.settle(MagicMock(), provider_payment(amount_kopecks=250_00), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(amount_kopecks=250_00), NOW)
 
         await payment_service.settle(
             MagicMock(), provider_payment(amount_kopecks=250_00, refunded_kopecks=250_00), NOW
@@ -901,10 +901,10 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.revoke.await_args.kwargs["days"], 60)
 
     async def test_a_refund_of_a_deleted_account_takes_nothing(self):
-        await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
         self.row.user_id = None
 
-        result = await payment_service.settle(MagicMock(), provider_payment(refunded_kopecks=MONTH), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(refunded_kopecks=MONTH), NOW)
 
         self.assertEqual(result.refund_effect, "nothing")
         self.revoke.assert_not_awaited()
@@ -912,7 +912,7 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_payment_of_a_deleted_account_extends_nothing(self):
         payment_service.user_repository.get_by_id.return_value = None
 
-        result = await payment_service.settle(MagicMock(), provider_payment(), NOW)
+        result = await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW)
 
         self.assertEqual(result.outcome, "unchanged")
         self.assertEqual((self.row.status, self.row.failure_reason), (PAYMENT_SUCCEEDED, "no_account"))
@@ -922,7 +922,7 @@ class SettleTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_payment_that_is_not_ours_is_ignored(self):
         self.row = None
 
-        self.assertIsNone(await payment_service.settle(MagicMock(), provider_payment(), NOW))
+        self.assertIsNone(await payment_service.settle(MagicMock(execute=AsyncMock()), provider_payment(), NOW))
         self.grant.assert_not_awaited()
 
 
@@ -1188,6 +1188,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             billing_routes.payment_service, "handle_notification", AsyncMock(return_value="settlement")
         ).start()
         patch.object(billing_routes.settings, "BILLING_ENABLED", True).start()
+        patch.object(billing_routes.settings, "TEAM_BILLING_ENABLED", False).start()
         patch.object(billing_routes.settings, "YOOKASSA_SHOP_ID", "shop").start()
         patch.object(billing_routes.settings, "YOOKASSA_VERIFY_WEBHOOK_IP", True).start()
         self.addCleanup(patch.stopall)

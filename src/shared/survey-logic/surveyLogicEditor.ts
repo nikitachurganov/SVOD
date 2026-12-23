@@ -22,7 +22,7 @@ const clip = (text: string, max = 40): string =>
 export const pageLabel = (pages: FormPageInstance[], index: number): string => {
   const page = pages[index];
   if (!page) return 'Удалённая страница';
-  const base = isEnding(page) ? `Завершение (стр. ${index + 1})` : clip(page.title || `Страница ${index + 1}`);
+  const base = clip(page.title || (isEnding(page) ? `Завершение (стр. ${index + 1})` : `Страница ${index + 1}`));
   const first = leafFields(page.fields).find((f) => f.label.trim() || f.description.trim());
   const hint = first ? first.label.trim() || first.description.trim() : '';
   return hint ? `${base} — ${clip(hint)}` : base;

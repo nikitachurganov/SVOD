@@ -1,11 +1,19 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { Tabs } from '@/components/ui/tabs';
 import { Fragment, useEffect, useState } from 'react';
-import { Empty, Grid, Pagination, Select, Skeleton, Table, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { PageControls } from '@/shared/ui/PageControls';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { Empty } from '@/components/ui/display';
+import { Table } from '@/components/ui/DataTable';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Button as UiButton } from '@/components/ui/button';
 import { Select as UiSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download } from 'lucide-react';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import { DownloadOutlined, InfoCircleOutlined, RightOutlined } from '../materialIcons';
 import { IS_CLASSIC } from '../../config/design';
 
@@ -62,7 +70,7 @@ export const SurveyResponsesTab = ({
   onCloseDetail,
   onDownloadCsv,
 }: SurveyResponsesTabProps) => {
-  const isMobile = Grid.useBreakpoint().md === false;
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const useCards = !IS_CLASSIC || isMobile;
 
   const [page, setPage] = useState(1);
@@ -185,7 +193,7 @@ export const SurveyResponsesTab = ({
       key: 'quality_status',
       width: 160,
       render: (status: SurveyResponseItem['quality_status']) => (
-        <Tag color={QUALITY_STATUS_COLOR[status]} style={{ margin: 0 }}>
+        <Tag tone={statusTone(QUALITY_STATUS_COLOR[status])} style={{ margin: 0 }}>
           {QUALITY_STATUS_LABEL[status]}
         </Tag>
       ),
@@ -235,7 +243,7 @@ export const SurveyResponsesTab = ({
             <SelectContent position="popper"><SelectItem value="newest">Сначала новые</SelectItem><SelectItem value="oldest">Сначала старые</SelectItem></SelectContent>
           </UiSelect>
         </div>
-        <UiButton variant="outline" size="sm" onClick={onDownloadCsv} disabled={totalCount === 0}>
+        <UiButton variant="outline" size="sm" onClick={onDownloadCsv} disabled={isSupportView || totalCount === 0}>
           <Download aria-hidden="true" />
           Скачать CSV
         </UiButton>
@@ -262,7 +270,7 @@ export const SurveyResponsesTab = ({
           aria-label="Фильтр по замечаниям качества"
         />
         <div className="survey-feed__tools">
-          <Select<Order>
+          <OptionsSelect<Order>
             value={order}
             onChange={(value) => {
               setOrder(value);
@@ -275,7 +283,7 @@ export const SurveyResponsesTab = ({
               { label: 'Сначала старые', value: 'oldest' },
             ]}
           />
-          <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={totalCount === 0}>
+          <Button icon={<DownloadOutlined />} onClick={onDownloadCsv} disabled={isSupportView || totalCount === 0}>
             Скачать CSV
           </Button>
         </div>
@@ -294,7 +302,6 @@ export const SurveyResponsesTab = ({
 
       {failed && (
         <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
           description="Не удалось загрузить ответы. Обновите страницу и попробуйте ещё раз."
         />
       )}
@@ -329,14 +336,14 @@ export const SurveyResponsesTab = ({
         <div className="survey-feed__grid" aria-busy="true">
           {[0, 1, 2, 3].map((index) => (
             <div key={index} className="survey-response survey-response--skeleton">
-              <Skeleton active avatar paragraph={{ rows: 2 }} title={false} />
+              <LoadingBlock avatar rows={2} title={false} />
             </div>
           ))}
         </div>
       )}
 
       {useCards && shown && shown.items.length === 0 && !failed && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyContent} />
+        <Empty description={emptyContent} />
       )}
 
       {useCards && shown && shown.items.length > 0 && (
@@ -357,13 +364,12 @@ export const SurveyResponsesTab = ({
         </div>
       )}
 
-      <Pagination
+      <PageControls
         className="survey-feed__pager"
         current={page}
         pageSize={pageSize}
         total={shown?.total ?? 0}
         pageSizeOptions={PAGE_SIZES}
-        showSizeChanger
         hideOnSinglePage
         showTotal={(total, [min, max]) => `${min}–${max} из ${total}`}
         onChange={changePaging}

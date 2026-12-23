@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from app.models.survey import SurveyProject
 from app.schemas.survey import CreateProjectRequest, CreateSurveyRequest, UpdateProjectRequest
 from app.services import survey_service
+from app.services.mcp_tools import ProjectInput
 
 ORG = uuid.uuid4()
 OTHER_ORG = uuid.uuid4()
@@ -78,6 +79,14 @@ def _session():
 
 
 class ProjectSchemaTests(unittest.TestCase):
+    def test_new_project_name_requires_three_characters_after_trimming(self):
+        for model, kwargs in ((CreateProjectRequest, {"organization_id": str(ORG)}), (ProjectInput, {})):
+            for name in ("", "   ", "1", "  АБ  ", "😀а", "я" * 201):
+                with self.subTest(model=model.__name__, name=name), self.assertRaises(ValidationError):
+                    model(name=name, **kwargs)
+            self.assertEqual(model(name="  АБВ  ", **kwargs).name, "АБВ")
+        self.assertEqual(UpdateProjectRequest(name=" 1 ").name, "1")
+
     def test_name_is_trimmed_and_required(self):
         payload = CreateProjectRequest(organization_id=str(ORG), name="  Обучение  ")
         self.assertEqual(payload.name, "Обучение")

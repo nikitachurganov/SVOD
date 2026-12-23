@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '@/components/ui/button';
-import { Tooltip as AntTooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
 import * as Tooltip from '@/components/ui/tooltip';
 import { figmaDesignsFor } from '../figma';
 
@@ -11,7 +11,7 @@ const meta = {
   parameters: {
     design: figmaDesignsFor('overlays-tooltip--default'),
     docs: { description: { component: 'Показывает пояснение при наведении или фокусе на элементе.' } },
-    sourceFiles: ['src/components/ui/tooltip.tsx'],
+    sourceFiles: ['src/shared/ui/AppTooltip.tsx', 'src/components/ui/tooltip.tsx'],
   },
   args: { initialOpen: false, focused: false },
   render: ({ initialOpen, focused }) => (
@@ -39,9 +39,9 @@ export const Comparison: Story = {
           <Tooltip.TooltipContent sideOffset={6}>Главная</Tooltip.TooltipContent>
         </Tooltip.Tooltip>
       </Tooltip.TooltipProvider>
-      <AntTooltip open title="В ответах ИИ возможны неточности">
+      <AppTooltip open title="В ответах ИИ возможны неточности">
         <Button variant="ghost">ИИ-помощник</Button>
-      </AntTooltip>
+      </AppTooltip>
     </div>
   ),
 };

@@ -11,9 +11,9 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12px);
   min-height: var(--app-header-height);
-  padding: 8px 16px;
+  padding: var(--space-8px) var(--space-16px);
 }
 
 .upgrade-flow__bar > :first-child {
@@ -25,9 +25,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  row-gap: 4px;
+  row-gap: var(--space-4px);
   font-family: var(--app-font-display);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--app-text-secondary);
 }
@@ -35,13 +35,13 @@
 .upgrade-flow__crumb {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: var(--size-32);
+  padding: 0 var(--space-12px);
   border-radius: var(--app-radius-pill);
 }
 
 .upgrade-flow__crumb > [aria-hidden] {
-  margin-right: 12px;
+  margin-right: var(--space-12px);
 }
 
 .upgrade-flow__crumb--current {
@@ -63,11 +63,11 @@
 }
 
 .upgrade-flow__crumb--current:not(:first-child) {
-  margin-left: 20px;
+  margin-left: var(--space-20px);
 }
 
 .upgrade-flow__main {
-  padding: 40px 16px 64px;
+  padding: 40px var(--space-16px) 64px;
 }
 
 .upgrade-flow__narrow {
@@ -86,7 +86,7 @@
 
 /* M3 headline in Google Sans, light weight */
 .upgrade-flow__title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8px);
   font-family: var(--app-font-display);
   font-size: 32px;
   line-height: 40px;
@@ -94,18 +94,18 @@
 }
 
 .upgrade-flow__lead {
-  margin: 0 0 24px;
-  font-size: 14px;
+  margin: 0 0 var(--space-24px);
+  font-size: var(--text-sm);
   color: var(--app-text-secondary);
 }
 
 .upgrade-flow__narrow .upgrade-options {
-  margin: 24px 0 20px;
+  margin: var(--space-24px) 0 var(--space-20px);
 }
 
 .upgrade-card--plain {
   display: block;
-  padding: 24px;
+  padding: var(--space-24px);
 }
 
 .upgrade-summary--sticky {
@@ -115,7 +115,7 @@
 
 .upgrade-footer--start {
   justify-content: flex-start;
-  margin-top: 12px;
+  margin-top: var(--space-12px);
 }
 
 /* The people of the team and the places they take */
@@ -130,9 +130,9 @@
 .upgrade-table__row {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-12px);
   align-items: center;
-  padding: 12px 16px;
+  padding: var(--space-12px) var(--space-16px);
 }
 
 .upgrade-table__head {
@@ -161,7 +161,7 @@
 }
 
 .upgrade-table__who small {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--app-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -186,8 +186,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: var(--space-12px);
+  padding: var(--space-12px) var(--space-16px);
   border-top: 1px solid var(--app-border-secondary);
   font-size: 13px;
   color: var(--app-text-secondary);
@@ -198,9 +198,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding: 16px 20px;
+  gap: var(--space-16px);
+  margin-bottom: var(--space-16px);
+  padding: var(--space-16px) var(--space-20px);
   border: 0;
   border-radius: var(--app-radius-md);
   background: var(--app-highlight);
@@ -216,8 +216,8 @@
 .upgrade-radios {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--space-8px);
+  margin-bottom: var(--space-12px);
 }
 
 /* Google Play payment-method rows: 56px, the radio on the left */
@@ -225,9 +225,9 @@
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12px);
   min-height: 56px;
-  padding: 8px 16px;
+  padding: var(--space-8px) var(--space-16px);
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface);
@@ -261,8 +261,8 @@
 
 /* M3 radio: 20px ring in outline, the selected one in primary with a 10px dot */
 .upgrade-radio__dot {
-  width: 20px;
-  height: 20px;
+  width: var(--size-20);
+  height: var(--size-20);
   border: 2px solid var(--app-border-strong);
   border-radius: 50%;
 }
@@ -275,7 +275,7 @@
 .upgrade-radio__name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8px);
   font-weight: 500;
 }
 
@@ -288,8 +288,8 @@
 .upgrade-team {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: var(--space-8px);
+  margin-bottom: var(--space-16px);
 }
 
 .upgrade-team__label {
@@ -307,7 +307,7 @@
 }
 
 .upgrade-team__error {
-  color: var(--app-error, var(--app-danger));
+  color: var(--app-error);
 }
 
 .upgrade-summary__team {

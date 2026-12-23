@@ -117,14 +117,14 @@ export const AddSeatsDialog = ({
       onOk={() => void pay()}
       okButtonProps={{ disabled: !quote }}
     >
-      {payError ? <Alert type="error" showIcon title={payError} style={{ marginBottom: 16 }} /> : null}
+      {payError ? <Alert type="error" showIcon title={payError} style={{ marginBottom: 'var(--space-16px)' }} /> : null}
       <div className="seat-config" style={{ marginTop: 0 }}>
         <span className="seat-config__label">Мест в команде было {current}, станет</span>
         <SeatStepper value={target} onChange={setTarget} min={current + 1} max={max} disabled={busy} />
       </div>
-      {shown?.error ? <Alert type="warning" showIcon title={shown.error} style={{ marginTop: 12 }} /> : null}
+      {shown?.error ? <Alert type="warning" showIcon title={shown.error} style={{ marginTop: 'var(--space-12px)' }} /> : null}
       {quote ? (
-        <p style={{ margin: '12px 0 0', fontSize: 15 }}>
+        <p style={{ margin: 'var(--space-12px) 0 0', fontSize: 15 }}>
           К оплате: <strong>{formatPrice(quote.amount_kopecks)}</strong>
           <span className="billing-note" style={{ display: 'block' }}>
             За {quote.days_left} {daysWord(quote.days_left)} до конца оплаченного срока ({formatDay(periodEnd)}).
@@ -185,7 +185,7 @@ export const SeatsPanel = ({ subscription, plans }: Props) => {
 
   return (
     <>
-      <h3 className="profile-page__section-title" style={{ marginTop: 24 }}>
+      <h3 className="profile-page__section-title" style={{ marginTop: 'var(--space-24px)' }}>
         Команда и кредиты
       </h3>
       <dl className="profile-page__facts">
@@ -214,7 +214,7 @@ export const SeatsPanel = ({ subscription, plans }: Props) => {
           новое место стоит 420 ₽.
         </p>
       ) : null}
-      <div className="billing-actions" style={{ marginTop: 12 }}>
+      <div className="billing-actions" style={{ marginTop: 'var(--space-12px)' }}>
         {canAddSeats ? (
           <Button icon={<PlusOutlined />} onClick={() => setDialogOpen(true)}>
             Добавить места

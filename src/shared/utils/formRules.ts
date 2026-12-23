@@ -1,4 +1,4 @@
-import type { Rule, RuleObject } from 'antd/es/form';
+import type { Rule, RuleObject } from '@rc-component/form/es/interface';
 import type { FormFieldType } from '../types/form-builder.types';
 import { REQUIRED_FIELD_MESSAGE } from '../constants/formValidation';
 import {
@@ -17,12 +17,12 @@ import {
 
 export type FieldValidator = (value: unknown, required: boolean) => string | null;
 
-type AntRuleValidator = NonNullable<RuleObject['validator']>;
+type RuleValidator = NonNullable<RuleObject['validator']>;
 
-export const toAntValidator = (
+export const toRuleValidator = (
   validate: FieldValidator,
   required: boolean,
-): AntRuleValidator =>
+): RuleValidator =>
   async (_rule, value) => {
     const error = validate(value, required);
     if (error) throw new Error(error);
@@ -39,16 +39,16 @@ export const requiredRule = (message = REQUIRED_FIELD_MESSAGE): Rule => ({
 });
 
 export const emailRules = (required = true): Rule[] => [
-  { validator: toAntValidator(validateEmailValue, required) },
+  { validator: toRuleValidator(validateEmailValue, required) },
 ];
 
 export const phoneRules = (required = true): Rule[] => [
-  { validator: toAntValidator(validatePhoneValue, required) },
+  { validator: toRuleValidator(validatePhoneValue, required) },
 ];
 
 export const passwordRules = (required = true, minLength = 8): Rule[] => [
   {
-    validator: toAntValidator(
+    validator: toRuleValidator(
       (value, req) => validatePasswordValue(value, req, minLength),
       required,
     ),
@@ -92,26 +92,26 @@ export const legacyValidatorForField = (
   type: FormFieldType,
   required: boolean,
   options?: Parameters<typeof validateRadioChoiceValue>[1],
-): AntRuleValidator | undefined => {
+): RuleValidator | undefined => {
   switch (type) {
     case 'shortText':
-      return toAntValidator(validateShortTextValue, required);
+      return toRuleValidator(validateShortTextValue, required);
     case 'longText':
-      return toAntValidator(validateLongTextValue, required);
+      return toRuleValidator(validateLongTextValue, required);
     case 'email':
-      return toAntValidator(validateEmailValue, required);
+      return toRuleValidator(validateEmailValue, required);
     case 'phone':
-      return toAntValidator(validatePhoneValue, required);
+      return toRuleValidator(validatePhoneValue, required);
     case 'fullName':
-      return toAntValidator(validateFullNameValue, required);
+      return toRuleValidator(validateFullNameValue, required);
     case 'number':
-      return toAntValidator(validateNumberValue, required);
+      return toRuleValidator(validateNumberValue, required);
     case 'yesNo':
-      return toAntValidator(validateYesNoValue, required);
+      return toRuleValidator(validateYesNoValue, required);
     case 'date':
     case 'dateTime':
     case 'time':
-      return toAntValidator(validateDateValue, required);
+      return toRuleValidator(validateDateValue, required);
     case 'radio':
     case 'dropdown':
       return async (_rule, value) => {

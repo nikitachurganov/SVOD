@@ -8,7 +8,7 @@ import {
   Radio,
   Select,
   TimePicker,
-} from '@formily/antd-v5';
+} from './components/Fields';
 
 import { FormGroupTitle } from './components/FormGroupTitle';
 import { FormTextBlock } from './components/FormTextBlock';

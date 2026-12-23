@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Card, Checkbox, Input, Select, Space, Table, Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppCard } from '@/shared/ui/AppCard';
+import { Checkbox } from '@/components/ui/fields/choices';
+import { Input } from '@/components/ui/fields/text';
+import { Select } from '@/components/ui/fields/select';
+import { Table } from '@/components/ui/DataTable';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
-import { FileExcelOutlined } from '@ant-design/icons';
+import type { ColumnsType, TablePaginationConfig } from '@/components/ui/DataTable';
+import type { SorterResult } from '@/components/ui/DataTable';
+import { FileExcelOutlined } from '@/shared/ui/materialIcons';
 import { X } from 'lucide-react';
 import { ReloadOutlined, SearchOutlined } from '../../shared/ui/materialIcons';
 import { useDebouncedCallback } from '../../shared/hooks/useDebouncedCallback';
@@ -91,7 +97,7 @@ const Answer = ({ text }: { text: string }) =>
   text ? <span title={text}>{text}</span> : <span style={muted}>—</span>;
 
 const YesMark = ({ value }: { value: boolean }) =>
-  value ? <Tag color="success">Да</Tag> : <span style={muted}>Нет</span>;
+  value ? <Tag tone={statusTone("success")}>Да</Tag> : <span style={muted}>Нет</span>;
 
 const TEAM_ROLE_LABELS: Record<string, string> = {
   owner: 'владелец',
@@ -130,7 +136,7 @@ const TeamLines = ({
       </div>
     ))}
     {more && row.teams.length > MAX_TEAM_LINES ? (
-      <div style={{ fontSize: 12, ...muted }}>и ещё {row.teams.length - MAX_TEAM_LINES}</div>
+      <div style={{ fontSize: 'var(--text-xs)', ...muted }}>и ещё {row.teams.length - MAX_TEAM_LINES}</div>
     ) : null}
   </div>
 );
@@ -249,7 +255,7 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         render: (_, row) => (
           <div>
             <div>{personName(row) || '—'}</div>
-            <div style={{ fontSize: 12, ...muted }}>{row.email}</div>
+            <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{row.email}</div>
           </div>
         ),
       },
@@ -265,7 +271,7 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         key: 'verified',
         width: 140,
         render: (_, row) =>
-          row.email_verified ? <Tag color="success">Подтверждена</Tag> : <Tag>Не подтверждена</Tag>,
+          row.email_verified ? <Tag tone={statusTone("success")}>Подтверждена</Tag> : <Tag>Не подтверждена</Tag>,
       },
       {
         title: 'Регистрация',
@@ -292,13 +298,20 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         sorter: true,
         sortOrder: sortOrder('plan_ends_at'),
         width: 200,
-        render: (_, row) => (
+        render: (_, row) => row.teams.length > 1 ? (
+          <TeamLines row={row} more cell={(team) => team.is_owner ? (
+            <>
+              <Tag tone={statusTone(team.plan_code ? 'blue' : 'default')}>{team.plan_title ?? 'Старт'}</Tag>
+              {team.plan_ends_at && <span style={muted}> до {formatDate(team.plan_ends_at)}</span>}
+            </>
+          ) : <span style={muted}>—</span>} />
+        ) : (
           <div>
-            <Tag color={row.plan_code === 'start' ? 'default' : 'blue'}>
+            <Tag tone={statusTone(row.plan_code === 'start' ? 'default' : 'blue')}>
               {PLAN_TITLES[row.plan_code] ?? row.plan_title}
             </Tag>
             {row.plan_code !== 'start' ? (
-              <div style={{ fontSize: 12, ...muted }}>
+              <div style={{ fontSize: 'var(--text-xs)', ...muted }}>
                 {STATUS_LABELS[row.subscription_status] ?? row.subscription_status}
                 {row.plan_ends_at ? ` до ${formatDate(row.plan_ends_at)}` : ''}
               </div>
@@ -404,12 +417,12 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
         key: 'state',
         width: 220,
         render: (_, row) => (
-          <Space size={[4, 4]} wrap>
-            {row.is_active ? <Tag color="success">Активен</Tag> : <Tag color="error">Заблокирован</Tag>}
-            {row.role === 'admin' ? <Tag color="purple">Администратор</Tag> : null}
-            {!row.ai_enabled ? <Tag color="warning">ИИ выключен</Tag> : null}
-            {row.deletion_requested_at ? <Tag color="orange">Удаление запрошено</Tag> : null}
-          </Space>
+          <div className="inline-flex items-center flex-wrap" style={{ gap: 4 }}>
+            {row.is_active ? <Tag tone={statusTone("success")}>Активен</Tag> : <Tag tone={statusTone("error")}>Заблокирован</Tag>}
+            {row.role === 'admin' ? <Tag tone={statusTone("purple")}>Администратор</Tag> : null}
+            {!row.ai_enabled ? <Tag tone={statusTone("warning")}>ИИ выключен</Tag> : null}
+            {row.deletion_requested_at ? <Tag tone={statusTone("orange")}>Удаление запрошено</Tag> : null}
+          </div>
         ),
       },
     ];
@@ -431,7 +444,7 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
     if (field && one?.order) {
       setSort(field);
       setDirection(one.order === 'ascend' ? 'asc' : 'desc');
-    } else {
+    } else if (field) {
       setSort('created_at');
       setDirection('desc');
     }
@@ -446,12 +459,12 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
   };
 
   return (
-    <Card className="registry-page__card">
+    <AppCard className="registry-page__card">
       <div className="admin-filters admin-filters--split">
         {/* The filters wrap among themselves, so the buttons on the right stay level with the fields */}
         <div className="admin-filters__main">
           <Input
-            allowClear
+            allowClear onClear={() => applySearch('')}
             prefix={<SearchOutlined />}
             placeholder="Имя или почта"
             aria-label="Поиск по имени или почте"
@@ -460,7 +473,7 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
           />
           {!isPhone && (
             <Select
-              allowClear
+              allowClear onClear={() => changeTier(undefined)}
               placeholder="Тариф"
               options={TIER_OPTIONS}
               value={tier}
@@ -557,10 +570,8 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
             current: page,
             pageSize,
             total: data?.total ?? 0,
-            // An object turns the changer on; four options need no typing in it
-            showSizeChanger: { showSearch: false },
+            showSizeChanger: true,
             pageSizeOptions: PAGE_SIZE_OPTIONS,
-            locale: { items_per_page: 'на странице' },
             showTotal: (total) => `Всего: ${total}`,
           }}
           onRow={(row) => ({
@@ -569,6 +580,6 @@ export const AdminUsersTab = ({ onOpenUser, refreshKey }: Props) => {
           })}
         />
       )}
-    </Card>
+    </AppCard>
   );
 };

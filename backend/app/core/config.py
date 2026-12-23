@@ -1,7 +1,10 @@
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import ValidationInfo, field_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings
+
+TokenPrice = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
 class Settings(BaseSettings):
@@ -26,9 +29,21 @@ class Settings(BaseSettings):
     S3_PRESIGNED_URL_SECONDS: int = 900
     # Profile photo (JPEG/PNG/WebP)
     AVATAR_MAX_BYTES: int = 2 * 1024 * 1024
+    # Credentials are read by the hourly exporter only. Recording does not require them.
+    METRIKA_INTERNAL_EMAILS: list[str] = []
+    METRIKA_COUNTER_ID: int = 0
+    METRIKA_TOKEN: str = ""
+    METRIKA_EXPORT_FROM: str = ""
+    METRIKA_TARGETS: dict[str, str] = {}
     WORKER_METRICS_PORT: int = 9101
 
-    OPENROUTER_API_KEY: str
+    AI_PROVIDER: Literal["openrouter", "selectel"] = "openrouter"
+    SELECTEL_API_KEY: SecretStr = SecretStr("")
+    # Optional Selectel catalog alias for the base model. The app keeps its existing model ID.
+    SELECTEL_MODEL: str = ""
+    # Model ID -> (input, output) prices per million tokens, including taxes, in roubles.
+    SELECTEL_TOKEN_PRICES_RUB: dict[str, tuple[TokenPrice, TokenPrice]] = {}
+    OPENROUTER_API_KEY: str = ""
     OPENROUTER_MODEL: str = "z-ai/glm-5.3-flash"
     # Reasoning effort for OpenRouter (minimal|low|medium|high); empty — provider default.
     # Our prompts ask for structured JSON, long hidden reasoning only eats the token budget.
@@ -136,6 +151,7 @@ class Settings(BaseSettings):
         "env_file_encoding": "utf-8",
         # Allows a seamless migration while legacy GIGACHAT_* variables remain in .env.
         "extra": "ignore",
+        "hide_input_in_errors": True,
     }
 
     @field_validator("MCP_PUBLIC_URL")
@@ -157,12 +173,31 @@ class Settings(BaseSettings):
             raise ValueError("External MCP requires a SECRET_KEY of at least 32 characters")
         return value
 
-    @field_validator("OPENROUTER_API_KEY", "OPENROUTER_MODEL")
+    @field_validator("OPENROUTER_MODEL")
     @classmethod
     def _must_not_be_empty(cls, value: str) -> str:
         if not value or not value.strip():
             raise ValueError("must not be empty")
         return value
+
+    @model_validator(mode="after")
+    def validate_ai_provider(self) -> "Settings":
+        if self.AI_PROVIDER == "openrouter":
+            if not self.OPENROUTER_API_KEY.strip():
+                raise ValueError("OPENROUTER_API_KEY is required for OpenRouter")
+            return self
+
+        if not self.SELECTEL_API_KEY.get_secret_value().strip():
+            raise ValueError("SELECTEL_API_KEY is required for Selectel")
+        models = {self.OPENROUTER_MODEL}
+        if self.TEAM_BILLING_ENABLED:
+            models.update(model.strip() for model in self.AI_STRONG_MODELS.split(",") if model.strip())
+        missing = models.difference(self.SELECTEL_TOKEN_PRICES_RUB)
+        if missing:
+            raise ValueError(f"SELECTEL_TOKEN_PRICES_RUB is missing {', '.join(sorted(missing))}")
+        if not 0 < self.AI_COST_RUB_PER_USD < float("inf"):
+            raise ValueError("AI_COST_RUB_PER_USD must be positive and finite for Selectel")
+        return self
 
     @property
     def oauth_providers(self) -> list[str]:

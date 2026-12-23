@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
 
 from app.api import deps
 from app.api.routes import admin as admin_routes
@@ -91,11 +91,15 @@ class EveryAdminRouteIsClosedTests(unittest.TestCase):
     def test_the_router_is_mounted_under_admin(self):
         from app.api.routes import api_router
 
-        paths = {route.path for route in api_router.routes}
+        app = FastAPI()
+        app.include_router(api_router)
+        paths = app.openapi()["paths"]
 
         self.assertIn("/admin/users", paths)
         self.assertIn("/admin/stats", paths)
         self.assertIn("/admin/plan-requests/{request_id}/approve", paths)
+        self.assertIn("get", paths["/admin/users/{user_id}/diagnostics"])
+        self.assertIn("post", paths["/admin/users/{user_id}/diagnostics/{survey_id}"])
 
 
 class UserTableTests(unittest.IsolatedAsyncioTestCase):

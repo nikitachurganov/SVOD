@@ -69,7 +69,7 @@ docker run --rm -v "$PWD:/app" -w /app --entrypoint python backend-api -m unitte
 
 ## Стиль кода
 
-- **Frontend:** ESLint (`eslint.config.js`: `typescript-eslint`, `react-hooks`, `react-refresh`). Без `any`, без массовых `eslint-disable`, без `console.log`. Тексты интерфейса — на русском, UI-библиотека одна — Ant Design.
+- **Frontend:** ESLint (`eslint.config.js`: `typescript-eslint`, `react-hooks`, `react-refresh`). Без `any`, без массовых `eslint-disable`, без `console.log`. Тексты интерфейса — на русском, для интерфейса используйте компоненты СВОДа.
 - **Backend:** слои `routes → services → repositories → models`, схемы Pydantic в `schemas/`; миграции Alembic — отдельным файлом `backend/migrations/versions/NNN_<имя>.py`.
 - Форматтеров и pre-commit-хуков в репозитории нет — следите за стилем вручную.
 - Не коммитьте `.env`, `backend/.env`, `__pycache__/` и `*.pyc`.

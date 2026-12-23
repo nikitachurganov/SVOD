@@ -241,6 +241,7 @@ export const PhoneInput = ({
       data-field-background={background}
       className={[
         'app-phone-input',
+        !IS_CLASSIC && 'sv-field',
         size && (IS_CLASSIC ? classicFieldSizes[size] : controlSizes[size]),
         size && 'flex items-stretch *:[font-size:inherit]',
         focused ? 'app-phone-input--focused' : '',
@@ -271,7 +272,7 @@ export const PhoneInput = ({
         inputMode="numeric"
         autoComplete={autoComplete}
         disabled={disabled}
-        aria-invalid={ariaInvalid}
+        aria-invalid={ariaInvalid || status === 'error'}
         className="app-phone-input__field"
         value={inputValue}
         onFocus={handleFocus}

@@ -9,38 +9,33 @@ npm run storybook
 
 Истории используют компоненты приложения, реальные CSS и тему. Светлую и тёмную темы компонентов переключает меню **Theme** над Canvas. Интерфейс Storybook и страницы Docs используют светлую тему на токенах СВОДа.
 
-Цветовые коллекции Figma **Core** и **Primitives · v2** записаны в `src/figma-color-tokens.css` под их веб-именами. При обновлении палитры переносите базовые значения, ссылки и проценты прозрачности из Figma. `src/brand-tokens.css` связывает эти переменные с ролями в приложении и Storybook.
+Общие элементы интерфейса собраны на локальной базе shadcn/ui в `src/components/ui` и используют токены СВОДа. Для составных полей используйте `InputGroup` и `Popover`, для боковых панелей — `Drawer` на основе `Dialog`. В отчётах `DataTable` объединяет `Table` и `PageControls`. В историях таких компонентов указывайте в `parameters.sourceFiles` и составной компонент, и его базовые элементы, чтобы оба находились через **Docs → Catalog**.
 
-### Нейтральные цвета DNS UI
+Следуйте [регламенту синхронизации Figma, UI-кита и кода](DESIGN_SYNC.md). Команда `npm run design:sync` собирает `src/figma-color-tokens.css` и `src/shared/context/figma-theme.ts` из проверенных снимков. В `src/brand-tokens.css` остаются связи с ролями приложения и Storybook.
+
+### Цвета и состояния контролов
 
 [Сравнение кнопок и полей](http://127.0.0.1:6006/?path=/story/svod-catalog--control-colors) показывает одну группу на странице, в карточке и диалоге. Переключатель Theme меняет тему всех трёх примеров.
 
-В DNS компонент ссылается на роль из **Semantic/color**. Режим Light или Dark подставляет оттенок из Space gray, Umbra gray или Transparency. У одноимённых ролей могут различаться значения, поэтому для сверки нужна привязка конкретного слоя.
+Роли берём из [Tokens](https://www.figma.com/design/wXws7je9wkzDKd82zpJHaP/Tokens--Copy-?node-id=0-1). Полупрозрачные слои учитывают цвет подложки в обеих темах. Полученные значения и связи для Light и Dark хранятся в `design/tokens.json`.
 
-У [серой кнопки](https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library?node-id=18-125) в DNS фон `Background/Primary`, у [серого поля](https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library?node-id=20-448) — `Background/Primary-surface`. При переходе в Dark кнопка становится #1F2020, поле — #333333. У [Textarea](https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library?node-id=36742-730) есть ещё один вариант `Background/Input-gray-default` (#252525). В СВОДе для всех трёх выбран фон Input field. Непрозрачная заливка исключает влияние подложки.
+| Элемент | Роль Tokens | CSS |
+| --- | --- | --- |
+| Страница, Floating | Layers/Page | `--semantic-layers-page` |
+| Карточка, белое поле, поле в фокусе | Layers/Layer-main | `--surface-01-default` |
+| Наведение на интерактивную карточку | Layers/Layer-main-hover | `--surface-01-hover` |
+| Нажатие на интерактивную карточку | Layers/Layer-main-pressed | `--surface-01-pressed` |
+| Secondary, серое поле, наведение на пустой чекбокс | Layers/Layer-01 | `--surface-02-default` |
+| Наведение на Secondary и белое поле | Layers/Layer-02 | `--surface-02-hover` |
+| Нажатие на Secondary, наведение на серое поле | Layers/Layer-03 | `--surface-02-pressed` |
+| Недоступное поле или кнопка с заливкой | Layers/Disabled | `--surface-disabled` |
+| Недоступный IconButton Ghost | Прозрачный фон, иконка Text/secondary с непрозрачностью 76% | `--app-text-secondary` |
+| Рамка белого и серого поля | Border/Med и Border/Low | `--app-border` и `--app-border-secondary` |
+| Выбранный чекбокс | Layers/brand/default | `--primitive-background-brand` |
 
-| Элемент СВОДа | Роль DNS | CSS СВОДа | Light | Dark |
-| --- | --- | --- | --- | --- |
-| Страница | Background/Primary | `--app-bg` | #F7F7F7 | #1F2020 |
-| Карточка, кнопка с контуром | Background/Secondary | `--app-surface` | #FFFFFF | #181717 |
-| Диалог, белое поле, поле в фокусе | Background/Secondary-surface | `--app-surface-elevated`, `--app-input-bg` | #FFFFFF | #353535 |
-| Filled, IconButton Filled, серые поля и поиск | Background/Primary-surface | `--control-gray` | #F7F7F7 | #333333 |
-| Наведение на поле или Filled | Background/Neutral-light | `--control-gray-hover` | #EEEEEE | #434242 |
-| Недоступное поле или Filled | Background/Disabled | `--app-field-disabled-bg` | #EAE8E8 | #434242 |
-| Основной текст | Text/Primary | `--app-text` | #333333 | #FFFFFF |
-| Подпись | Text/Secondary | `--app-text-secondary` | #4E4E4E | #EEEEEE |
-| Подсказка в поле | Text/Tertiary | `--app-text-placeholder` | #7D7C7C | #A7A5A5 |
-| Недоступный текст | Text/Disabled | `--app-text-disabled` | #BBBBBB | #696868 |
-| Рамка | Stroke/Border | `--app-border` | #D2D1D1 | #4E4E4E |
-| Разделитель | Stroke/Border-light | `--app-border-secondary` | #EEEEEE | #494848 |
-| Рамка поля при наведении | Stroke/Border-hover | `--app-field-hover-border` | #A7A5A5 | #7D7C7C |
-| Рамка ввода в фокусе | Stroke/Border-dark | `--app-field-focus-border` | #434242 | #696868 |
-| [Ползунок](https://www.figma.com/design/GXLbnnI1UhC0M7hPtR0XZz/UFO-DNSUI-Web-Library?node-id=30740-1405) | Controls/Transparency-gray | `--app-scrollbar-thumb` | #00000026 | #FFFFFF3D |
-| Ползунок при наведении | Controls/Hover-gray | `--app-scrollbar-hover` | #EAE8E8 | #7D7C7C |
+У Button и Input одинаковые высоты 36, 44 и 64 px. Горизонтальные отступы Button составляют 12, 16 и 20 px, а Input — 12, 12 и 16 px. Числовые значения берутся из `src/shared/context/figma-theme.ts`.
 
-В светлой теме фон страницы и серых элементов совпадает. Их края обозначает граница Stroke/Border-light шириной 1 px. При наведении на Filled применяется роль наведения поля. При нажатии к ней добавляется 6 % нейтрального цвета темы. Это поведение СВОДа. В DNS у серой кнопки основной слой заливки остаётся Primary во всех трёх состояниях. Акцентные кнопки, ссылки и статусы сохраняют палитру СВОДа. Значения для алгоритма Ant Design синхронизируются в `src/shared/context/theme.context.tsx`.
-
-Кнопки действий во всём сервисе используют `AppButton` (совместимые с Ant Design свойства) или базовый `Button`. Тип и размер задавайте свойствами компонента, не локальными цветами, высотой и радиусом. Кнопки ИИ используют `AiButton` из **Actions → AiButton**: блик включён в компонент, останавливается при `prefers-reduced-motion` и скрывается при загрузке, недоступности и открытой панели. Вкладки, переключатели, карточки выбора и ручки шторок остаются самостоятельными составными контролами.
+Кнопки действий во всём сервисе используют `AppButton` или базовый `Button`. Тип и размер задавайте свойствами компонента, не локальными цветами, высотой и радиусом. Кнопки ИИ используют `AiButton` из **Actions → AiButton**: блик включён в компонент, останавливается при `prefers-reduced-motion` и скрывается при загрузке, недоступности и открытой панели. Вкладки, переключатели, карточки выбора и ручки шторок остаются самостоятельными составными контролами.
 
 В Docs матрица показывает размеры, варианты и состояния компонента. Под ней расположены правила использования, спецификация, примеры в обеих темах и песочница с настройками. При изменении компонента обновляйте описание и матрицу в `storybook/component-docs/content.ts`. Примеры с открытыми меню и диалогами используют отдельные превью, чтобы фокус и тема каждого примера применялись в его области.
 
@@ -48,23 +43,23 @@ npm run storybook
 
 Шкала опирается на DNS Design System. Базовый шаг отступов — 4 px. Между подписью и полем используем 4 px, между иконкой и текстом — 4 или 8 px, между полями формы — 16 px.
 
-Эталон для полей и сегментов — кнопка того же размера. [Сравнить элементы рядом](http://127.0.0.1:6006/?path=/story/svod-catalog--control-sizes).
+Для Input используйте отдельную колонку отступов. [Сравнить элементы рядом](http://127.0.0.1:6006/?path=/story/svod-catalog--control-sizes).
 
-| Figma | AppButton, поля и Tabs | Button | Высота | Радиус | Отступ с каждой стороны | До иконки |
-|---|---|---|---:|---:|---:|---:|
-| S | `small` | `sm` | 36 px | 8 px | 12 px | 4 px |
-| M | `middle` | `default` | 44 px | 12 px | 16 px | 8 px |
-| L | `large` | `lg` | 64 px | 12 px | 20 px | 8 px |
+| Figma | AppButton, поля и Tabs | Button | Высота | Радиус | Отступ с каждой стороны | Отступ Input | До иконки |
+|---|---|---|---:|---:|---:|---:|---:|
+| S | `small` | `sm` | 36 px | 8 px | 12 px | 12 px | 4 px |
+| M | `middle` | `default` | 44 px | 12 px | 16 px | 12 px | 8 px |
+| L | `large` | `lg` | 64 px | 12 px | 20 px | 16 px | 8 px |
 
 У Select размер задаёт `SelectTrigger`. У `AutoGrowInput` с фоном высота из таблицы — минимум для одной строки. Заголовки и подписи полей в эту высоту не входят.
 
 У сегментов высота и радиус относятся ко всей группе, боковые отступы — к каждой подписи. От края группы до подложки остаётся 4 px. Радиус подложки равен внешнему радиусу минус 4 px. Без явного размера `plate` использует M, `compact` — S. Подчёркнутые вкладки `line` сохраняют отдельное оформление. У диалогов радиус остаётся 16 px.
 
-Общие классы размеров задают `src/shared/ui/fieldSize.ts` и `src/shadcn.css`. Числовые токены для компонентов Ant Design находятся в `src/shared/context/theme.context.tsx`. При изменении шкалы проверьте историю размеров в обеих темах. Её сценарий `play` измеряет высоту, радиус и отступы в браузере.
+Общие классы размеров задают `src/shared/ui/fieldSize.ts` и `src/shadcn.css`. Числовые токены для графиков и истории размеров берутся из `src/shared/context/figma-theme.ts`. При изменении шкалы проверьте историю размеров в обеих темах. Её сценарий `play` измеряет высоту, радиус и отступы в браузере.
 
 Размеры перенесены на сетку СВОДа с шагом 4 px. Оранжевый акцент используется на главной, контрастный — для входа. Примеры обоих акцентов есть на странице **Actions → Button**. [DNS Button](https://dns-design-system.dns-shop.ru/?path=/docs/actions-button--docs) · [DNS CustomInput](https://dns-design-system.dns-shop.ru/?path=/docs/form-custominput--docs) · [DNS Modal](https://dns-design-system.dns-shop.ru/?path=/docs/overlays-modal--docs)
 
-В библиотеке Figma у каждого семейства из каталога своя страница с вариантами, спецификацией и ссылкой на Storybook. Цвета, размеры и типографика подключены из отдельной библиотеки. [Компоненты](https://www.figma.com/design/ahJF58VQ2KGwDC0vyB6cOm/SVOD-Components) · [Токены](https://www.figma.com/design/DlSx1pXD8uHgBEFvZjcUrs/SVOD-Tokens)
+В библиотеке Figma у каждого семейства из каталога своя страница с вариантами, спецификацией и ссылкой на Storybook. Код получает цвета, размеры и типографику из Tokens (Copy). Там же находятся актуальные мастеры Button и Input. Остальные наборы и их варианты сверяем с SVOD Components. [Компоненты](https://www.figma.com/design/ahJF58VQ2KGwDC0vyB6cOm/SVOD-Components) · [Токены](https://www.figma.com/design/wXws7je9wkzDKd82zpJHaP/Tokens--Copy-)
 
 ## От макета к исходнику
 

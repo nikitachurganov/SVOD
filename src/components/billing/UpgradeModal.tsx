@@ -1,6 +1,6 @@
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Skeleton } from 'antd';
+import { LoadingBlock } from '@/shared/ui/Loading';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -107,7 +107,7 @@ export const UpgradeModal = ({ open, onClose }: Props) => {
           description="Закройте окно и откройте его снова."
         />
       ) : (
-        <Skeleton active paragraph={{ rows: 8 }} />
+        <LoadingBlock rows={8} />
       )
     ) : (
       <div className="upgrade-plans">
@@ -155,7 +155,7 @@ export const UpgradeModal = ({ open, onClose }: Props) => {
             <span className="plan-card__period">в месяц{seatMode ? ' за первое место' : ''}</span>
           </div>
           {term === 'year' && yearTotal !== null ? (
-            <p className="billing-note" style={{ margin: '0 0 4px' }}>
+            <p className="billing-note" style={{ margin: '0 0 var(--space-4px)' }}>
               {formatPrice(yearTotal)} за год при оплате сразу
             </p>
           ) : null}
@@ -207,7 +207,7 @@ export const UpgradeModal = ({ open, onClose }: Props) => {
     );
 
   return (
-    <Modal open={open} title="Выберите тариф" footer={null} width={1040} onCancel={onClose} destroyOnHidden>
+    <Modal open={open} title="Выберите тариф" footer={null} width={1040} onCancel={onClose}>
       {body}
     </Modal>
   );

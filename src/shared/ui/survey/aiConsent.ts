@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { AI_PROVIDER } from '@/shared/config/aiProvider';
 
-const storageKey = (surveyId: string) => `survey-ai-consent:${surveyId}`;
+const storageKey = (surveyId: string) => AI_PROVIDER === 'selectel'
+  ? `survey-ai-consent:selectel:${surveyId}`
+  : `survey-ai-consent:${surveyId}`;
 
 export const hasAiConsent = (surveyId: string): boolean => {
   try {

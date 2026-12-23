@@ -110,7 +110,7 @@ export const SidebarLimitsCard = ({ plan, rows, collapsed, className }: SidebarL
           </Link>
         </div>
         {rows.map(({ label, left, usedPercent, reset, warn }) => (
-          <div key={label} className="flex flex-col gap-1.5">
+          <div key={label} className="flex flex-col gap-[var(--space-8px,8px)]">
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="truncate font-medium text-foreground/90">{label}</span>
               <span className={cn('shrink-0 tabular-nums', warn ? 'text-limits-warning' : 'text-muted-foreground')}>
@@ -118,7 +118,7 @@ export const SidebarLimitsCard = ({ plan, rows, collapsed, className }: SidebarL
               </span>
             </div>
             <div
-              className="h-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"
+              className="h-1 overflow-hidden rounded-full bg-border"
               role="meter"
               aria-label={`${label}: израсходовано ${usedPercent}%, осталось ${left}`}
               aria-valuemin={0}
@@ -126,7 +126,7 @@ export const SidebarLimitsCard = ({ plan, rows, collapsed, className }: SidebarL
               aria-valuenow={usedPercent}
             >
               <div
-                className={cn('h-full rounded-full', warn ? 'bg-limits-warning' : 'bg-[#fc8507]')}
+                className={cn('h-full rounded-full', warn ? 'bg-limits-warning' : 'bg-primary')}
                 style={{ width: `${usedPercent}%` }}
               />
             </div>

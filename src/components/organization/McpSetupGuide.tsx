@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/fields/choices';
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -89,10 +90,9 @@ function JsonConfig({ url }: { url: string }) {
     : serverConfig(url);
   return (
     <div className="my-3">
-      <label className="inline-flex cursor-pointer items-center gap-2">
-        <input type="checkbox" checked={existing} onChange={(event) => setExisting(event.target.checked)} />
+      <Checkbox checked={existing} onChange={(event) => setExisting(event.target.checked)}>
         В файле уже есть другие серверы
-      </label>
+      </Checkbox>
       <CopyBlock key={text} text={text} label={existing ? 'Скопировать запись' : 'Скопировать JSON'} />
       <p className="mt-2 text-muted-foreground">
         {existing

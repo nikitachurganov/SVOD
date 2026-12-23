@@ -6,144 +6,81 @@
  */
 
 :root {
-  --brand-50: #ffede6;
-  --brand-100: #ffdbcc;
-  --brand-200: #ffb595;
-  --brand-300: #ff9c6e;
-  --brand-400: #ff7a45;
-  --brand-500: var(--core-orange-default);
-  --brand-600: #9a3412;
-  --brand-700: #b83d09;
-  --brand-800: #993107;
-  --brand-900: #7a2605;
-
-  --app-font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Page, panel and raised surfaces. */
+  --app-bg: var(--semantic-layers-page);
+  --app-surface: var(--surface-01-default);
+  --app-surface-elevated: var(--surface-01-default);
+  --app-field-hover-border: var(--app-border);
+  --app-field-focus-border: var(--primitive-icon-primary);
+  --app-scrollbar-thumb: var(--primitive-icon-disabled);
+  --app-scrollbar-hover: var(--primitive-icon-secondary);
+  --app-on-selected: var(--core-orange-extra-dark);
   --app-font-display: var(--app-font-text);
+  --app-title-sm: var(--text-lg);
+  --app-title-md: var(--text-xl);
+  --app-title-lg: var(--text-2xl);
 
   /* Controls, cards and containers */
-  --app-radius-xs: 8px;
-  --app-radius-sm: 12px;
-  --app-radius-md: 16px;
-  --app-radius-lg: 24px;
-  --app-radius-xl: 24px;
-  --app-control-xs: 24px;
-  --app-control-sm: 36px;
-  --app-control-md: 44px;
-  --app-control-lg: 64px;
-  --app-field-radius: var(--app-radius-sm);
+  --app-radius-xs: var(--radius-sm);
+  --app-radius-sm: var(--radius-md);
+  --app-radius-md: var(--radius-lg);
+  --app-radius-lg: var(--size-24);
+  --app-radius-xl: var(--size-24);
+  --app-control-sm: var(--control-sm-height);
+  --app-control-md: var(--control-md-height);
+  --app-control-lg: var(--control-lg-height);
+  --app-field-radius: var(--control-md-radius);
   --app-field-height: var(--app-control-md);
-  --app-field-padding: var(--app-space-5);
-  --app-radius-pill: 999px;
+  --app-field-padding: var(--control-md-padding);
 
   /* Elevation: only floating things get a shadow */
-  --app-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
-  --app-elevation-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
-  --app-elevation-3: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
+  --app-shadow-key: color-mix(in srgb, var(--core-gray-24) 30%, transparent);
+  --app-shadow-ambient: color-mix(in srgb, var(--core-gray-24) 15%, transparent);
+  --app-elevation-1: 0 1px 2px var(--app-shadow-key), 0 1px 3px 1px var(--app-shadow-ambient);
+  --app-elevation-2: 0 1px 2px var(--app-shadow-key), 0 2px 6px 2px var(--app-shadow-ambient);
+  --app-elevation-3: 0 1px 3px var(--app-shadow-key), 0 4px 8px 3px var(--app-shadow-ambient);
 
-  --app-sidebar-width: 272px;
-  --app-sidebar-collapsed-width: 72px;
-  --app-header-height: 64px;
+  --app-sidebar-width: var(--size-272);
+  --app-sidebar-collapsed-width: var(--size-72);
+  --app-header-height: var(--size-64);
 
-  --app-space-2: 0.25rem;
-  --app-space-3: 0.5rem;
-  --app-space-4: 0.75rem;
-  --app-space-5: 1rem;
-  --app-space-6: 1.5rem;
+  --app-space-2: var(--space-4px);
+  --app-space-3: var(--space-8px);
+  --app-space-4: var(--space-12px);
+  --app-space-5: var(--space-16px);
+  --app-space-6: var(--space-24px);
 }
 
-/* DNS UI neutrals. Keep SVOD's Figma primitives intact and map by role here.
-   Primary-surface is shared by gray fields and filled buttons on every backdrop. */
-:root {
-  --dns-background-primary: #f7f7f7;
-  --dns-background-secondary: #fff;
-  --dns-background-primary-surface: #f7f7f7;
-  --dns-background-secondary-surface: #fff;
-  --dns-background-neutral-light: #eee;
-  --dns-background-disabled: #eae8e8;
-  --dns-text-primary: #333;
-  --dns-text-secondary: #4e4e4e;
-  --dns-text-tertiary: #7d7c7c;
-  --dns-text-disabled: #bbb;
-  --dns-stroke-border: #d2d1d1;
-  --dns-stroke-border-light: #eee;
-  --dns-stroke-border-dark: #434242;
-  --dns-stroke-border-hover: #a7a5a5;
-  --dns-controls-transparency-gray: #00000026;
-  --dns-controls-hover-gray: #eae8e8;
-}
-
-html[data-theme='dark'] {
-  --dns-background-primary: #1f2020;
-  --dns-background-secondary: #181717;
-  --dns-background-primary-surface: #333;
-  --dns-background-secondary-surface: #353535;
-  --dns-background-neutral-light: #434242;
-  --dns-background-disabled: #434242;
-  --dns-text-primary: #fff;
-  --dns-text-secondary: #eee;
-  --dns-text-tertiary: #a7a5a5;
-  --dns-text-disabled: #696868;
-  --dns-stroke-border: #4e4e4e;
-  --dns-stroke-border-light: #494848;
-  --dns-stroke-border-dark: #696868;
-  --dns-stroke-border-hover: #7d7c7c;
-  --dns-controls-transparency-gray: #ffffff3d;
-  --dns-controls-hover-gray: #7d7c7c;
-}
-
-/* ── Light ─────────────────────────────────────────────────────────────── */
 :root,
 html[data-theme='light'] {
-  --app-neutral-ink: var(--core-black-default);
-  /* Canvas (page, header, side panel) and the white content panel on it */
-  --app-bg: var(--dns-background-primary);
-  --app-bg-hover: var(--primitive-background-hover);
-  --app-surface: var(--dns-background-secondary);
-  --app-surface-elevated: var(--dns-background-secondary-surface);
+  --app-neutral-ink: var(--primitive-text-always-dark);
+  --app-bg-hover: var(--surface-02-hover);
   /* Tiles, filled controls and their hover states */
-  --app-surface-accent: var(--primitive-background-subtle);
-  --app-surface-hover: var(--primitive-background-hover);
-  --app-surface-selected: var(--primitive-background-selected);
-  --app-surface-selected-hover: var(--primitive-background-selected-hover);
-  --app-highlight: var(--primitive-background-highlight);
-  --app-input-bg: var(--dns-background-secondary-surface);
-  --control-gray: var(--dns-background-primary-surface);
-  --control-gray-hover: var(--dns-background-neutral-light);
-  --control-gray-pressed: color-mix(in srgb, var(--app-neutral-ink) 6%, var(--control-gray-hover));
-  --app-field-disabled-bg: var(--dns-background-disabled);
-  --app-field-hover-bg: var(--control-gray-hover);
-  --app-field-hover-border: var(--dns-stroke-border-hover);
-  --app-field-focus-border: var(--dns-stroke-border-dark);
+  --app-surface-accent: var(--surface-02-default);
+  --app-surface-hover: var(--surface-01-hover);
+  --app-surface-pressed: var(--surface-01-pressed);
+  --app-surface-selected: var(--semantic-layers-brand-low);
+  --app-highlight: var(--semantic-layers-brand-low);
+  --app-input-bg: var(--app-surface-elevated);
+  --app-field-hover-bg: var(--surface-02-hover);
   --app-action-hover: var(--primitive-background-brand-hover);
   --app-action-pressed: var(--primitive-background-brand-pressed);
-  --app-contrast-action: var(--primitive-background-contrast);
-  --app-contrast-action-hover: var(--primitive-background-contrast-hover);
-  --app-contrast-action-pressed: var(--primitive-background-contrast-pressed);
-  --app-contrast-action-text: var(--primitive-text-inverse);
-  --app-pill-bg: var(--primitive-background-subtle);
+  --app-pill-bg: var(--surface-02-default);
   --app-pill-bg-focus: var(--app-surface);
-  /* Workspace surface behind cards */
-  --app-surface-dim: #f1f3f4;
 
-  --app-border: var(--dns-stroke-border);
-  --app-border-secondary: var(--dns-stroke-border-light);
   --app-border-strong: var(--primitive-border-strong);
 
-  --app-text: var(--dns-text-primary);
-  --app-text-secondary: var(--dns-text-secondary);
-  --app-text-placeholder: var(--dns-text-tertiary);
-  --app-text-disabled: var(--dns-text-disabled);
   --app-text-helper: var(--app-text-secondary);
   --app-text-error: var(--primitive-text-error);
   --app-text-on-brand: var(--primitive-text-on-brand);
 
   --app-primary: var(--primitive-background-brand);
-  --app-link: var(--primitive-text-brand);
-  --app-link-hover: var(--app-link);
-  --app-focus: var(--primitive-border-focus);
+  --app-link: var(--semantic-text-link);
+  --app-link-hover: var(--semantic-text-link-hover);
+  --app-focus: var(--button-focus-ring);
   /* Selected navigation and controls */
   --app-menu-active-bg: var(--app-surface-selected);
-  --app-menu-active-text: var(--app-link);
+  --app-menu-active-text: var(--app-on-selected);
 
   --app-success: var(--primitive-text-success);
   --app-warning: var(--primitive-text-warning);
@@ -151,8 +88,8 @@ html[data-theme='light'] {
   --app-sidebar-org-link: var(--app-link);
   --app-sidebar-org-link-hover: var(--app-link-hover);
   --app-error: var(--primitive-text-error);
-  --app-overlay: var(--primitive-overlay-scrim);
-  --app-shadow: var(--primitive-effect-shadow);
+  --app-overlay: var(--semantic-text-always-dark-secondary);
+  --app-shadow: color-mix(in srgb, var(--core-gray-19) 16%, transparent);
 
   --app-menu-radius: var(--app-radius-md);
   --app-menu-shadow: var(--app-elevation-2);
@@ -160,9 +97,8 @@ html[data-theme='light'] {
 
 /* ── Dark ──────────────────────────────────────────────────────────────── */
 html[data-theme='dark'] {
+  --app-on-selected: var(--core-orange-extra-light);
   --app-neutral-ink: var(--core-white-default);
-  --app-surface-dim: #131314;
-  --app-shadow: rgba(0, 0, 0, 0.45);
 
-  --app-menu-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 6px 2px rgba(0, 0, 0, 0.35);
+  --app-menu-shadow: 0 1px 2px color-mix(in srgb, var(--core-gray-24) 50%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--core-gray-24) 35%, transparent);
 }

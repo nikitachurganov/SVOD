@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { ReadOutlined } from '../../shared/ui/materialIcons';
 import { Link, useLocation } from 'react-router-dom';
@@ -86,14 +86,14 @@ export const AppContentHeader = ({
             closeProfile={() => onProfileOpenChange(false)}
           />
         )}
-        {!standalone && <Tooltip title="Пройти обучение">
+        {!standalone && <AppTooltip title="Пройти обучение">
           <Button
             type="text"
             icon={<ReadOutlined />}
             aria-label="Пройти обучение"
             onClick={() => void startTour()}
           />
-        </Tooltip>}
+        </AppTooltip>}
         {standalone && <AccountControls withSettings={showBrand} />}
       </div>
     </div>

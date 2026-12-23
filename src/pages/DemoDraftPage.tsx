@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Result, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Result } from '@/components/ui/display';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import axios from 'axios';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -14,7 +15,7 @@ const LANDING_URL = 'https://svodservice.ru';
 
 const FullPageSpin = () => (
   <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-    <Spin size="large" />
+    <Loading size="large" />
   </div>
 );
 

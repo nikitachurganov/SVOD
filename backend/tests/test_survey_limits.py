@@ -52,6 +52,7 @@ class LimitsCase(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.session = MagicMock()
         self.session.commit = AsyncMock()
+        self.session.execute = AsyncMock()
         self.user = SimpleNamespace(id=uuid.uuid4())
         self.ent = ent()
         patch.object(
@@ -60,6 +61,8 @@ class LimitsCase(unittest.IsolatedAsyncioTestCase):
             AsyncMock(side_effect=lambda *args, **kwargs: self.ent),
         ).start()
         patch.object(billing_guard.settings, "BILLING_ENFORCE", True).start()
+        # This suite mocks the individual plan, independent of local team billing settings.
+        patch.object(billing_guard.settings, "TEAM_BILLING_ENABLED", False).start()
 
         repo = survey_service.survey_repository
         self.open_count = patch.object(repo, "count_open_surveys_for_owner", AsyncMock(return_value=0)).start()
@@ -73,6 +76,8 @@ class LimitsCase(unittest.IsolatedAsyncioTestCase):
         patch.object(survey_service, "_to_detail", MagicMock(return_value="detail")).start()
 
         self.survey = SimpleNamespace(
+            created_by_user_id=self.user.id,
+            is_welcome=False,
             id=uuid.uuid4(),
             name="Опрос",
             pages=pages(5),
@@ -80,6 +85,9 @@ class LimitsCase(unittest.IsolatedAsyncioTestCase):
             organization_id=uuid.uuid4(),
             ai_summary=None,
         )
+        self.record_publication = patch.object(
+            survey_service.user_repository, "record_first_publication", AsyncMock(return_value=None)
+        ).start()
         patch.object(survey_service, "_get_for_member", AsyncMock(return_value=self.survey)).start()
         self.addCleanup(patch.stopall)
 
@@ -127,6 +135,7 @@ class ProjectLimitTests(LimitsCase):
             project_id=None,
             name="Опрос",
             description=None,
+            creation_method='manual',
             pages=pages(5),
             methodology_meta=None,
             anonymous=True,
@@ -194,6 +203,30 @@ class UpdateSurveyLimitTests(LimitsCase):
 
 
 class PublishLimitTests(LimitsCase):
+    async def test_only_first_own_publication_in_first_week_is_flagged(self):
+        self.record_publication.side_effect = [datetime.now(timezone.utc) - timedelta(days=6), None]
+        with patch.object(survey_service, "_to_detail", side_effect=lambda *_: SimpleNamespace(first_publication_7d=False)):
+            self.assertTrue((await self.publish()).first_publication_7d)
+            self.assertFalse((await self.publish()).first_publication_7d)
+            self.survey.id = uuid.uuid4()
+            self.survey.status = "draft"
+            self.assertFalse((await self.publish()).first_publication_7d)
+        self.assertEqual(self.record_publication.await_count, 2)
+
+    async def test_late_publication_is_recorded_but_not_flagged(self):
+        self.record_publication.return_value = datetime.now(timezone.utc) - timedelta(days=7)
+        self.assertEqual(await self.publish(), "detail")
+        self.record_publication.assert_awaited_once()
+
+    async def test_welcome_and_teammate_surveys_do_not_consume_first_publication(self):
+        self.survey.is_welcome = True
+        await self.publish()
+        self.survey.is_welcome = False
+        self.survey.created_by_user_id = uuid.uuid4()
+        self.survey.status = "draft"
+        await self.publish()
+        self.record_publication.assert_not_awaited()
+
     async def publish(self, status="open"):
         return await survey_service.set_status(self.session, self.user, str(self.survey.id), status)
 
@@ -211,6 +244,7 @@ class PublishLimitTests(LimitsCase):
 
         self.assertEqual(ctx.exception.detail["limit"], "active_surveys")
         self.assertEqual(self.survey.status, "draft")
+        self.record_publication.assert_not_awaited()
 
     async def test_a_survey_that_is_already_open_does_not_count_against_itself(self):
         self.survey.status = "open"
@@ -322,7 +356,7 @@ class FeatureLimitTests(LimitsCase):
         patch.object(survey_service.survey_answers, "build_csv", MagicMock(return_value="a;b")).start()
         self.assertEqual(
             await survey_service.export_responses_csv(self.session, self.user, str(self.survey.id)),
-            ("Опрос", "a;b"),
+            ("Опрос", "a;b".encode("utf-8-sig")),
         )
 
     async def test_the_ai_chat_is_told_whether_it_may_build_a_crosstab(self):

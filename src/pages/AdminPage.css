@@ -8,13 +8,13 @@
    design scopes that rule with html[data-design], hence the longer selector to outweigh it. */
 html .app-surveys-shell .registry-page.registry-page--wide .registry-page__header,
 html .app-surveys-shell .registry-page.registry-page--wide .registry-page__content {
-  padding-inline: 24px;
+  padding-inline: var(--space-24px);
 }
 
 @media (max-width: 767px) {
   html .app-surveys-shell .registry-page.registry-page--wide .registry-page__header,
   html .app-surveys-shell .registry-page.registry-page--wide .registry-page__content {
-    padding-inline: 16px;
+    padding-inline: var(--space-16px);
   }
 }
 
@@ -22,8 +22,8 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--space-8px);
+  margin-bottom: var(--space-12px);
 }
 
 /* The search gives up width first, so the row holds in one line on a laptop */
@@ -41,7 +41,7 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
 .admin-filters__checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-4px) var(--space-12px);
   white-space: nowrap;
 }
 
@@ -55,31 +55,24 @@ html .app-surveys-shell .registry-page.registry-page--wide .registry-page__conte
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8px);
   min-width: 0;
 }
-
-/* In the new design the fields look like the buttons beside them, at rest and under the pointer:
-   a pale frame that does not change, and a grey fill on hover. Focus keeps antd's own colours.
-   The dark theme's buttons take the stronger border. */
-html[data-design='new'] .admin-filters--split .ant-input-affix-wrapper:not(:focus-within),
-html[data-design='new'] .admin-filters--split .ant-select-outlined:not(.ant-select-focused) {
+html[data-design='new'] .admin-filters--split .sv-box:not(:focus-within) {
   border-color: var(--app-border-secondary);
 }
 
-html[data-design='new'][data-theme='dark'] .admin-filters--split .ant-input-affix-wrapper:not(:focus-within),
-html[data-design='new'][data-theme='dark'] .admin-filters--split .ant-select-outlined:not(.ant-select-focused) {
+html[data-design='new'][data-theme='dark'] .admin-filters--split .sv-box:not(:focus-within) {
   border-color: var(--app-border);
 }
 
-html[data-design='new'] .admin-filters--split .ant-input-affix-wrapper:hover:not(:focus-within),
-html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.ant-select-focused) {
+html[data-design='new'] .admin-filters--split .sv-box:hover:not(:focus-within) {
   background-color: var(--fill-hover);
 }
 
 /* Under the fields the boxes are as tall as a field, so the second line reads as a line of controls */
 .admin-filters__main .admin-filters__checks {
-  min-height: 40px;
+  min-height: var(--size-40);
   align-items: center;
   align-content: center;
 }
@@ -88,13 +81,9 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
    pagination stays in view. A phone keeps the page scroll: its filters alone take half the screen. */
 @media (min-width: 768px) {
   .registry-page--fill .registry-page__content,
-  .registry-page--fill .registry-page__card.ant-card,
-  .registry-page--fill .registry-page__card > .ant-card-body,
-  .admin-table,
-  .admin-table > .ant-spin,
-  .admin-table .ant-spin-container,
-  .admin-table .ant-table,
-  .admin-table .ant-table-container {
+.registry-page--fill .registry-page__card[data-slot="card"],
+.registry-page--fill .registry-page__card > [data-slot="card-content"],
+.admin-table {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -110,13 +99,13 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
   }
 
   /* Both directions scroll here, so the sideways scrollbar is always at hand too */
-  .admin-table .ant-table-content {
+  .admin-table .sv-table-content {
     flex: 1;
     min-height: 0;
     overflow: auto !important;
   }
 
-  .admin-table .ant-table-thead > tr > th {
+  .admin-table .sv-table-thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 3;
@@ -124,61 +113,58 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
     background: var(--app-surface) !important;
   }
 
-  .admin-table .ant-table-pagination.ant-pagination {
+  .admin-table .sv-table-pagination.sv-pagination {
     flex-shrink: 0;
-    margin-top: 12px;
+    margin-top: var(--space-12px);
   }
 }
-
-/* The rows-per-page select stands at the left end of the footer, the pages stay on the right.
-   antd hides it on narrow screens; here it stays. */
-.admin-table .ant-pagination .ant-pagination-options {
+.admin-table .sv-pagination .sv-pagination-options {
   display: inline-block;
   order: -1;
   margin-inline: 0 auto;
 }
 
 .admin-section {
-  margin: 20px 0 8px;
-  font-size: 14px;
+  margin: var(--space-20px) 0 var(--space-8px);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--app-text);
 }
 
 .admin-usage {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4px);
 }
 
 .admin-usage__head {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12px);
   font-size: 13px;
 }
 
 .admin-team {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  margin-bottom: 8px;
+  gap: var(--space-4px);
+  padding: var(--space-12px);
+  margin-bottom: var(--space-8px);
   font-size: 13px;
   border: 1px solid var(--app-border, rgba(127, 127, 127, 0.25));
-  border-radius: 8px;
+  border-radius: var(--app-radius-xs, 8px);
 }
 
 .admin-team__head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8px);
 }
 
 .admin-overrides {
-  margin-top: 8px;
+  margin-top: var(--space-8px);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 0;
+  gap: var(--space-4px) 0;
   align-items: center;
 }
 
@@ -189,14 +175,14 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
 .admin-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12px);
 }
 
 .admin-actions__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12px);
 }
 
 .admin-events {
@@ -206,7 +192,7 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
 }
 
 .admin-events__item {
-  padding: 8px 0;
+  padding: var(--space-8px) 0;
   border-bottom: 1px solid var(--app-border-secondary);
 }
 
@@ -215,17 +201,17 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
 }
 
 .admin-stats__group {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-8px);
 }
 
 .admin-stats__group .admin-section {
-  margin-top: 8px;
+  margin-top: var(--space-8px);
 }
 
 .admin-stats__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
+  gap: var(--space-12px);
 }
 
 /* The title of the group and the period switch of its charts */
@@ -234,8 +220,8 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin: 8px 0;
+  gap: var(--space-8px);
+  margin: var(--space-8px) 0;
 }
 
 .admin-stats__head .admin-section {
@@ -245,13 +231,13 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
 .admin-chart-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--space-12px);
+  margin-bottom: var(--space-12px);
 }
 
 /* The drawer never exceeds the screen on a phone */
-.admin-drawer .ant-drawer-content-wrapper {
-  max-width: 100vw;
+.admin-drawer.sv-drawer {
+  max-width: calc(100vw - 32px);
 }
 
 @media (max-width: 767px) {
@@ -275,7 +261,7 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
 /* The column picker and the export sit at the right end of the filter row */
 .admin-filters__end {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8px);
   margin-left: auto;
 }
 
@@ -291,7 +277,7 @@ html[data-design='new'] .admin-filters--split .ant-select-outlined:hover:not(.an
   .admin-filters__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-8px);
     min-width: 0;
     margin-right: auto;
   }

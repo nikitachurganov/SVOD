@@ -112,7 +112,7 @@ function DropdownMenuItem({
         itemClass,
         "group/dropdown-menu-item",
         variant === "destructive"
-          ? "text-red-500"
+          ? "text-destructive"
           : "focus:text-foreground hover:text-foreground data-[highlighted]:text-foreground",
         className
       )}
@@ -232,7 +232,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("my-1.5 h-px bg-black/10 dark:bg-white/10", className)}
+      className={cn("my-2 h-px bg-border", className)}
       {...props}
     />
   )

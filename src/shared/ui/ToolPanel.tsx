@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
-import { ScrollArea } from 'radix-ui';
+import { Input } from '@/components/ui/fields/text';
+import { SearchOutlined } from '@/shared/ui/materialIcons';
+import { AppScrollArea } from '@/shared/ui/AppScrollArea';
 import { DraggableFieldItem } from './form-builder/DraggableFieldItem';
 import { ResearchSearchField } from './survey/ResearchSearchField';
 import { IS_CLASSIC } from '../config/design';
@@ -12,17 +12,17 @@ import './ToolPanel.css';
 // the group names are Caption in sentence case (capitals are kept for short badges only)
 const PANEL_TITLE_STYLE: CSSProperties = {
   fontFamily: 'var(--app-font-display)',
-  fontSize: 16,
-  lineHeight: '24px',
-  fontWeight: 500,
+  fontSize: 'var(--text-base)',
+  lineHeight: 'var(--text-base--line-height)',
+  fontWeight: 'var(--font-medium)',
   color: 'var(--app-text)',
 };
 const GROUP_LABEL_STYLE: CSSProperties = {
   display: 'block',
-  fontSize: 12,
-  lineHeight: '16px',
-  fontWeight: 500,
-  marginBottom: 8,
+  fontSize: 'var(--text-xs)',
+  lineHeight: 'var(--text-xs--line-height)',
+  fontWeight: 'var(--font-medium)',
+  marginBottom: 'var(--space-8px)',
   color: 'var(--app-text-secondary)',
 };
 const CLASSIC_GROUP_LABEL_STYLE: CSSProperties = {
@@ -45,6 +45,10 @@ interface FieldGroupMeta {
   iconBg: string;
 }
 
+function fieldAccent(color: string) {
+  return { iconColor: color, iconBg: `color-mix(in srgb, ${color} 15%, transparent)` };
+}
+
 const FIELD_GROUP_META: Record<string, FieldGroupMeta> = {
   'Структура': {
     type: 'structure',
@@ -57,38 +61,35 @@ const FIELD_GROUP_META: Record<string, FieldGroupMeta> = {
     type: 'basic',
     label: 'Основные поля',
     icon: 'material-symbols:text-fields-rounded',
-    iconColor: 'var(--app-link)',
+    iconColor: IS_CLASSIC ? 'var(--app-link)' : 'var(--semantic-icon-brand)',
     iconBg: 'var(--app-highlight)',
   },
   'Контактная информация': {
     type: 'contact',
     label: 'Контактная информация',
     icon: 'material-symbols:person-rounded',
-    iconColor: 'var(--app-success)',
-    iconBg: 'color-mix(in srgb, var(--app-success) 15%, transparent)',
+    ...fieldAccent(IS_CLASSIC ? 'var(--app-success)' : 'var(--semantic-surface-success)'),
   },
   'Дата и время': {
     type: 'datetime',
     label: 'Дата и время',
     icon: 'material-symbols:calendar-today-rounded',
-    iconColor: 'var(--app-warning)',
-    iconBg: 'color-mix(in srgb, var(--app-warning) 15%, transparent)',
+    ...fieldAccent(IS_CLASSIC ? 'var(--app-warning)' : 'var(--semantic-surface-warning)'),
   },
   'Поля загрузки файлов': {
     type: 'file',
     label: 'Поля загрузки файлов',
     icon: 'material-symbols:upload-file-rounded',
-    iconColor: 'var(--app-info)',
-    iconBg: 'color-mix(in srgb, var(--app-info) 15%, transparent)',
+    ...fieldAccent(IS_CLASSIC ? 'var(--app-info)' : 'var(--semantic-surface-blue)'),
   },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface FieldTypeItem {
+export interface FieldTypeItem {
   key: string;
   label: string;
-  iconName: string;
+  iconName: string | import('lucide-react').LucideIcon;
   category: string;
 }
 
@@ -115,9 +116,12 @@ const ALL_FIELDS: FieldTypeItem[] = [
   { key: 'fileDocument', label: 'Документы', iconName: 'material-symbols:docs-rounded', category: 'Поля загрузки файлов' },
 ];
 
-const CATEGORIES = [...new Set(ALL_FIELDS.map((f) => f.category))];
-
 interface ToolPanelProps {
+  items?: FieldTypeItem[];
+  title?: string;
+  iconColor?: string;
+  searchPlaceholder?: string;
+  clickToAdd?: boolean;
   searchBackground?: FieldBackground;
   isCompact?: boolean;
   onFieldAdd?: (fieldKey: string) => void;
@@ -128,6 +132,11 @@ interface ToolPanelProps {
 }
 
 export const ToolPanel = ({
+  items = ALL_FIELDS,
+  title = 'Поля формы',
+  iconColor,
+  searchPlaceholder,
+  clickToAdd = false,
   searchBackground = 'gray',
   isCompact = false,
   onFieldAdd,
@@ -140,8 +149,8 @@ export const ToolPanel = ({
     const query = search.toLowerCase().trim();
     const result: Record<string, FieldTypeItem[]> = {};
 
-    for (const category of CATEGORIES) {
-      const fields = ALL_FIELDS.filter(
+    for (const category of new Set(items.map((item) => item.category))) {
+      const fields = items.filter(
         (f) =>
           f.category === category &&
           (allowTextBlock || f.key !== 'textBlock') &&
@@ -153,7 +162,7 @@ export const ToolPanel = ({
     }
 
     return result;
-  }, [search, allowTextBlock]);
+  }, [search, allowTextBlock, items]);
 
   const hasResults = Object.keys(groupedByCategory).length > 0;
   // Beside the canvas the title and the search stay put and only the list of fields scrolls;
@@ -173,8 +182,8 @@ export const ToolPanel = ({
           style={{
             display: 'grid',
             gridTemplateColumns: isCompact ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-            rowGap: 4,
-            columnGap: 8,
+            rowGap: 'var(--space-4px)',
+            columnGap: 'var(--space-8px)',
           }}
         >
           {fields.map((item) => {
@@ -185,10 +194,11 @@ export const ToolPanel = ({
                 fieldKey={item.key}
                 label={item.label}
                 iconName={item.iconName}
-                iconColor={meta?.iconColor}
+                iconColor={iconColor ?? meta?.iconColor}
                 iconBackground={meta?.iconBg}
                 onDoubleClickAdd={onFieldAdd}
                 tapToAdd={tapToAdd}
+                clickToAdd={clickToAdd}
               />
             );
           })}
@@ -196,7 +206,7 @@ export const ToolPanel = ({
       </div>
     ))
   ) : (
-    <div style={{ padding: '24px 16px', textAlign: 'center' }}>
+    <div style={{ padding: 'var(--space-24px) var(--space-16px)', textAlign: 'center' }}>
       <span style={{ color: 'var(--app-text-secondary)' }}>Поля не найдены</span>
     </div>
   );
@@ -208,7 +218,7 @@ export const ToolPanel = ({
         padding: pinHeader ? 0 : padding,
         flexDirection: 'column',
         alignItems: 'flex-start',
-        gap: 16,
+        gap: 'var(--space-16px)',
         alignSelf: 'stretch',
         ...(pinHeader ? { flex: 1, minHeight: 0 } : null),
       }}
@@ -217,7 +227,7 @@ export const ToolPanel = ({
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 'var(--space-12px)',
           alignSelf: 'stretch',
           ...(pinHeader ? {
             flexShrink: 0,
@@ -226,39 +236,25 @@ export const ToolPanel = ({
           } : null),
         }}
       >
-        <span className={pinHeader && !IS_CLASSIC ? 'flex h-9 items-center' : undefined}
-          style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>Поля формы</span>
+        {title && <span className={pinHeader && !IS_CLASSIC ? 'flex h-9 items-center' : undefined}
+          style={IS_CLASSIC ? { fontWeight: 600, fontSize: 14 } : PANEL_TITLE_STYLE}>{title}</span>}
         {IS_CLASSIC ? (
-          <Input size="small" prefix={<SearchOutlined aria-hidden />} allowClear
-            placeholder="Поиск поля" aria-label="Поиск по полям формы"
+          <Input size="small" prefix={<SearchOutlined aria-hidden />} allowClear onClear={() => setSearch('')}
+            placeholder={searchPlaceholder ?? 'Поиск поля'} aria-label={searchPlaceholder ?? 'Поиск по полям формы'}
             value={search} onChange={(event) => setSearch(event.target.value)} />
         ) : (
-          <ResearchSearchField background={searchBackground} clearable
-            placeholder="Поиск поля" aria-label="Поиск по полям формы"
+          <ResearchSearchField background={searchBackground} clearable className="[&>svg]:text-[color:var(--primitive-icon-primary)]"
+            placeholder={searchPlaceholder ?? 'Поиск по вопросам'} aria-label={searchPlaceholder ?? 'Поиск по полям формы'}
             value={search} onChange={setSearch} />
         )}
       </div>
 
       {pinHeader ? (
-        <ScrollArea.Root className="tool-panel__scroll" type="auto" style={{ marginInline: inlinePadding }}>
-          <ScrollArea.Viewport
-            className="tool-panel__viewport"
-            role="region"
-            aria-label="Список полей формы"
-            tabIndex={0}
-            disableImplicitContentElement
-          >
-            <ScrollArea.Content
-              className="tool-panel__groups"
-              style={{ display: 'flex', paddingBlockEnd: padding }}
-            >
-              {fieldGroups}
-            </ScrollArea.Content>
-          </ScrollArea.Viewport>
-          <ScrollArea.Scrollbar className="app-scrollbar" orientation="vertical">
-            <ScrollArea.Thumb className="app-scrollbar__thumb" />
-          </ScrollArea.Scrollbar>
-        </ScrollArea.Root>
+        <AppScrollArea label="Список полей формы" className="tool-panel__scroll" style={{ marginInline: inlinePadding }}
+          viewportProps={{ className: 'tool-panel__viewport' }}
+          contentProps={{ className: 'tool-panel__groups', style: { display: 'flex', paddingBlockEnd: padding } }}>
+          {fieldGroups}
+        </AppScrollArea>
       ) : <div className="tool-panel__groups">{fieldGroups}</div>}
     </div>
   );

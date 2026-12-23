@@ -127,11 +127,14 @@ async def _save_draft(
     return token
 
 
-async def generate(session: AsyncSession, prompt: str) -> LandingDemoResponse:
+async def generate(
+    session: AsyncSession, prompt: str, *, reasoning_effort: str | None = None
+) -> LandingDemoResponse:
     prompt = prompt.strip()
     built = await survey_ai_builder_service.build_survey(
         SurveyAiBuildRequest(messages=[{"role": "user", "content": prompt}]),
         max_questions=settings.LANDING_DEMO_MAX_QUESTIONS,
+        reasoning_effort=reasoning_effort,
     )
     questions = to_landing_questions(built.pages or [])
     if not questions:
@@ -161,7 +164,7 @@ async def create_survey_from_draft(
     session: AsyncSession, user: User, draft_id: str, organization_id: str
 ) -> SurveyDetail:
     """The draft becomes a survey of the person; opening the link again leads to the same survey."""
-    draft = await session.get(LandingDemoDraft, draft_id)
+    draft = await session.get(LandingDemoDraft, draft_id, with_for_update=True)
     if draft is not None and draft.survey_id is not None:
         if draft.claimed_by_user_id == user.id:
             return await survey_service.get_survey(session, user, str(draft.survey_id))
@@ -184,6 +187,7 @@ async def create_survey_from_draft(
             pages=draft.pages,
             methodology_meta=draft.methodology_meta,
         ),
+        method="demo", commit=False,
     )
     draft.survey_id = uuid.UUID(survey.id)
     draft.claimed_by_user_id = user.id

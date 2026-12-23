@@ -15,7 +15,7 @@ type Args = {
 function SearchDemo({ filled, disabled, ...props }: Args) {
   const [value, setValue] = useState(filled ? 'Исследование' : '');
   return (
-    <fieldset disabled={disabled} className="w-[300px] max-w-full border-0 p-0">
+    <fieldset disabled={disabled} className="w-[280px] min-w-0 max-w-full border-0 p-0">
       <ResearchSearchField {...props} value={value} onChange={setValue} />
     </fieldset>
   );

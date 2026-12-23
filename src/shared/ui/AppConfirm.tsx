@@ -1,5 +1,4 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { Popconfirm as AntPopconfirm, type ModalFuncProps } from 'antd';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,20 +15,30 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { IS_CLASSIC } from '../config/design';
-import { AppButton } from './AppButton';
+import { AppButton, type AppButtonProps } from './AppButton';
 
-/**
- * Confirmations of the whole app, with antd's props. The production design (IS_CLASSIC) keeps antd;
- * the new design draws them with shadcn: Popconfirm as a Popover; Modal.confirm as an AlertDialog
- * (opened by confirmDialog.tsx).
- */
-
-import { okLook, runHandler } from './confirmHelpers';
+import { okLook, runHandler, type ConfirmOptions } from './confirmHelpers';
 
 // ---------------------------------------------------------------- Popconfirm
 
-export type AppPopconfirmProps = ComponentProps<typeof AntPopconfirm>;
+export type AppPopconfirmProps = {
+  title: ReactNode | (() => ReactNode);
+  description?: ReactNode | (() => ReactNode);
+  children: ReactNode;
+  okText?: ReactNode;
+  cancelText?: ReactNode;
+  okType?: ConfirmOptions['okType'];
+  okButtonProps?: AppButtonProps;
+  cancelButtonProps?: AppButtonProps;
+  showCancel?: boolean;
+  onConfirm?: () => unknown;
+  onCancel?: () => void;
+  disabled?: boolean;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  placement?: string;
+};
 
 const sideOf = (placement: AppPopconfirmProps['placement']) => {
   const side = String(placement ?? 'top');
@@ -39,11 +48,11 @@ const sideOf = (placement: AppPopconfirmProps['placement']) => {
   return 'top';
 };
 
-/** Props a wrapper such as antd's Tooltip puts on its child; they have to reach the trigger element */
+/** Props a wrapper such as a tooltip puts on its child; they have to reach the trigger element */
 const isTriggerProp = (key: string) =>
   key === 'ref' || key === 'className' || key === 'style' || /^on(Mouse|Pointer|Focus|Blur|Context)/.test(key);
 
-const AppPopconfirmNew = (props: AppPopconfirmProps) => {
+export const AppPopconfirm = (props: AppPopconfirmProps) => {
   const {
     title,
     description,
@@ -120,14 +129,12 @@ const AppPopconfirmNew = (props: AppPopconfirmProps) => {
   );
 };
 
-export const AppPopconfirm = (props: AppPopconfirmProps) =>
-  IS_CLASSIC ? <AntPopconfirm {...props} /> : <AppPopconfirmNew {...props} />;
 
 // ---------------------------------------------------------------- Modal.confirm
 
 const CLOSE_ANIMATION_MS = 200;
 
-export const ConfirmDialog = ({ config, onClosed }: { config: ModalFuncProps; onClosed: () => void }) => {
+export const ConfirmDialog = ({ config, onClosed }: { config: ConfirmOptions; onClosed: () => void }) => {
   const {
     title,
     content,
@@ -151,7 +158,7 @@ export const ConfirmDialog = ({ config, onClosed }: { config: ModalFuncProps; on
 
   const close = () => setOpen(false);
 
-  // antd: a handler that takes an argument gets `close` and decides itself when to close
+  // A handler that takes an argument gets `close` and decides itself when to close
   const ok = async () => {
     if (onOk && onOk.length > 0) {
       onOk(close);

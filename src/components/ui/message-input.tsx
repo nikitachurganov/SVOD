@@ -89,7 +89,7 @@ export function MessageInput({
         </div>
         <div className="message-input__actions">
           {onAttach && (
-            <IconButton type="button" className="size-8 text-muted-foreground" variant="filled"
+            <IconButton type="button" className="size-8 text-muted-foreground" variant="secondary"
               aria-label="Прикрепить файл" disabled={locked} onClick={onAttach}>
               <Paperclip />
             </IconButton>

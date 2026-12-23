@@ -1,4 +1,8 @@
-import { Input, InputNumber, Select, Switch } from 'antd';
+import { Input } from '@/components/ui/input';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { InputNumber } from '@/components/ui/fields/text';
+import { Select } from '@/components/ui/fields/select';
+import { Switch } from '@/components/ui/fields/choices';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import {
   DEFAULT_ADDRESS_CONFIG,
@@ -33,7 +37,7 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
       field.config,
     );
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 'var(--space-12px)' }}>
         <Input
           size="small"
           placeholder="Плейсхолдер страны"
@@ -60,8 +64,8 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
   if (field.type === 'location') {
     const config = mergeConfig<LocationFieldConfig>(DEFAULT_LOCATION_CONFIG, field.config);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
-        <Select
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 'var(--space-12px)' }}>
+        <OptionsSelect
           size="small"
           value={config.mode}
           options={[
@@ -79,25 +83,25 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
         />
         <Select
           size="small"
-          allowClear
+          allowClear onClear={() => updateConfig({ defaultCountry: undefined })}
           placeholder="Страна по умолчанию"
           value={config.defaultCountry}
           options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))}
           onChange={(defaultCountry) => updateConfig({ defaultCountry })}
         />
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
           <Switch
             size="small"
             checked={config.searchable ?? true}
             onChange={(searchable) => updateConfig({ searchable })}
           />
-          <span style={{ fontSize: 12 }}>Поиск</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Поиск</span>
           <Switch
             size="small"
             checked={config.allowCustomValue ?? false}
             onChange={(allowCustomValue) => updateConfig({ allowCustomValue })}
           />
-          <span style={{ fontSize: 12 }}>Свой ввод</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Свой ввод</span>
         </div>
       </div>
     );
@@ -106,8 +110,8 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
   if (field.type === 'rating') {
     const config = mergeConfig<RatingFieldConfig>(DEFAULT_RATING_CONFIG, field.config);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
-        <Select
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 'var(--space-12px)' }}>
+        <OptionsSelect
           size="small"
           value={config.ratingVariant}
           options={[
@@ -125,7 +129,7 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
           }}
         />
         {config.ratingVariant !== 'nps' ? (
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8px)' }}>
             <InputNumber
               size="small"
               min={0}
@@ -158,19 +162,19 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
           value={config.rightLabel ?? ''}
           onChange={(e) => updateConfig({ rightLabel: e.target.value })}
         />
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
           <Switch
             size="small"
             checked={config.showValue ?? true}
             onChange={(showValue) => updateConfig({ showValue })}
           />
-          <span style={{ fontSize: 12 }}>Показывать значение</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Показывать значение</span>
           <Switch
             size="small"
             checked={config.allowClear ?? true}
             onChange={(allowClear) => updateConfig({ allowClear })}
           />
-          <span style={{ fontSize: 12 }}>Сброс</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Сброс</span>
         </div>
       </div>
     );
@@ -179,14 +183,14 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
   if (field.type === 'address') {
     const config = mergeConfig<AddressFieldConfig>(DEFAULT_ADDRESS_CONFIG, field.config);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 'var(--space-12px)' }}>
         <Input
           size="small"
           placeholder="Placeholder"
           value={config.placeholder ?? ''}
           onChange={(e) => updateConfig({ placeholder: e.target.value })}
         />
-        <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           Подсказки: Яндекс Карты
         </div>
         <InputNumber
@@ -203,13 +207,13 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
           value={config.minSearchLength ?? 3}
           onChange={(minSearchLength) => updateConfig({ minSearchLength: minSearchLength ?? 3 })}
         />
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
           <Switch
             size="small"
             checked={config.allowManualInput ?? true}
             onChange={(allowManualInput) => updateConfig({ allowManualInput })}
           />
-          <span style={{ fontSize: 12 }}>Ручной ввод</span>
+          <span style={{ fontSize: 'var(--text-xs)' }}>Ручной ввод</span>
         </div>
       </div>
     );

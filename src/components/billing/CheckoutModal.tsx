@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Radio } from 'antd';
+import { Radio } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { useNotifications } from '../../shared/context/notifications.context';
@@ -119,15 +119,14 @@ export const CheckoutModal = ({
       onCancel={busy ? undefined : onClose}
       onOk={() => void pay()}
       okButtonProps={{ disabled: !agreed }}
-      destroyOnHidden
     >
-      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-text-secondary)' }}>
+      <p style={{ margin: '0 0 var(--space-16px)', fontSize: 13, color: 'var(--app-text-secondary)' }}>
         Защищённая страница платёжного сервиса ЮKassa откроется в новой вкладке. После оплаты тариф
         включится сразу.
       </p>
-      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 'var(--space-16px)' }} /> : null}
       {seatMode && plans && term !== 'one_off' ? (
-        <div className="seat-config" style={{ marginTop: 0, marginBottom: 12 }}>
+        <div className="seat-config" style={{ marginTop: 0, marginBottom: 'var(--space-12px)' }}>
           <span className="seat-config__label">Мест в команде</span>
           <SeatStepper value={seats} onChange={setSeats} max={plans.max_seats} disabled={busy} />
         </div>
@@ -135,7 +134,7 @@ export const CheckoutModal = ({
       <Radio.Group
         value={term}
         onChange={(event) => setTerm(event.target.value as PlanRequestTerm)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}
       >
         <Radio value="month">
           «Исследователь» на месяц

@@ -67,10 +67,9 @@ export const PaywallModalHost = () => {
           close();
           navigate('/plans');
         }}
-        destroyOnHidden
       >
         <p style={{ margin: 0 }}>{error.message}</p>
-        <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <p style={{ margin: 'var(--space-12px) 0 0', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           {suspended
             ? 'Всё, что вы уже сделали, сохранено, остальные инструменты работают. Пакет за 99 ₽ добавляет 500 000 Токенов+ без срока. Оплачивает владелец команды.'
             : 'Всё, что вы уже сделали, сохранено. Тарифы и пакеты подключаются для команды, оплачивает владелец.'}
@@ -88,10 +87,9 @@ export const PaywallModalHost = () => {
         title={error?.limit === 'ai_member_tokens' ? 'Личный лимит исчерпан' : 'Кредиты команды закончились'}
         okText="Понятно"
         cancelButtonProps={{ style: { display: 'none' } }}
-        destroyOnHidden
       >
         <p style={{ margin: 0 }}>{error?.message}</p>
-        <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <p style={{ margin: 'var(--space-12px) 0 0', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           Всё, что вы уже сделали, сохранено. Кредиты общие для команды: владелец может докупить пакет кредитов, добавить
           места или поднять ваш личный лимит. Напишите ему.
         </p>
@@ -116,10 +114,9 @@ export const PaywallModalHost = () => {
         close();
         navigate(canUpgrade ? '/plans' : '/profile?tab=subscription');
       }}
-      destroyOnHidden
     >
       <p style={{ margin: 0 }}>{error?.message}</p>
-      <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--app-text-secondary)' }}>
+      <p style={{ margin: 'var(--space-12px) 0 0', fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
         {error?.limit === 'ai_tokens'
           ? canUpgrade
             ? 'Всё, что вы уже сделали, сохранено. Тариф «Исследователь» даёт больше кредитов каждый месяц, а разового доступа «Тест» хватит на один большой тест.'

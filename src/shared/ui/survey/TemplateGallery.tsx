@@ -24,44 +24,44 @@ const TOPIC_BY_TEMPLATE = new Map(TEMPLATE_TOPICS.flatMap(({ title, ids }) => id
 /** At rest the panels are pale. Over the grey hover of the card they would sink into it, so on hover
  *  each one turns solid in its own colour, and the details inside step up with it. */
 const PANEL = {
-  orange: 'border-orange-200/40 bg-orange-50/50 group-hover:border-orange-300 group-hover:bg-orange-100 dark:border-orange-900/40 dark:bg-orange-950/20 dark:group-hover:border-orange-700/70 dark:group-hover:bg-orange-950',
-  emerald: 'border-emerald-200/40 bg-emerald-50/50 group-hover:border-emerald-300 group-hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:group-hover:border-emerald-700/70 dark:group-hover:bg-emerald-950',
-  amber: 'border-amber-200/40 bg-amber-50/50 group-hover:border-amber-300 group-hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/20 dark:group-hover:border-amber-700/70 dark:group-hover:bg-amber-950',
-  purple: 'border-purple-200/40 bg-purple-50/50 group-hover:border-purple-300 group-hover:bg-purple-100 dark:border-purple-900/40 dark:bg-purple-950/20 dark:group-hover:border-purple-700/70 dark:group-hover:bg-purple-950',
+  orange: 'border-primary/20 bg-selected/50 group-hover:border-primary/50 group-hover:bg-selected',
+  emerald: 'border-success/20 bg-success-low/50 group-hover:border-success/50 group-hover:bg-success-low',
+  amber: 'border-warning/20 bg-warning-low/50 group-hover:border-warning/50 group-hover:bg-warning-low',
+  purple: 'border-violet/20 bg-violet-low/50 group-hover:border-violet/50 group-hover:bg-violet-low',
 };
 
 const TemplateMock = ({ tone }: { tone: MockTone }) => {
   if (tone === 'orange') return <div className={`flex size-full select-none flex-col items-center justify-center gap-2 rounded-md border p-2 transition-colors ${PANEL.orange}`} aria-hidden="true">
-    <div className="flex h-2 w-4/5 items-center rounded-full bg-orange-200/60 px-0.5 group-hover:bg-orange-200 dark:bg-orange-900/50 dark:group-hover:bg-orange-900"><div className="size-2.5 rounded-full bg-[#fc8507] shadow-xs" /></div>
+    <div className="flex h-2 w-4/5 items-center rounded-full bg-selected/60 px-0.5 group-hover:bg-selected"><div className="size-2.5 rounded-full bg-primary shadow-xs" /></div>
     <div className="mt-1 flex items-center gap-2">
-      <div className="flex h-6 w-8 items-center justify-center rounded-md border border-[#fc8507]/60 bg-orange-100/60 group-hover:bg-white dark:bg-orange-900/40 dark:group-hover:bg-orange-900"><div className="h-1 w-4 rounded-xs bg-[#fc8507]" /></div>
-      <div className="h-0.5 w-3 bg-[#fc8507]/50" />
-      <div className="flex h-6 w-8 items-center justify-center rounded-md border border-[#fc8507]/60 bg-orange-100/60 group-hover:bg-white dark:bg-orange-900/40 dark:group-hover:bg-orange-900"><div className="h-1 w-4 rounded-xs bg-[#fc8507]" /></div>
+      <div className="flex h-6 w-8 items-center justify-center rounded-md border border-primary/60 bg-selected/60 group-hover:bg-background"><div className="h-1 w-4 rounded-xs bg-primary" /></div>
+      <div className="h-0.5 w-3 bg-primary/50" />
+      <div className="flex h-6 w-8 items-center justify-center rounded-md border border-primary/60 bg-selected/60 group-hover:bg-background"><div className="h-1 w-4 rounded-xs bg-primary" /></div>
     </div>
   </div>;
   if (tone === 'emerald') return <div className={`flex size-full select-none flex-col justify-between rounded-md border p-2 transition-colors ${PANEL.emerald}`} aria-hidden="true">
-    <div className="h-1.5 w-10 rounded-xs bg-emerald-500/60" />
-    <div className="flex h-10 items-end justify-center gap-1.5 py-1">
-      <div className="h-5 w-2.5 rounded-t-xs bg-emerald-400/80" /><div className="h-8 w-2.5 rounded-t-xs bg-emerald-500" /><div className="h-4 w-2.5 rounded-t-xs bg-emerald-300/80" /><div className="h-6 w-2.5 rounded-t-xs bg-emerald-400" />
+    <div className="h-1.5 w-10 rounded-xs bg-success/60" />
+    <div className="flex h-10 items-end justify-center gap-2 py-1">
+      <div className="h-5 w-2.5 rounded-t-xs bg-success/80" /><div className="h-8 w-2.5 rounded-t-xs bg-success" /><div className="h-4 w-2.5 rounded-t-xs bg-success/80" /><div className="h-6 w-2.5 rounded-t-xs bg-success" />
     </div>
-    <div className="flex items-center justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="size-1.5 rounded-full bg-emerald-500" />)}</div>
+    <div className="flex items-center justify-center gap-2">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="size-1.5 rounded-full bg-success" />)}</div>
   </div>;
   if (tone === 'amber') return <div className={`flex size-full select-none flex-col justify-between rounded-md border p-2 transition-colors ${PANEL.amber}`} aria-hidden="true">
-    <div className="flex items-center gap-1"><span className="size-2 rounded-full bg-amber-400" /><div className="h-1 w-8 rounded-xs bg-amber-300" /></div>
-    <div className="my-auto flex justify-center"><div className="flex h-6 items-center justify-center rounded-md bg-amber-400 px-4 shadow-xs"><span className="text-[9px] font-bold uppercase tracking-wider text-amber-950">CTA</span></div></div>
-    <div className="h-1 w-full rounded-xs bg-amber-200 group-hover:bg-amber-300 dark:bg-amber-900/60 dark:group-hover:bg-amber-800" />
+    <div className="flex items-center gap-1"><span className="size-2 rounded-full bg-warning" /><div className="h-1 w-8 rounded-xs bg-warning" /></div>
+    <div className="my-auto flex justify-center"><div className="flex h-6 items-center justify-center rounded-md bg-warning px-4 shadow-xs"><span className="text-[9px] font-bold uppercase tracking-wider text-[color:var(--primitive-text-always-dark)]">CTA</span></div></div>
+    <div className="h-1 w-full rounded-xs bg-warning-low group-hover:bg-warning" />
   </div>;
   return <div className={`flex size-full select-none flex-col justify-between rounded-md border p-2 transition-colors ${PANEL.purple}`} aria-hidden="true">
-    <div className="h-1.5 w-12 rounded-xs bg-purple-400" />
+    <div className="h-1.5 w-12 rounded-xs bg-violet" />
     <div className="my-auto space-y-1.5">
-      <div className="h-2 w-full overflow-hidden rounded-full bg-purple-100 group-hover:bg-white dark:bg-purple-950/80 dark:group-hover:bg-purple-900"><div className="h-full w-4/5 rounded-full bg-purple-500" /></div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-purple-100 group-hover:bg-white dark:bg-purple-950/80 dark:group-hover:bg-purple-900"><div className="h-full w-3/5 rounded-full bg-purple-400" /></div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-violet-low group-hover:bg-background"><div className="h-full w-4/5 rounded-full bg-violet" /></div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-violet-low group-hover:bg-background"><div className="h-full w-3/5 rounded-full bg-violet" /></div>
     </div>
-    <div className="flex items-center justify-between text-[8px] font-semibold text-purple-600 dark:text-purple-300"><span>0</span><span>NPS</span><span>10</span></div>
+    <div className="flex items-center justify-between text-[8px] font-semibold text-violet"><span>0</span><span>NPS</span><span>10</span></div>
   </div>;
 };
 
-const TEMPLATE_CARD = 'group flex flex-col rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:bg-fill-hover';
+const TEMPLATE_CARD = 'group flex flex-col rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:bg-card-hover active:bg-card-pressed';
 
 const PreviewQuestions = ({ fields }: { fields: CreateFormFieldPayload[] }) => <ol className="app-template-questions">{fields.map((field, index) => <li key={field.id ?? index}>
   <p>{field.label}{field.required && <span aria-label="Обязательный вопрос"> *</span>}</p>
@@ -201,7 +201,7 @@ export const TemplateGallery = ({ projectId, recommendations }: {
           <button type="button" key={item.id} onClick={event => choose(item, event.currentTarget)}
             className="flex w-full items-center gap-3 rounded-xl bg-fill p-3 text-left transition-colors hover:bg-fill-hover">
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              {index === 0 && <span className="text-xs font-medium text-orange-700 dark:text-orange-300">Лучшее совпадение</span>}
+              {index === 0 && <span className="text-xs font-medium text-on-selected">Лучшее совпадение</span>}
               <span className="text-sm font-semibold text-foreground">{item.name} · {item.questions_count} вопр.</span>
               <span className="text-sm leading-5 text-muted-foreground">{item.reason}</span>
             </span>

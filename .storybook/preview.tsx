@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import '../src/shared/config/design';
-import 'antd/dist/reset.css';
+import '../src/shared/config/keyboardFocus';
+import '@fontsource-variable/inter';
 import '../src/figma-color-tokens.css';
 import '../src/brand-tokens.css';
 import '../src/index.css';

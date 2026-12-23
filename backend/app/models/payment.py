@@ -74,6 +74,7 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default=PAYMENT_NEW)
     confirmation_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    analytics_excluded: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     is_test: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )

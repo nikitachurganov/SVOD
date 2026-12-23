@@ -18,7 +18,7 @@ export const personNameError = (raw: string | undefined | null): string | undefi
   return undefined;
 };
 
-/** The rule for an Ant Design form: an empty value is left to the «required» rule */
+/** The rule for a form: an empty value is left to the «required» rule */
 export const personNameRule = {
   validator: (_: unknown, value: string | undefined) => {
     const error = personNameError(value);

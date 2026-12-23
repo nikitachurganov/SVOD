@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.constants.billing_plans import FEATURE_CSV_EXPORT, PLAN_PACK
+from app.constants.billing_plans import PLAN_PACK
 from app.models.user import User
 from app.repositories import admin_repository, billing_repository
 from app.schemas.admin import AdminEvent, DiagnosticCheck, DiagnosticReport, DiagnosticSurvey
@@ -89,18 +89,19 @@ async def run(
         JSONResponse(results.model_dump(mode="json"))
         return f"В расчёте — {results.used} из {results.total}. Исключено — {results.excluded}."
 
-    async def csv_access() -> str:
-        await billing_guard.ensure_feature(session, user, FEATURE_CSV_EXPORT, organization_id=org_id)
+    async def csv_export() -> str:
+        # Exercise the same membership, billing, row selection and encoding as the download.
+        await survey_service.export_responses_csv(session, user, str(survey.id), organization_id=org_id)
         ent = await billing_guard.entitlements(session, user, org_id)
         if not ent.billing_enabled:
-            return "Выгрузка разрешена без ограничений тарифа."
+            return "Файл CSV сформирован без ограничений тарифа."
         plan = "Разовый пакет" if ent.plan.code == PLAN_PACK else f"Тариф «{ent.plan.title}»"
-        return f"Выгрузка разрешена. {plan}."
+        return f"Файл CSV сформирован. {plan}."
 
     if await probe("access", access):
         await probe("responses", responses)
         await probe("analytics", analytics)
-        await probe("csv", csv_access)
+        await probe("csv", csv_export)
 
     # Don't create a subscription just to populate its journal.
     sub = await billing_repository.get_subscription(session, user_id)

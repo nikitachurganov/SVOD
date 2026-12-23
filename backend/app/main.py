@@ -5,6 +5,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.api.routes import api_router
 from app.core import request_service
+from app.services import author_funnel
 from app.core.config import settings
 
 app = FastAPI(title="SVOD Surveys API", version="1.0.0")
@@ -33,7 +34,13 @@ async def remember_calling_service(request, call_next):
             return Response(status_code=403,headers={"Cache-Control":"no-store"})
     # Links in answers and emails lead to the front end the request came from
     request_service.set_service(request.headers.get(request_service.SERVICE_HEADER))
-    response=await call_next(request)
+    state = author_funnel.start_request(request)
+    context = author_funnel.browser.set(state)
+    try:
+        response = await call_next(request)
+        author_funnel.apply_cookies(state, request, response)
+    finally:
+        author_funnel.browser.reset(context)
     if "X-Support-Session" in request.headers:
         response.headers["Cache-Control"]="private, no-store"
     return response

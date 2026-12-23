@@ -26,7 +26,10 @@ const PLAN_TAGS: Record<string, { label: string; paid: boolean }> = {
   researcher: { label: 'Исследователь', paid: true },
 };
 
-const AVATAR_COLORS = ['#e8b931', '#4c9be8', '#5cc08a', '#d9738c', '#9b7fe6', '#e08a4a'];
+const AVATAR_COLORS = [
+  'var(--semantic-surface-warning)', 'var(--semantic-surface-blue)', 'var(--semantic-surface-success)',
+  'var(--semantic-layers-pink-default)', 'var(--semantic-layers-violet-default)', 'var(--primitive-background-brand)',
+];
 
 /** The same name always gets the same colour */
 const avatarColor = (name: string): string => {

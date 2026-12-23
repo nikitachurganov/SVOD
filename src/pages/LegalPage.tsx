@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Anchor } from 'antd';
+import { Anchor } from '@/components/ui/display';
 import { useLocation } from 'react-router-dom';
 import { ConsentPage } from './ConsentPage';
 import { ContactsPage } from './ContactsPage';
@@ -43,7 +43,7 @@ const useNarrowScreen = () => {
 
 /**
  * All the legal documents as one long read with the table of contents made of the standard
- * Ant Design anchors: it tracks the scroll and scrolls to the section on a click.
+ * Section navigation: it tracks the scroll and scrolls to the section on a click.
  */
 export const LegalPage = () => {
   const { hash } = useLocation();

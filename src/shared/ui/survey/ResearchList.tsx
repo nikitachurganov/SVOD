@@ -1,3 +1,4 @@
+import { testPath } from '../../utils/testPath';
 import { useRef, useState } from 'react';
 import { Archive, Eye, FileText, FolderInput, MoreHorizontal, Pencil } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -58,20 +59,20 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
       ? <ResearchRowActions aria-label={`Действия с тестом «${survey.name}»`} />
       : <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Действия с тестом «${survey.name}»`}><MoreHorizontal className="size-4" /></Button>}
   >
-    <DropdownMenuItem icon={Eye} onSelect={() => navigate(`/surveys/${survey.id}`, { state: navigationState })}>
+    <DropdownMenuItem icon={Eye} onSelect={() => navigate(testPath(survey), { state: navigationState })}>
       Открыть
     </DropdownMenuItem>
     {canEdit && survey.status !== 'archived' && (
-      <DropdownMenuItem icon={Pencil} onSelect={() => navigate(`/surveys/${survey.id}/edit`, { state: navigationState })}>
+      <DropdownMenuItem icon={Pencil} onSelect={() => navigate(testPath(survey, true), { state: navigationState })}>
         Редактировать
       </DropdownMenuItem>
     )}
-    {canEdit && (
+    {canEdit && survey.kind !== 'screens' && (
       <DropdownMenuItem icon={FolderInput} onSelect={() => setMoving(survey)}>
         Переместить в проект
       </DropdownMenuItem>
     )}
-    {canEdit && survey.status !== 'archived' && (
+    {canEdit && survey.kind !== 'screens' && survey.status !== 'archived' && (
       <>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" icon={Archive} onSelect={() => { setArchiveError(false); setArchiving(survey); }}>
@@ -82,7 +83,7 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
   </Menu>;
 
   return <>
-    {variant === 'rows' ? <ul className="app-research-rows my-0 grid list-none gap-y-2.5 p-0" aria-label="Тесты">{surveys.map((survey) => {
+    {variant === 'rows' ? <ul className="app-research-rows my-0 grid list-none p-0" aria-label="Тесты">{surveys.map((survey) => {
       const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
       const projectName = survey.project_name?.trim() || 'Без проекта';
       // One's own avatar comes from the profile, so a new colour shows at once
@@ -90,7 +91,7 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
       return <ResearchRow
         key={survey.id}
         name={survey.name}
-        to={`/surveys/${survey.id}`}
+        to={testPath(survey)}
         navigationState={navigationState}
         author={{
           name: survey.author ? author : '',
@@ -100,6 +101,7 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
         }}
         status={survey.status}
         responseCount={survey.responses_count}
+        kind={survey.kind}
         projectName={projectName}
         showProject={showProject}
         actions={actions(survey, true)}
@@ -112,10 +114,10 @@ export const ResearchList = ({ surveys, loading, failed, onRetry, variant = 'tab
           const author = survey.author ? [survey.author.last_name, survey.author.first_name].filter(Boolean).join(' ') : 'Автор неизвестен';
           const initials = survey.author ? `${survey.author.last_name?.[0] ?? ''}${survey.author.first_name?.[0] ?? ''}` : '?';
           return <tr key={survey.id}>
-            <td data-label="Название"><div className="app-research-name"><Link to={`/surveys/${survey.id}`} state={navigationState}>{survey.name}</Link><span className="app-research-icon" aria-hidden="true" title="Опрос"><FileText className="size-3.5" /></span></div></td>
+            <td data-label="Название"><div className="app-research-name"><Link to={testPath(survey)} state={navigationState}>{survey.name}</Link><span className="app-research-icon" aria-hidden="true" title={survey.kind === 'screens' ? 'Экраны' : 'Опрос'}>{survey.kind === 'screens' ? 'Экраны' : <FileText className="size-3.5" />}</span></div></td>
             <td data-label="Статус"><span className={`app-research-status app-research-status--${survey.status}`}>{SURVEY_STATUS_LABEL[survey.status]}</span></td>
             <td data-label="Проект"><Link to={`/surveys/projects/${survey.project_id}`}>{survey.project_name}</Link></td>
-            <td data-label="Ответы">{survey.responses_count}</td>
+            <td data-label="Ответы">{survey.kind === 'screens' ? `Завершённые ${survey.completed} · Незавершённые ${survey.unfinished}` : survey.responses_count}</td>
             <td data-label="Создатель"><span className="app-research-author" title={author}><span aria-hidden="true">{initials}</span><span>{author}</span></span></td>
             <td data-label="Действия">{actions(survey)}</td>
           </tr>;

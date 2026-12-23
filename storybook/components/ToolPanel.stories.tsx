@@ -10,12 +10,12 @@ const meta = {
   title: 'Form/ToolPanel',
   component: ToolPanel,
   tags: ['autodocs'],
-  args: { isCompact: true, allowTextBlock: true },
+  args: { isCompact: true, allowTextBlock: true, searchBackground: 'white' },
   argTypes: { searchBackground: { name: 'Фон поиска', ...fieldBackgroundControl } },
   parameters: {
     design: figmaDesignsFor('form-toolpanel--default'),
     sourceFiles: ['src/shared/ui/ToolPanel.tsx', 'src/shared/ui/form-builder/DraggableFieldItem.tsx', 'src/shared/ui/survey/ResearchSearchField.tsx'],
-    docs: { description: { component: 'В обеих темах поиск по умолчанию использует тот же серый фон, что и кнопка Filled. Можно выбрать белый вариант.' } },
+    docs: { description: { component: 'В конструкторе поиск использует фон поля ввода. В настройках примера можно выбрать серый фон.' } },
   },
   render: (args) => (
     <DndContext>
@@ -36,6 +36,7 @@ export const Default: Story = {
     await expect(canvas.getByText('Страна и город')).toBeInTheDocument();
     await expect(canvas.queryByText('Адрес')).not.toBeInTheDocument();
     const search = canvas.getByRole('textbox', { name: 'Поиск по полям формы' });
+    await expect(search).toHaveAttribute('placeholder', 'Поиск по вопросам');
     await userEvent.type(search, 'телефон');
     await expect(canvas.getByText('Номер телефона')).toBeInTheDocument();
     await expect(canvas.queryByText('Короткий текст')).not.toBeInTheDocument();

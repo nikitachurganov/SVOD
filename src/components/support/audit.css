@@ -6,7 +6,7 @@
   border: 1px solid var(--app-border);
   border-radius: 14px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: 134px 1.6fr 1.15fr 1.15fr 103px 1fr 18px;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-16px);
   padding: 13px 18px;
 }
 .audit-entry {
@@ -91,10 +91,10 @@
 }
 .audit-entry dl {
   margin: 0;
-  padding: 16px 18px 20px;
+  padding: var(--space-16px) 18px var(--space-20px);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 14px 24px;
+  gap: 14px var(--space-24px);
 }
 .audit-entry dd {
   margin: 3px 0 0;
@@ -105,7 +105,7 @@
   vertical-align: middle;
   display: inline-flex;
   padding: 5px;
-  margin-left: 4px;
+  margin-left: var(--space-4px);
   border: 0;
   color: var(--app-text-secondary);
   background: none;
@@ -116,10 +116,28 @@
   background: var(--app-surface-hover);
   color: var(--app-text);
 }
+.audit-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4px);
+  min-width: 0;
+}
+.audit-filter .sv-picker {
+  min-width: 0;
+  width: 100%;
+}
+html[data-design='new'] .audit-filters .sv-box {
+  height: var(--app-control-md);
+}
+html[data-design='new'] .audit-filter .sv-picker {
+  border-radius: var(--control-md-radius);
+  padding-inline: var(--input-md-padding);
+  background-color: var(--app-input-bg);
+}
 .audit-extra {
   grid-column: 1/-1;
 }
-@media (min-width: 1100px) {
+@media (min-width: 1140px) {
   .support-stack .audit-filters {
     grid-template-columns: minmax(162px, 1.25fr) minmax(166px, 1.4fr) minmax(122px, 0.9fr) repeat(
         2,
@@ -141,8 +159,8 @@
   }
   .audit-entry summary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
-    gap: 10px 8px;
-    padding: 16px;
+    gap: 10px var(--space-8px);
+    padding: var(--space-16px);
     grid-template-areas: 'action action icon' 'time channel channel' 'actor customer customer' 'result result result';
   }
   .audit-entry time {
@@ -173,7 +191,7 @@
   .audit-customer > span {
     display: block;
     color: var(--app-text-secondary);
-    font-size: 12px;
+    font-size: var(--text-xs);
     margin-bottom: 2px;
   }
 }

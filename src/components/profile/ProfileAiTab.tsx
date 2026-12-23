@@ -1,6 +1,7 @@
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { useEffect, useState } from 'react';
-import { Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -146,7 +147,7 @@ function UsageRow({ item }: { item: AiUsageItem }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="m-0 text-sm font-semibold">{AI_ACTION_LABELS[item.action] ?? 'Действие с ИИ'}</p>
-          {item.status !== 'ok' && <Tag color="error" className="m-0">Сбой</Tag>}
+          {item.status !== 'ok' && <Tag tone={statusTone("error")} className="m-0">Сбой</Tag>}
         </div>
         <time className="mt-1 block text-xs text-muted-foreground" dateTime={item.created_at}>
           {dateTime.format(new Date(item.created_at))}

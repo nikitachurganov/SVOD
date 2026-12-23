@@ -4,6 +4,8 @@ import unittest
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from pydantic import SecretStr
+
 from app.services import ai_usage, openrouter_client
 
 
@@ -45,6 +47,14 @@ class RecordTests(unittest.TestCase):
 
         # 1 dollar for the million prompt tokens and 2 for the half million completion tokens
         self.assertEqual(self.collector.cost_usd, Decimal(3))
+
+    def test_selectel_missing_cost_is_estimated_from_prices_in_roubles(self):
+        model = "z-ai/glm-5.3-flash"
+        with patch.multiple(ai_usage.settings, AI_PROVIDER="selectel", AI_COST_RUB_PER_USD=100,
+                            SELECTEL_TOKEN_PRICES_RUB={model: (20, 40)}):
+            ai_usage.record({"prompt_tokens": 1000, "completion_tokens": 500}, model)
+
+        self.assertEqual(self.collector.cost_usd, Decimal("0.0004"))
 
     def test_a_reported_zero_cost_is_not_replaced_by_an_estimate(self):
         ai_usage.record({"prompt_tokens": 1000, "completion_tokens": 1000, "cost": 0}, None)
@@ -118,6 +128,47 @@ class OpenRouterClientReportingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(answer, '{"ok": true}')
         self.assertEqual((collector.calls, collector.prompt_tokens, collector.completion_tokens), (1, 120, 80))
         self.assertEqual(collector.cost_usd, Decimal("0.0005"))
+
+    async def test_request_effort_survives_retry_and_does_not_change_default(self):
+        patcher, client = fake_http(completion("", finish="length"), completion("{}"), completion("{}"))
+        with patcher, patch.object(openrouter_client.settings, "OPENROUTER_REASONING_EFFORT", "low"):
+            await openrouter_client.post_chat_completion([], reasoning_effort="high")
+            await openrouter_client.post_chat_completion([])
+        bodies = [call.kwargs["json"] for call in client.post.await_args_list]
+        self.assertEqual([body["reasoning"]["effort"] for body in bodies], ["high", "high", "low"])
+        self.assertTrue(all(body["reasoning"]["exclude"] for body in bodies))
+        self.assertEqual(len({body["model"] for body in bodies}), 1)
+
+    async def test_selectel_uses_a_direct_connection_and_preserves_the_base_model_for_billing(self):
+        collector = self.collect()
+        patcher, client = fake_http(
+            completion("{}", usage={"prompt_tokens": 1000, "completion_tokens": 500, "cost": 0.12},
+                       model="provider/glm-flash"),
+        )
+        model = "z-ai/glm-5.3-flash"
+
+        with (
+            patcher as create_client,
+            patch.multiple(
+                openrouter_client.settings,
+                AI_PROVIDER="selectel",
+                SELECTEL_API_KEY=SecretStr("selectel-key"),
+                SELECTEL_MODEL="selectel-glm-flash",
+                SELECTEL_TOKEN_PRICES_RUB={model: (20, 40)},
+                OPENROUTER_MODEL=model,
+                OPENROUTER_PROXIES="http://dead-proxy.test:8888",
+                AI_COST_RUB_PER_USD=100,
+            ),
+        ):
+            self.assertEqual(await openrouter_client.post_chat_completion([], reasoning_effort="low"), "{}")
+
+        self.assertFalse(create_client.call_args.kwargs["trust_env"])
+        self.assertEqual(client.post.await_args.args, ("https://api.selectel.ru/aig/v1/chat/completions",))
+        self.assertEqual(client.post.await_args.kwargs["headers"]["Authorization"], "Bearer selectel-key")
+        self.assertEqual(client.post.await_args.kwargs["json"]["model"], "selectel-glm-flash")
+        self.assertEqual(client.post.await_args.kwargs["json"]["reasoning"], {"effort": "low"})
+        self.assertEqual(collector.model, model)
+        self.assertEqual(collector.cost_usd, Decimal("0.0012"))
 
     async def test_a_truncated_attempt_and_its_retry_are_both_counted(self):
         collector = self.collect()

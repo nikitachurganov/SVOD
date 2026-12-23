@@ -1,4 +1,4 @@
-import { Card, Flex, Typography } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -48,8 +48,8 @@ export function McpConnections() {
   };
 
   return (
-    <Card title="Подключение ИИ через MCP" styles={{ body: { padding: 'clamp(12px, 3vw, 24px)' } }}>
-      <Flex vertical gap={12}>
+    <AppCard title="Подключение ИИ через MCP" bodyStyle={{ padding: 'clamp(12px, 3vw, 24px)' }}>
+      <div className="flex flex-col" style={{ gap: 12 }}>
         {error && <Alert type="error" showIcon message={error} />}
         {!data && error && refreshButton}
         {!data && !error && <AccountSkeleton section="integrations" />}
@@ -57,38 +57,38 @@ export function McpConnections() {
           data.url ? (
             <>
               <McpSetupGuide url={data.url} />
-              <Flex wrap gap={8} justify="space-between" align="center" className="mt-2 border-0 border-t border-solid border-border pt-4">
-                <Typography.Text strong>Подключённые приложения</Typography.Text>
+              <div className="flex items-center flex-wrap justify-between mt-2 border-0 border-t border-solid border-border pt-4" style={{ gap: 8 }}>
+                <strong className="font-semibold">Подключённые приложения</strong>
                 {refreshButton}
-              </Flex>
-              {data.connections.length === 0 && <Typography.Text type="secondary">Пока нет подключений.</Typography.Text>}
+              </div>
+              {data.connections.length === 0 && <span className="text-[var(--app-text-secondary)]">Пока нет подключений.</span>}
               {data.connections.map((item) => (
-                <Flex key={item.id} wrap justify="space-between" align="center" gap={12}>
-                  <Flex vertical>
-                    <Typography.Text strong>{item.client_name}</Typography.Text>
-                    <Typography.Text type="secondary">
+                <div key={item.id} className="flex items-center flex-wrap justify-between" style={{ gap: 12 }}>
+                  <div className="flex flex-col">
+                    <strong className="font-semibold">{item.client_name}</strong>
+                    <span className="text-[var(--app-text-secondary)]">
                       {item.all_teams ? 'Все команды аккаунта' : item.team_name} · {item.allow_write
                         ? (item.all_teams ? 'Запись по правам в команде' : 'Чтение и запись') : 'Только чтение'}
-                    </Typography.Text>
-                    <Typography.Text type="secondary">
+                    </span>
+                    <span className="text-[var(--app-text-secondary)]">
                       {new Date(item.created_at).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })}
-                    </Typography.Text>
-                  </Flex>
+                    </span>
+                  </div>
                   <Popconfirm title="Отключить клиент?" okText="Отключить" cancelText="Отмена" onConfirm={() => revoke(item.id)}>
                     <Button danger disabled={loading || !!revoking} loading={revoking === item.id}>Отключить</Button>
                   </Popconfirm>
-                </Flex>
+                </div>
               ))}
               {data.connections.some((item) => !item.all_teams) && (
-                <Typography.Text type="secondary">
+                <span className="text-[var(--app-text-secondary)]">
                   Чтобы работать со всеми командами через одно подключение, подключите аккаунт заново
                   и оставьте «Все команды аккаунта». Старые подключения останутся привязаны к своим командам.
-                </Typography.Text>
+                </span>
               )}
             </>
-          ) : <Typography.Text type="secondary">MCP пока недоступен на этом сервере.</Typography.Text>
+          ) : <span className="text-[var(--app-text-secondary)]">MCP пока недоступен на этом сервере.</span>
         )}
-      </Flex>
-    </Card>
+      </div>
+    </AppCard>
   );
 }

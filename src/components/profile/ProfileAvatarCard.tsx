@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Avatar, Upload } from 'antd';
+import { UserAvatar } from '@/shared/ui/UserAvatar';
+import { FileInput } from '@/components/ui/fields/upload';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { DeleteOutlined, LoadingOutlined, UploadOutlined } from '../../shared/ui/materialIcons';
@@ -13,7 +14,7 @@ import { buildDisplayName } from '../../shared/utils/userName';
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 2 * 1024 * 1024;
 /** Black is what an avatar looks like until a colour is chosen */
-const AVATAR_COLORS = [{ key: null, label: 'Чёрный' }, ...FOLDER_COLORS] as const;
+const AVATAR_COLORS = [{ key: null, label: 'По умолчанию' }, ...FOLDER_COLORS] as const;
 
 /** The server explains the problem in Russian (format, size, storage unavailable); anything else is generic */
 const errorDetail = (err: unknown, fallback: string): string => {
@@ -35,7 +36,6 @@ export const ProfileAvatarCard = () => {
         middleName: profile.middleName,
       })
     : '';
-  const initials = displayName.charAt(0).toUpperCase();
 
   const run = async (action: () => Promise<unknown>, failure: string, success: string) => {
     setBusy(true);
@@ -59,8 +59,6 @@ export const ProfileAvatarCard = () => {
     } else {
       void run(() => uploadMyAvatar(file), 'Не удалось загрузить фото. Попробуйте ещё раз', 'Фото обновлено');
     }
-    // The file goes through our own request, not antd's
-    return false;
   };
 
   return (
@@ -83,10 +81,9 @@ export const ProfileAvatarCard = () => {
         </div>
         <div className="profile-page__row-control profile-page__avatar-control">
           {/* The photo itself is the upload button: the icon appears on hover or focus, a click opens the file picker */}
-          <Upload
+          <FileInput
             accept={ACCEPTED_TYPES.join(',')}
-            showUploadList={false}
-            beforeUpload={handleBeforeUpload}
+            onPick={handleBeforeUpload}
             disabled={busy}
           >
             <button
@@ -96,14 +93,18 @@ export const ProfileAvatarCard = () => {
               aria-busy={busy}
               disabled={busy}
             >
-              <Avatar size={72} shape={IS_CLASSIC ? 'square' : 'circle'} src={profile?.avatarUrl ?? undefined} className="profile-page__avatar" data-folder-color={IS_CLASSIC ? undefined : profile?.avatarColor ?? undefined}>
-                {initials}
-              </Avatar>
+              <UserAvatar
+                name={displayName}
+                picture={profile?.avatarUrl}
+                color={IS_CLASSIC ? undefined : profile?.avatarColor}
+                shape={IS_CLASSIC ? 'rounded-square' : 'circle'}
+                className="profile-page__avatar size-[72px] text-2xl"
+              />
               <span className="profile-page__avatar-overlay" aria-hidden="true">
                 {busy ? <LoadingOutlined /> : <UploadOutlined />}
               </span>
             </button>
-          </Upload>
+          </FileInput>
           {profile?.avatarUrl ? (
             <Button
               type="text"

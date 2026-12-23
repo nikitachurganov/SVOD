@@ -1,10 +1,9 @@
-[data-account-trigger='default']:is(:hover, :active, [aria-expanded='true']) {
-  --account-trigger-fill: var(--fill-hover);
-  background-image:
-    linear-gradient(var(--account-trigger-fill), var(--account-trigger-fill)),
-    linear-gradient(var(--background), var(--background));
+/* Figma overlays Surface/transparency-hover on Page at 8% in both themes. */
+[data-account-trigger][aria-expanded='true'] {
+  --account-menu-tint: var(--core-gray-24);
+  background-image: linear-gradient(color-mix(in srgb, var(--account-menu-tint) 8%, transparent) 0 0);
 }
 
-[data-account-trigger='default']:active {
-  --account-trigger-fill: var(--fill-pressed);
+[data-theme='dark'] [data-account-trigger][aria-expanded='true'] {
+  --account-menu-tint: var(--core-white-default);
 }

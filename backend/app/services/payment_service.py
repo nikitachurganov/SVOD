@@ -42,6 +42,7 @@ from app.constants.billing_plans import (
 )
 from app.constants import team_roles
 from app.core.config import settings
+from app.services import author_funnel
 from app.services.support_common import audit, notify
 from app.core.metrics import PAYMENTS
 from app.models.payment import (
@@ -490,6 +491,7 @@ async def _open_payment(
     payment = await payment_repository.add(
         session,
         Payment(
+            analytics_excluded=author_funnel.excluded() or getattr(user, 'is_internal', False) is True,
             user_id=user.id,
             organization_id=organization_id,
             purchase_model="team" if organization_id else "personal",
@@ -777,6 +779,7 @@ async def settle(
         payment.team_review_by = payment.team_review_note = None
     if not (provider.is_test or payment.is_test):
         if previous != PAYMENT_SUCCEEDED and payment.status == PAYMENT_SUCCEEDED:
+            await author_funnel.purchase(session, payment, provider)
             audit(session, "payment.received", payment.id, customer=payment.user_id, channel="provider")
             notify(session, "paid" if payment.applied_at else "grant_failed", payment.id, payment_id=str(payment.id))
         elif payment.check_error and not error:

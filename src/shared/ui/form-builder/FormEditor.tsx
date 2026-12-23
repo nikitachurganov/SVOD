@@ -1,17 +1,20 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block';
 import { FormPageNavigation } from './FormPageNavigation';
 import { SurveyBuilderHeader } from './SurveyBuilderHeader';
 import { Drawer } from '@/components/ui/drawer';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Drawer as BottomDrawer, Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
+import { Dialog, DialogTitle } from '@/components/ui/dialog';
+import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
+import { AppScrollArea } from '@/shared/ui/AppScrollArea';
 import { toast } from 'sonner';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AiButton } from '@/shared/ui/AiButton';
 import {
   ArrowLeftOutlined,
-  DeleteOutlined,
   EyeOutlined,
   PlusOutlined,
   RobotOutlined,
@@ -20,13 +23,14 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
-  useDroppable,
 } from '@dnd-kit/core';
-import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
+import type { CollisionDetection, DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import { PanelDropTargetContext } from './panelDropTarget';
-import { arrayMove } from '@dnd-kit/sortable';
+import { arrayMove, hasSortableData } from '@dnd-kit/sortable';
 
 import { ToolPanel } from '../ToolPanel';
 import { IconDefaultButton } from '../IconDefaultButton';
@@ -64,6 +68,20 @@ import { moveFieldByOffset } from '../../utils/fieldMove.utils';
 import { useResearchUnsavedChanges } from '../../hooks/useResearchUnsavedChanges';
 import { IS_CLASSIC } from '../../config/design';
 import { CANVAS_BACKGROUND } from './canvasStyle';
+
+const detectFieldCollision: CollisionDetection = (args) => {
+  const { active, droppableContainers } = args;
+  if (active.data.current?.source !== 'canvas' || !hasSortableData(active)) {
+    return rectIntersection(args);
+  }
+
+  // A group is a single drop target when sorting its siblings.
+  const { containerId } = active.data.current.sortable;
+  const siblings = droppableContainers.filter((target) =>
+    hasSortableData(target) && target.data.current.sortable.containerId === containerId,
+  );
+  return pointerWithin({ ...args, droppableContainers: siblings });
+};
 
 // ─── Public props ─────────────────────────────────────────────────────────────
 
@@ -139,7 +157,7 @@ const FormTitleInput = ({
           style={{
             color: 'var(--app-text-error)',
             fontSize: '0.75rem',
-            marginTop: 4,
+            marginTop: 'var(--space-4px)',
           }}
         >
           {error}
@@ -157,7 +175,7 @@ const PanelDragChip = ({ label }: { label: string }) => {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        padding: '8px 16px',
+        padding: 'var(--space-8px) var(--space-16px)',
         background: 'var(--app-surface)',
         border: '1px solid var(--app-primary)',
         borderRadius: 'var(--app-radius-pill)',
@@ -191,10 +209,6 @@ interface PendingDeletion {
   timeoutId: number;
 }
 
-// ─── Tool-panel drop zone ─────────────────────────────────────────────────────
-
-export const TOOL_PANEL_DROP_ID = 'tool-panel';
-
 const DELETION_NOTIFICATION_KEY = 'form-editor-deletion-undo';
 
 /** Where the app shell collapses its sidebar the builder also goes single-column (bottom sheet + drawer) */
@@ -203,26 +217,19 @@ const MOBILE_QUERY = '(max-width: 1055px)';
 /** The AI chat opens by default only where there is room for it next to the toolbox and canvas */
 const AI_PANEL_DEFAULT_QUERY = '(min-width: 1280px)';
 
-interface ToolPanelDropZoneProps {
-  isCanvasDragging: boolean;
+interface ResizableToolPanelProps {
   width: number;
   onResizeStart: (event: React.MouseEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }
 
-const ToolPanelDropZone = ({
-  isCanvasDragging,
+const ResizableToolPanel = ({
   width,
   onResizeStart,
   children,
-}: ToolPanelDropZoneProps) => {
-  const { setNodeRef, isOver } = useDroppable({ id: TOOL_PANEL_DROP_ID });
-
-  const deleteMode = isCanvasDragging && isOver;
-
+}: ResizableToolPanelProps) => {
   return (
     <div
-      ref={setNodeRef}
       style={{
         position: 'relative',
         width,
@@ -242,31 +249,12 @@ const ToolPanelDropZone = ({
           flexDirection: 'column',
           minHeight: 0,
           // New design: no line between the panel and the canvas, they are one surface
-          borderRight: deleteMode
-            ? '2px dashed var(--app-error)'
-            : IS_CLASSIC ? '1px solid var(--app-border-secondary)' : undefined,
-          background: deleteMode
-            ? 'color-mix(in srgb, var(--app-error) 10%, var(--app-surface))'
-            : 'var(--app-surface)',
-          transition: 'background 150ms ease, border-color 150ms ease, border-width 150ms ease',
+          borderRight: IS_CLASSIC ? '1px solid var(--app-border-secondary)' : undefined,
+          background: 'var(--app-surface)',
           overflow: 'hidden',
         }}
       >
-        {deleteMode ? (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '24px 32px',
-            }}
-          >
-            <DeleteOutlined style={{ fontSize: 32, color: 'var(--app-error)' }} />
-          </div>
-        ) : (
-          children
-        )}
+        {children}
       </div>
       <div
         onMouseDown={onResizeStart}
@@ -452,11 +440,11 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
     >
       <div style={{ maxWidth: 680, margin: '0 auto' }}>
         {formTitle && (
-          <h4 style={{ marginBottom: 24 }}>{formTitle}</h4>
+          <h4 style={{ marginBottom: 'var(--space-24px)' }}>{formTitle}</h4>
         )}
 
         {hasPages && currentPage && currentPage.fields.length > 0 ? (
-          <Suspense fallback={<Spin />}>
+          <Suspense fallback={<Loading />}>
             <FormFillRenderer
               ref={fillRef}
               pages={pages}
@@ -471,7 +459,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
                 display: 'flex',
                 justifyContent: 'space-between',
                 gap: 10,
-                marginTop: 24,
+                marginTop: 'var(--space-24px)',
               }}
             >
               {!isFirst && (
@@ -572,7 +560,7 @@ export const FormEditor = ({
   const hasUnsavedChanges = JSON.stringify({ title: formTitle, pages, methodology }) !== initialState.current;
   // A conversation that was not saved is lost on leaving, so it counts as unsaved work too
   const aiChatChanged = aiEntries.length !== initialAiCount || Boolean(pendingAiPrompt);
-  useResearchUnsavedChanges(hasUnsavedChanges || aiChatChanged || aiDraft.trim().length > 0, savingNavigation);
+  useResearchUnsavedChanges(!isSupportView && (hasUnsavedChanges || aiChatChanged || aiDraft.trim().length > 0), savingNavigation);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
@@ -591,6 +579,11 @@ export const FormEditor = ({
   // Narrow screens get the AI chat as a full-screen drawer that starts closed
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(() => initialAiOpen || (initialAiEntries.length > 0 && window.matchMedia(AI_PANEL_DEFAULT_QUERY).matches));
   const [isToolboxOpen, setIsToolboxOpen] = useState(false);
+  const closeToolbox = () => {
+    setIsToolboxOpen(false);
+    setToolboxGroupId(null);
+    return true;
+  };
   // Set while the bottom sheet is adding a child into a group instead of a page-level field
   const [toolboxGroupId, setToolboxGroupId] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -599,7 +592,6 @@ export const FormEditor = ({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
 
-  const isCanvasDragging = activeDrag?.source === 'canvas';
 
   const handleToolboxResizeMouseMove = useCallback(
     (event: MouseEvent) => {
@@ -937,8 +929,6 @@ export const FormEditor = ({
     if (data.source === 'panel') {
       const fieldType = PANEL_KEY_TO_FIELD_TYPE[data.fieldKey];
       if (!fieldType) return;
-      // Dropped back onto the tool panel itself: cancel, nothing to add
-      if (overId === TOOL_PANEL_DROP_ID) return;
 
       const newField = createField(fieldType);
 
@@ -983,26 +973,6 @@ export const FormEditor = ({
       return;
     }
 
-    // Canvas → tool panel (delete)
-    if (data.source === 'canvas' && overId === TOOL_PANEL_DROP_ID) {
-      const location = findFieldLocation(activeFields, activeId);
-      if (location) {
-        queueDeletionUndo(location);
-      }
-      setActivePageFields((prev) => {
-        if (prev.some((f) => f.id === activeId)) {
-          return prev.filter((f) => f.id !== activeId);
-        }
-        return prev.map((f) => {
-          if (f.type === 'group' && f.children?.some((c) => c.id === activeId)) {
-            return { ...f, children: f.children.filter((c) => c.id !== activeId) };
-          }
-          return f;
-        });
-      });
-      return;
-    }
-
     // Canvas → canvas reorder
     if (data.source === 'canvas') {
       setActivePageFields((prev) => {
@@ -1033,7 +1003,7 @@ export const FormEditor = ({
         return prev;
       });
     }
-  }, [activeFields, queueDeletionUndo, setActivePageFields]);
+  }, [setActivePageFields]);
 
   // ── DragOverlay renderer ──────────────────────────────────────────────────────
   const renderOverlay = () => {
@@ -1062,6 +1032,7 @@ export const FormEditor = ({
 
   // ── Save ─────────────────────────────────────────────────────────────────────
   const handleSave = useCallback(async () => {
+    if (isSupportView) return;
     if (!formTitle.trim()) {
       setTitleError(`Укажите название ${entityName}`);
       return;
@@ -1162,7 +1133,7 @@ export const FormEditor = ({
       title={isMobile ? aiLabel : undefined}
       type={IS_CLASSIC ? (isAiPanelOpen && !isMobile ? 'default' : 'text') : undefined}
       onClick={() => setIsAiPanelOpen((prev) => !prev)}
-      disabled={isSaving}
+      disabled={isSaving || isSupportView}
     >
       {isMobile ? null : aiLabel}
     </AiButton>
@@ -1171,6 +1142,7 @@ export const FormEditor = ({
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={detectFieldCollision}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
@@ -1190,7 +1162,7 @@ export const FormEditor = ({
           height: '100%',
           minHeight: 0,
           position: 'relative',
-          background: 'var(--app-bg)',
+          background: IS_CLASSIC ? 'var(--app-bg)' : 'var(--app-surface)',
           color: 'var(--app-text)',
         }}
       >
@@ -1203,7 +1175,8 @@ export const FormEditor = ({
                 compact={isPhone}
                 backLabel={backLabel}
                 onBack={onBack}
-                saveStatus={isSurvey && !isMobile && (headerMode === 'edit' || isSaving || saveError)
+                saveDisabled={isSupportView}
+                saveStatus={isSupportView ? undefined : isSurvey && !isMobile && (headerMode === 'edit' || isSaving || saveError)
                   ? isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Не сохранено' : 'Сохранено'
                   : undefined}
                 onUndo={pendingDeletion && !isMobile ? handleUndoDelete : undefined}
@@ -1245,7 +1218,7 @@ export const FormEditor = ({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: 8,
+              gap: 'var(--space-8px)',
             }}
           >
             <div
@@ -1270,7 +1243,7 @@ export const FormEditor = ({
               </h4>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8px)', flexShrink: 0 }}>
               {isSurvey && !isMobile && <span role="status" className="research-save-status">{isSaving ? 'Сохраняется…' : saveError ? 'Ошибка сохранения' : hasUnsavedChanges ? 'Есть несохранённые изменения' : initialTitle ? 'Сохранено' : 'Ещё не сохранён'}</span>}
               {/* New design: preview and undo first, the AI button right before «Сохранить», as on the survey page;
                   the classic design keeps its order */}
@@ -1298,7 +1271,7 @@ export const FormEditor = ({
                 aria-label={saveButtonLabel}
                 aria-busy={isSaving}
                 onClick={handleSave}
-                disabled={isSaving}
+                disabled={isSaving || isSupportView}
               >
                 {isSaving ? 'Сохранение...' : saveButtonLabel}
               </Button>
@@ -1333,19 +1306,19 @@ export const FormEditor = ({
         >
           {
             <>
-              {/* Left — Tool Panel (also a drop zone); on a phone it is a bottom sheet instead */}
+              {/* On a phone the tool panel is in a bottom sheet. */}
               {!isMobile && (
-                <ToolPanelDropZone
-                  isCanvasDragging={isCanvasDragging}
+                <ResizableToolPanel
                   width={toolboxWidth}
                   onResizeStart={handleToolboxResizeStart}
                 >
                   <ToolPanel
                     isCompact={toolboxWidth < 320}
+                    searchBackground="gray"
                     onFieldAdd={addFieldFromPanel}
                     allowTextBlock={isSurvey}
                   />
-                </ToolPanelDropZone>
+                </ResizableToolPanel>
               )}
 
               {/* Page navigation stays above the independently scrolling canvas. */}
@@ -1359,7 +1332,7 @@ export const FormEditor = ({
                   color: 'var(--app-text)',
                   ...(IS_CLASSIC
                     ? { height: '100%' }
-                    : { gap: 12, marginBottom: isMobile ? 12 : 0 }),
+                    : { marginBottom: isMobile ? 'var(--space-12px)' : 0 }),
                 }}
               >
                 {IS_CLASSIC && (
@@ -1386,22 +1359,20 @@ export const FormEditor = ({
                   onChange={setPages}
                 />
                 <div
-                  ref={canvasRef}
                   className="form-builder-canvas"
                   style={{
                     flex: 1,
                     minHeight: 0,
                     backgroundColor: CANVAS_BACKGROUND,
-                    // New design: the scrollbar room is always kept, on both sides, so the fields stay even and do not
-                    // jump when the list grows
-                    padding: isMobile ? 12 : 20,
-                    ...(IS_CLASSIC ? null : { scrollbarGutter: 'stable both-edges', borderRadius: 'var(--app-radius-md)' }),
-                    overflowY: 'auto',
-                    overflowX: 'hidden',
+                    padding: isMobile ? 'var(--space-12px)' : 'var(--space-20px)',
+                    overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
                   }}
                 >
+                <AppScrollArea className="form-builder-canvas__scroll" label="Холст конструктора"
+                  viewportProps={{ ref: canvasRef, className: 'form-builder-canvas__viewport' }}
+                  contentProps={{ className: 'form-builder-canvas__content', style: { display: 'flex' } }}>
                 {isSurvey && (
                   <PageLogicBar
                     pages={pages}
@@ -1429,6 +1400,7 @@ export const FormEditor = ({
                   }
                 />
                 </SurveyLogicContext.Provider>
+                </AppScrollArea>
                 </div>
               </div>
 
@@ -1472,7 +1444,6 @@ export const FormEditor = ({
         title="Предпросмотр"
         footer={null}
         width={800}
-        destroyOnHidden
         styles={{ body: { padding: 0 } }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', height: '70vh' }}>
@@ -1484,25 +1455,16 @@ export const FormEditor = ({
 
       {isMobile && (
         <>
-          <BottomDrawer
-            open={isToolboxOpen}
-            placement="bottom"
-            height="80%"
-            title={
-              toolboxGroupId
-                ? 'Добавить в группу'
-                : isSurvey
-                  ? 'Добавить вопрос'
-                  : 'Добавить поле'
-            }
-            onClose={() => {
-              setIsToolboxOpen(false);
-              setToolboxGroupId(null);
-            }}
-            styles={{ body: { padding: 0 } }}
-          >
-            <ToolPanel tapToAdd onFieldAdd={addFieldFromPanel} allowTextBlock={isSurvey} />
-          </BottomDrawer>
+          <Dialog open={isToolboxOpen} onOpenChange={open => { if (!open) closeToolbox(); }}>
+            <BottomSheetContent close={closeToolbox} className="h-[80dvh]">
+              <DialogTitle>{toolboxGroupId ? 'Добавить в группу' : isSurvey ? 'Добавить вопрос' : 'Добавить поле'}</DialogTitle>
+              <AppScrollArea className="min-h-0 flex-1" label="Список полей формы"
+                viewportProps={{ className: 'tool-panel__viewport' }}
+                contentProps={{ style: { display: 'block' } }}>
+                <ToolPanel tapToAdd searchBackground="gray" onFieldAdd={addFieldFromPanel} allowTextBlock={isSurvey} />
+              </AppScrollArea>
+            </BottomSheetContent>
+          </Dialog>
 
           <Drawer
             open={isAiPanelOpen}

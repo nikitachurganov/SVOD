@@ -1,6 +1,7 @@
 import {MyRefunds} from '../support/Refund'
 import { useCallback, useEffect, useState } from 'react';
-import { Tag } from 'antd';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
 import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -27,7 +28,7 @@ const TeamSubscriptionView = ({ team }: { team: TeamBillingSummary }) => {
   const { activeOrganization } = useOrganization();
   const { refresh } = useSubscription();
   return (
-    <div className="profile-subscription" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="profile-subscription" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16px)' }}>
       <ReturnedPaymentNotice onSettled={() => void refresh()} />
       <Alert
         type="info"
@@ -124,7 +125,7 @@ const PersonSubscriptionTab = () => {
         </h3>
 
         {returnedPayment ? (
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 'var(--space-12px)' }}>
             <PaymentReturnNotice
               paymentId={returnedPayment}
               onDismiss={dismissReturn}
@@ -139,7 +140,7 @@ const PersonSubscriptionTab = () => {
             showIcon
             title="Сервис пока работает без ограничений"
             description="Тарифы ещё не включены: лимитов нет, платить не нужно."
-            style={{ marginBottom: 12 }}
+            style={{ marginBottom: 'var(--space-12px)' }}
           />
         ) : null}
 
@@ -148,7 +149,7 @@ const PersonSubscriptionTab = () => {
             <span className="profile-page__plan-label">Тариф</span>
             <strong className="profile-page__plan-name">
               {plan.title}{' '}
-              {trialing ? <Tag color="gold">Пробный период</Tag> : paid ? <Tag color="blue">Платный</Tag> : null}
+              {trialing ? <Tag tone={statusTone("gold")}>Пробный период</Tag> : paid ? <Tag tone={statusTone("blue")}>Платный</Tag> : null}
             </strong>
           </div>
           <dl className="profile-page__facts">
@@ -191,7 +192,7 @@ const PersonSubscriptionTab = () => {
 
         {subscription.billing_enabled ? (
           <>
-            <h3 className="profile-page__section-title" style={{ marginTop: 24 }}>
+            <h3 className="profile-page__section-title" style={{ marginTop: 'var(--space-24px)' }}>
               Использование
             </h3>
             <div className="billing-usage-group">
@@ -218,7 +219,7 @@ const PersonSubscriptionTab = () => {
           </>
         ) : null}
 
-        <div style={{ marginTop: 20 }}>
+        <div style={{ marginTop: 'var(--space-20px)' }}>
           <PlanActions
             extendLabel={trialing ? 'Запросить подключение' : 'Запросить продление'}
             seats={seatMode && paid ? subscription.seats : undefined}

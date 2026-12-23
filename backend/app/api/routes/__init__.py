@@ -9,6 +9,7 @@ from app.api.routes.notifications import router as notifications_router
 from app.api.routes.join import router as join_router
 from app.api.routes.mcp import router as mcp_router
 from app.api.routes.mcp_oauth import router as mcp_oauth_router
+from app.api.routes.screens import router as screens_router
 from app.api.routes.surveys import (
     methodologies_router,
     projects_router as survey_projects_router,
@@ -18,6 +19,7 @@ from app.api.routes.surveys import (
 )
 
 api_router = APIRouter()
+api_router.include_router(screens_router, tags=["screens"])
 api_router.include_router(mcp_router, tags=["mcp"])
 api_router.include_router(mcp_oauth_router, tags=["mcp"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])

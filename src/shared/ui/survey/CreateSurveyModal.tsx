@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Input, Radio, Select } from 'antd';
+import { Input } from '@/components/ui/input';
+import { Radio } from '@/components/ui/fields/choices';
+import { Select } from '@/components/ui/fields/select';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import axios from 'axios';
 
 import { createSurveyProject, type SurveyProject } from '../../api/surveys.api';
 import { FOLDER_COLORS } from '../../lib/folderColors';
+import { PROJECT_NAME_HINT, projectNameTooShort } from '../../utils/surveyCatalog';
 
 const NAME_MAX = 200;
 
@@ -51,7 +54,7 @@ export const CreateSurveyModal = ({
   }, [open, projects]);
 
   const trimmed = name.trim();
-  const canContinue = target === 'existing' ? !!projectId : trimmed.length > 0 && !!organizationId;
+  const canContinue = target === 'existing' ? !!projectId : !projectNameTooShort(trimmed) && !!organizationId;
 
   const submit = async () => {
     if (!canContinue) return;
@@ -85,16 +88,15 @@ export const CreateSurveyModal = ({
       onOk={() => void submit()}
       onCancel={onClose}
       maskClosable={!saving}
-      destroyOnHidden
     >
-      <p style={{ marginTop: 12, color: 'var(--app-text-secondary)' }}>
+      <p style={{ marginTop: 'var(--space-12px)', color: 'var(--app-text-secondary)' }}>
         Опрос создаётся внутри проекта. Выберите существующий или начните с нового — после этого
         откроется конструктор с ИИ-помощником. Вопросы можно собрать и вручную.
       </p>
       <Radio.Group
         value={target}
         onChange={(event) => setTarget(event.target.value as Target)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12px)' }}
       >
         <Radio value="existing" disabled={projects.length === 0}>
           Использовать существующий проект
@@ -112,18 +114,22 @@ export const CreateSurveyModal = ({
         )}
         <Radio value="new">Создать новый проект</Radio>
         {target === 'new' && (
-          <Input
-            autoFocus
-            value={name}
-            maxLength={NAME_MAX}
-            placeholder="Название проекта"
-            aria-label="Название нового проекта"
-            onChange={(event) => setName(event.target.value)}
-            onPressEnter={() => void submit()}
-          />
+          <div>
+            <Input
+              autoFocus
+              value={name}
+              maxLength={NAME_MAX}
+              placeholder="Название проекта"
+              aria-label="Название нового проекта"
+              aria-describedby="new-project-name-hint"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } }}
+            />
+            <small id="new-project-name-hint" style={{ color: 'var(--app-text-secondary)' }}>{PROJECT_NAME_HINT}</small>
+          </div>
         )}
       </Radio.Group>
-      {error && <Alert type="error" showIcon message={error} style={{ marginTop: 16 }} />}
+      {error && <Alert type="error" showIcon message={error} style={{ marginTop: 'var(--space-16px)' }} />}
     </Modal>
   );
 };

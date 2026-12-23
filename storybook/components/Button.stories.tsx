@@ -1,3 +1,4 @@
+import { buttonTypes } from '@/components/ui/button';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 import { Plus } from 'lucide-react';
@@ -24,15 +25,15 @@ const meta = {
   },
   argTypes: {
     isToggled: { name: 'Выбрана', control: 'boolean',
-      description: 'Для Primary и Filled. В React задайте aria-pressed.' },
+      description: 'Для Primary и Secondary. В React задайте aria-pressed.' },
     children: { name: 'Текст', control: 'text' },
     size: sizeControl,
     type: {
       name: 'Тип',
-      options: ['primary', 'contrast', 'outline', 'filled', 'floating', 'dashed', 'text', 'destructive'] satisfies ButtonType[],
+      options: buttonTypes,
       control: {
         type: 'select',
-        labels: { primary: 'Primary', contrast: 'Contrast', outline: 'Outline', filled: 'Filled', floating: 'Floating', dashed: 'Dashed', text: 'Text', destructive: 'Destructive' },
+        labels: { primary: 'Primary', contrast: 'Contrast', outline: 'Outline', secondary: 'Secondary', floating: 'Floating', dashed: 'Dashed', ghost: 'Ghost', destructive: 'Destructive' },
       },
     },
     state: {
@@ -62,7 +63,7 @@ const meta = {
     <span className="component-docs__sample" style={{ display: 'contents' }} data-docs-state={state}>
       <AppButton
         {...props}
-        aria-pressed={isToggled && ['primary', 'filled'].includes(props.type) ? true : undefined}
+        aria-pressed={isToggled && ['primary', 'secondary'].includes(props.type) ? true : undefined}
         disabled={state === 'disabled'}
         loading={state === 'loading'}
         icon={iconSlot === 'present' ? <Plus aria-hidden /> : undefined}
@@ -81,8 +82,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: 'Основная' };
 export const Toggled: Story = {
   name: 'Переключатель',
-  args: { type: 'filled', size: 'middle', children: 'Только мои', isToggled: true },
-  argTypes: { type: { options: ['primary', 'filled'] } },
+  args: { type: 'secondary', size: 'middle', children: 'Только мои', isToggled: true },
+  argTypes: { type: { options: ['primary', 'secondary'] } },
   parameters: { design: figmaDesignsFor('actions-button--toggled'), controls: { include: ['type', 'size', 'children', 'isToggled'] } },
   render: function Toggle({ type, size, children, isToggled }) {
     const [, updateArgs] = useArgs();
@@ -99,13 +100,20 @@ export const Floating: Story = {
   parameters: { design: figmaDesignsFor('actions-button--floating') },
 };
 export const SignIn: Story = { name: 'Вход', args: { type: 'contrast', children: 'Войти', size: 'middle' } };
-export const Secondary: Story = { name: 'С контуром', args: { type: 'outline' } };
-export const Filled: Story = { name: 'С заливкой', args: { type: 'filled', children: 'Подобрать шаблон' } };
+export const Outline: Story = {
+  name: 'С контуром',
+  args: { type: 'outline', size: 'middle', children: 'Посмотреть все', block: true },
+  parameters: { layout: 'padded' },
+};
+export const Secondary: Story = { name: 'Secondary', args: { type: 'secondary', children: 'Подобрать шаблон' } };
+export const Ghost: Story = { name: 'Ghost', args: { type: 'ghost', children: 'Отмена' } };
 export const OnMutedSurface: Story = {
-  name: 'Вторичные кнопки на сером фоне',
+  name: 'Вторичные кнопки на карточке',
   render: () => (
-    <div className="flex flex-wrap gap-2 bg-muted p-4">
-      <AppButton type="filled">Подобрать шаблон</AppButton>
+    <div className="flex flex-wrap gap-2 rounded-2xl bg-card p-4">
+      <AppButton type="secondary">Подобрать шаблон</AppButton>
+      <AppButton type="secondary" disabled>Скоро появится</AppButton>
+      <AppButton type="secondary" loading>Загрузка</AppButton>
       <AppButton type="outline" icon={<Plus />}>Переход на страницу</AppButton>
       <AppButton type="dashed" icon={<Plus />}>Условие</AppButton>
     </div>

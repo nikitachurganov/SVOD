@@ -47,8 +47,8 @@ export const FormCanvas = ({
         flex: 1,
         minHeight: 240,
         borderRadius: 'var(--app-radius-md)',
-        border: `2px dashed ${isOver ? 'var(--app-primary)' : isEmpty ? 'var(--app-border)' : 'transparent'}`,
-        background: isOver ? 'var(--app-highlight)' : 'transparent',
+        border: isEmpty ? `2px dashed ${isOver ? 'var(--app-primary)' : 'var(--app-border)'}` : undefined,
+        background: isEmpty ? 'var(--secondary)' : 'transparent',
         transition: 'border-color 250ms, background 250ms',
         display: 'flex',
         flexDirection: 'column',
@@ -67,7 +67,7 @@ export const FormCanvas = ({
             style={{
               color: 'var(--app-text-secondary)',
               fontSize: 13,
-              padding: 16,
+              padding: 'var(--space-16px)',
               textAlign: 'center',
             }}
           >
@@ -78,7 +78,7 @@ export const FormCanvas = ({
         </div>
       ) : (
         // New design: no side inset, so the cards share the edges of the page bar above and of the header actions
-        <div style={{ padding: IS_CLASSIC ? '12px 12px 32px 12px' : '12px 0 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ padding: IS_CLASSIC ? '12px 12px 32px 12px' : undefined, display: 'flex', flexDirection: 'column', gap: 'var(--space-12px)' }}>
           <SortableContext
             items={fields.map((f) => f.id)}
             strategy={verticalListSortingStrategy}

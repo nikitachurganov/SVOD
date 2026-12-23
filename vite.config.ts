@@ -141,7 +141,25 @@ const localBackend = (apiUrl: string | undefined): Plugin => ({
     const python = [`${dir}/.venv/Scripts/python.exe`, `${dir}/.venv/bin/python`].find((path) => existsSync(path));
     if (!python || !port || !['localhost', '127.0.0.1'].includes(hostname)) return;
     server.httpServer?.once('listening', async () => {
-      if (await isPortTaken(Number(port))) return;
+      if (await isPortTaken(Number(port))) {
+        // A separate uvicorn process can still serve last week's routes after Vite restarts.
+        // Probe without credentials. A current API requires authentication and responds with 401.
+        try {
+          const response = await fetch(`http://127.0.0.1:${port}/screens/available`, {
+            signal: AbortSignal.timeout(3000),
+            redirect: 'manual',
+          });
+          await response.body?.cancel();
+          if (response.status === 404) {
+            server.config.logger.warn(
+              `На порту ${port} работает API без модуля «Экраны». Проверьте миграции в backend и перезапустите uvicorn.`,
+            );
+          }
+        } catch {
+          server.config.logger.warn(`Не удалось проверить версию локального API на порту ${port}.`);
+        }
+        return;
+      }
       const log = (message: string) => server.config.logger.info(message);
       const databasePort = localDatabasePort(dir);
       if (databasePort && !(await isPortTaken(databasePort))) {
@@ -176,7 +194,7 @@ export default defineConfig(({ mode }) => {
         output: {
           // Libraries every page needs live in long-cached vendor chunks. Each group has to be named
           // explicitly: a manual chunk takes in the dependencies nobody else claimed, so a lone formily
-          // chunk used to swallow React and antd and was preloaded on every page.
+          // chunk used to swallow React and was preloaded on every page.
           manualChunks(id) {
             // Vite's own helpers for dynamic imports and CommonJS: needed by the entry from the start
             if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) return 'react-vendor';
@@ -186,11 +204,6 @@ export default defineConfig(({ mode }) => {
             }
             if (id.includes('node_modules/@formily/')) {
               return 'formily-runtime';
-            }
-            if (
-              /node_modules\/(antd|@ant-design\/(icons|icons-svg|cssinjs|cssinjs-utils|colors|fast-color|react-slick)|@rc-component|rc-[^/]+|@babel\/runtime|@emotion|dayjs|classnames|throttle-debounce|compute-scroll-into-view|scroll-into-view-if-needed|stylis|json2mq|string-convert|copy-to-clipboard|toggle-selection|resize-observer-polyfill)\//.test(id)
-            ) {
-              return 'antd-vendor';
             }
             return undefined;
           },

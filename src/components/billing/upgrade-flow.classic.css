@@ -253,7 +253,7 @@
 }
 
 .upgrade-team__error {
-  color: var(--app-error, var(--app-danger));
+  color: var(--app-error);
 }
 
 .upgrade-summary__team {

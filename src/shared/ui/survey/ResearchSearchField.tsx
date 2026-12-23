@@ -26,7 +26,7 @@ export const ResearchSearchField = ({
   const fieldSize = size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'middle';
 
   return (
-    <div className={cn('relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label={label ?? 'Поиск тестов'}>
+    <div className={cn('sv-search relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label={label ?? 'Поиск тестов'}>
       <Search
         className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground start-[calc(var(--app-field-padding)+1px)]"
         aria-hidden="true"
@@ -40,7 +40,7 @@ export const ResearchSearchField = ({
         background={background}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn('ps-[calc(var(--app-field-padding)+1rem+var(--control-gap))]', clearable && 'pr-8')}
+        className={cn('ps-[calc(var(--app-field-padding)+1rem+var(--control-gap))]', clearable && 'pr-8', size === 'lg' && 'text-base')}
       />
       {clearable && value && (
         <Button

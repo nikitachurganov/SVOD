@@ -53,7 +53,7 @@ cd /opt/svod && git pull && docker compose -f docker-compose.surveys.yml up -d -
 
 Better Stack проверяет страницу входа, `/_health/backend` (API и PostgreSQL) и `/_health/openrouter`. Для двух служебных адресов ожидаемая строка — `SVOD_MONITOR_READY`. Проверить только PostgreSQL можно по `/_health/postgres`.
 
-На VPS файлы из `deploy/monitoring/` развёрнуты в `/opt/svod-monitoring`. Файл `svod-monitoring.cron` установлен как `/etc/cron.d/svod-monitoring`. Он запускает проверку базы каждые 5 минут и OpenRouter каждые 45 минут. Проверка ИИ отправляет короткий синтетический запрос с конфигурацией продакшена и проверяет результат. Его токены оплачиваются по тарифу настроенной модели.
+На VPS файлы из `deploy/monitoring/` развёрнуты в `/opt/svod-monitoring`. Файл `svod-monitoring.cron` установлен как `/etc/cron.d/svod-monitoring`. Он запускает проверку базы каждые 5 минут и настроенного провайдера ИИ каждые 45 минут. Проверка ИИ использует конфигурацию продакшена и проверяет ответ на короткий синтетический запрос. Его токены оплачиваются по тарифу настроенной модели.
 
 Отдельный Compose-сервис из `/opt/svod-monitoring/compose.yml` читает только отметки времени. При ошибке или просроченной отметке он возвращает HTTP 503. Внешние запросы к HTTPS-адресам проверок читают сохранённый результат. Логи проверок доступны через `journalctl -t svod-monitoring`.
 

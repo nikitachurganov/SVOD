@@ -2,7 +2,7 @@ import logging
 import secrets
 import uuid
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -12,11 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.constants import team_roles
 from app.constants.billing_plans import FEATURE_CROSSTABS, FEATURE_CSV_EXPORT
 from app.core.metrics import SURVEY_RESULTS_FAILURES
+from app.services import author_funnel
 from app.knowledge.methodologies import CATEGORIES, METHODOLOGIES
 from app.models.survey import Survey, SurveyProject, SurveyResponse
 from app.models.mcp import SurveyExternalAnalysis
 from app.models.user import User
-from app.repositories import organization_repository, survey_repository
+from app.repositories import organization_repository, survey_repository, user_repository
 from app.schemas.survey import (
     CreateProjectRequest,
     CreateSurveyRequest,
@@ -52,6 +53,7 @@ from app.schemas.user import PublicAuthorResponse
 from app.services import (
     ai_meter,
     billing_guard,
+    billing_service,
     survey_ai_analysis_service,
     survey_answers,
     survey_methodology_service,
@@ -390,13 +392,16 @@ async def get_survey(
 
 
 async def create_survey(
-    session: AsyncSession, user: User, payload: CreateSurveyRequest
+    session: AsyncSession, user: User, payload: CreateSurveyRequest, *,
+    method: str | None = None, commit: bool = True,
 ) -> SurveyDetail:
     org_id = _parse_uuid(payload.organization_id, "Organization not found")
     await _ensure_member(session, org_id, user, edit=True)
     await billing_guard.ensure_questions_within_limit(session, user, payload.pages)
     project = await _resolve_project_for_new_survey(session, user, org_id, payload.project_id)
+    has_questions = survey_methodology_service.count_questions(payload.pages) > 0
     survey = Survey(
+        creation_method=method or (payload.creation_method if has_questions else None),
         organization_id=org_id,
         project=project,
         created_by_user_id=user.id,
@@ -409,7 +414,10 @@ async def create_survey(
         anonymous=payload.anonymous,
     )
     survey = await survey_repository.create(session, survey)
-    await session.commit()
+    if has_questions:
+        await author_funnel.record(session, user.id, 5, survey=survey, at=survey.created_at)
+    if commit:
+        await session.commit()
     return _to_detail(survey, 0)
 
 
@@ -428,6 +436,11 @@ async def update_survey(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"code": "survey_structure_locked", "problems": problems},
             )
+    first_content = (not getattr(survey, 'is_welcome', False)
+                     and not survey_methodology_service.count_questions(survey.pages)
+                     and survey_methodology_service.count_questions(payload.pages) > 0)
+    if first_content and not survey.creation_method:
+        survey.creation_method = payload.creation_method
     survey.name = payload.name.strip()
     survey.description = payload.description
     survey.pages = payload.pages
@@ -436,6 +449,8 @@ async def update_survey(
     survey.closes_at = payload.closes_at
     survey.updated_at = datetime.now(timezone.utc)
     survey = await survey_repository.update(session, survey)
+    if first_content:
+        await author_funnel.record(session, survey.created_by_user_id, 5, survey=survey, at=survey.updated_at)
     await session.commit()
     counts = await survey_repository.response_counts(session, [survey.id])
     return _to_detail(survey, counts.get(survey.id, 0))
@@ -467,16 +482,26 @@ async def set_status(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="survey_has_no_questions",
         )
-    if new_status == "open" and survey.status != "open":
+    publishing = new_status == "open" and survey.status != "open"
+    if publishing:
         # Publishing is what the plan limits: how many surveys are live, and how long they are
         await billing_guard.ensure_can_open_survey(session, user)
         await billing_guard.ensure_questions_within_limit(session, user, survey.pages)
     survey.status = new_status
     survey.updated_at = datetime.now(timezone.utc)
     survey = await survey_repository.update(session, survey)
+    first_week = False
+    if publishing and not survey.is_welcome:
+        await author_funnel.record(session, survey.created_by_user_id, 6, survey=survey, at=survey.updated_at)
+    if publishing and survey.created_by_user_id == user.id and not survey.is_welcome:
+        signup = await user_repository.record_first_publication(session, user.id, survey.updated_at)
+        first_week = signup is not None and timedelta(0) <= survey.updated_at - signup < timedelta(days=7)
     await session.commit()
     counts = await survey_repository.response_counts(session, [survey.id])
-    return _to_detail(survey, counts.get(survey.id, 0))
+    detail = _to_detail(survey, counts.get(survey.id, 0))
+    if first_week:
+        detail.first_publication_7d = True
+    return detail
 
 
 async def archive_survey(session: AsyncSession, user: User, survey_id: str) -> None:
@@ -603,9 +628,11 @@ async def get_question_answers(
     limit: int,
     offset: int,
     exclude_flagged: bool = True,
+    organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> QuestionAnswersPage:
     """All answers to one open question, each linked to the response it came from."""
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     field = next((f for f in survey_answers.answerable_fields(survey.pages) if f["id"] == field_id), None)
     if field is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="question_not_found")
@@ -620,6 +647,7 @@ async def get_question_answers(
         ceiling=MAX_RESULTS_ROWS,
         exclude_flagged=exclude_flagged,
         organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     rows = analysis.rows
     exclude_flagged = analysis.exclude_flagged
@@ -650,6 +678,7 @@ async def get_question_answers(
 async def get_results(
     session: AsyncSession, user: User, survey_id: str, *, exclude_flagged: bool = True,
     organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> SurveyResults:
     stage = "access"
     survey = None
@@ -664,6 +693,7 @@ async def get_results(
             ceiling=MAX_RESULTS_ROWS,
             exclude_flagged=exclude_flagged,
             organization_id=survey.organization_id,
+            resolved_entitlements=resolved_entitlements,
         )
         stage = "aggregate"
         return survey_results.build_results(
@@ -724,10 +754,13 @@ async def get_crosstab(
     col_id: str,
     *,
     exclude_flagged: bool = True,
+    organization_id: uuid.UUID | None = None,
+    resolved_entitlements: billing_service.Entitlements | None = None,
 ) -> CrosstabResult:
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     await billing_guard.ensure_feature(
-        session, user, FEATURE_CROSSTABS, organization_id=survey.organization_id
+        session, user, FEATURE_CROSSTABS, organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     analysis = await billing_guard.load_analysis(
         session,
@@ -736,6 +769,7 @@ async def get_crosstab(
         ceiling=MAX_RESULTS_ROWS,
         exclude_flagged=exclude_flagged,
         organization_id=survey.organization_id,
+        resolved_entitlements=resolved_entitlements,
     )
     try:
         return survey_results.build_crosstab(
@@ -771,10 +805,10 @@ def _to_ai_summary(stored: dict[str, Any], *, stale: bool) -> SurveyAiSummary:
 
 
 async def get_ai_summary(
-    session: AsyncSession, user: User, survey_id: str
+    session: AsyncSession, user: User, survey_id: str, *, organization_id: uuid.UUID | None = None,
 ) -> SurveyAiSummary | None:
     """The cached summary (``stale`` when responses arrived since), None if never generated."""
-    survey = await _get_for_member(session, survey_id, user)
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     stored = _stored_summary(survey)
     if stored is None:
         return None
@@ -874,14 +908,15 @@ async def ai_chat(
 
 
 async def export_responses_csv(
-    session: AsyncSession, user: User, survey_id: str
-) -> tuple[str, str]:
-    survey = await _get_for_member(session, survey_id, user)
+    session: AsyncSession, user: User, survey_id: str, *, organization_id: uuid.UUID | None = None,
+) -> tuple[str, bytes]:
+    survey = await _get_for_member(session, survey_id, user, organization_id=organization_id)
     await billing_guard.ensure_feature(
         session, user, FEATURE_CSV_EXPORT, organization_id=survey.organization_id
     )
     rows = await survey_repository.list_responses(session, survey.id)
-    return survey.name, survey_answers.build_csv(survey.pages, list(reversed(rows)))
+    content = survey_answers.build_csv(survey.pages, list(reversed(rows)))
+    return survey.name, content.encode("utf-8-sig")  # BOM for Excel
 
 
 # ─── Public (respondent) ──────────────────────────────────────────────────────
@@ -945,5 +980,6 @@ async def submit_public_response(
         duration_seconds=payload.duration_seconds,
     )
     response = await survey_repository.add_response(session, response)
+    await author_funnel.external_response(session, survey, response)
     await session.commit()
     return SurveySubmittedResponse(id=str(response.id))

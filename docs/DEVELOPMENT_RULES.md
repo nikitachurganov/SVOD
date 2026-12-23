@@ -50,7 +50,7 @@
 |------|------------|
 | Runtime | React 19, TypeScript 5.9 |
 | Bundler | Vite 7 |
-| UI | Ant Design 6, `@ant-design/icons` |
+| UI | Компоненты СВОДа, Radix UI, `lucide-react` |
 | Routing | React Router 7 (`createBrowserRouter`) |
 | HTTP | axios |
 | DnD (form-builder) | `@dnd-kit/*` |
@@ -131,7 +131,7 @@ core/     — config, database, security
 | Carbon (`@carbon/*`, `--cds-*`) | Удалён, 0 совпадений в runtime |
 | Supabase (`@supabase/supabase-js`, Supabase clients) | Удалён из deps, auth через FastAPI JWT |
 | zustand | Удалён, form state через React context |
-| Новые UI-библиотеки | Ant Design — единственная DS |
+| Новые UI-библиотеки | Используйте дизайн-систему СВОДа |
 
 При обнаружении остатков:
 
@@ -183,9 +183,9 @@ Org gate: без организаций показывается empty state с�
 
 ## 8. UI / Design system
 
-- Ant Design 6 — основная библиотека.
+- Общие компоненты находятся в `src/components/ui` и `src/shared/ui`.
 - Токены: `src/brand-tokens.css` (`--app-*`, `--brand-*`).
-- Layout: CSS Grid shell (`.app-shell-grid`), не Ant `Layout`.
+- Layout: CSS Grid shell (`.app-shell-grid`).
 - Figma — источник истины для визуала. Подробности: [FIGMA_MCP_RULES.md](./FIGMA_MCP_RULES.md).
 - Тексты интерфейса — на русском.
 

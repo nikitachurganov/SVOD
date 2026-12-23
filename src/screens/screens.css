@@ -1,0 +1,516 @@
+.sc {
+  color: var(--app-text);
+  font-family: var(--app-font-text);
+  font-size: 14px;
+  line-height: 1.5;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.sc.app-dashboard-page {
+  overflow-y: auto;
+}
+.sc .sc-wrap {
+  width: min(100%, 1080px);
+  margin-inline: auto;
+  padding: 16px 12px 64px;
+}
+.sc :is(h1, h2, h3, p) {
+  margin: 0;
+  line-height: 1.4;
+  color: inherit;
+}
+.sc h1 {
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+.sc h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.sc h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sc small {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+.sc .sc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.sc .sc-line,
+.sc .sc-check,
+.sc .sc-back,
+.sc .sc-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sc .sc-line {
+  justify-content: space-between;
+}
+.sc .sc-line > h2,
+.sc .sc-line > strong,
+.sc .sc-line > input,
+.sc .sc-line > select {
+  flex: 1;
+  min-width: 140px;
+}
+.sc .sc-line > label {
+  flex: 1;
+}
+.sc .sc-back {
+  color: var(--app-text-secondary);
+  text-decoration: none;
+}
+.sc .sc-back:hover,
+.sc .sc-text:hover {
+  color: var(--app-link-hover);
+}
+.sc .sc-tag {
+  background: var(--app-surface-accent);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 100%;
+}
+.sc .sc-card,
+.sc .sc-metric {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  padding: clamp(16px, 2.1vw, 24px);
+  min-width: 0;
+}
+.sc .sc-templates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .sc .sc-templates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sc .sc-templates button {
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+  padding: 12px;
+  background: var(--fill);
+  border: 1px solid transparent;
+  gap: 10px;
+}
+.sc .sc-templates button:hover {
+  background: var(--fill-hover);
+}
+.sc .sc-templates strong {
+  font-size: 16px;
+}
+.sc .sc-templates p,
+.sc .sc-templates .sc-line {
+  color: var(--app-text-secondary);
+}
+.sc .sc-template-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sc .sc-symbol {
+  display: grid;
+  place-items: center;
+  background: var(--app-highlight);
+  color: var(--app-on-selected);
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.sc .sc-form {
+  width: min(100%, 800px);
+  margin-inline: auto;
+}
+.sc-editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.sc-toolbox {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex: none;
+  gap: 12px;
+}
+.sc-page-workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sc.sc-canvas {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-20px);
+  background: var(--semantic-layers-page);
+  border-radius: var(--app-radius-md);
+}
+.sc .sc-survey-block {
+  border: 1px solid transparent;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-sm);
+  padding: var(--space-16px);
+}
+
+.sc-sortable-block { position: relative; }
+.sc-block-grip { position: absolute; inset: 0 0 auto; z-index: 1; }
+.sc-sortable-block:has(.sc-block-grip) .sc-survey-block { padding-top: var(--space-24px); }
+@media (max-width: 1055px) {
+  .sc-editor {
+    flex-direction: column;
+  }
+  .sc.sc-canvas { padding: var(--space-12px); }
+  .sc-open-tools {
+    order: -1;
+    flex: none;
+    margin-block: 8px;
+  }
+}
+.sc .sc-form fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.sc .sc-form label:not(.sc-check, .sc-file, .sv-choice),
+.sc details label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sc .sc-check {
+  cursor: pointer;
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.sc:not(.sc-public) :is(input:not([type]), input[type='number'], select, textarea):not(.sc-preview *, .sc-duration *) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--app-field-radius, 10px);
+  border: 1px solid var(--app-border);
+  padding: 10px 12px;
+  background: var(--app-input-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+.sc .sc-duration {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8px);
+  max-width: 100%;
+}
+.sc .sc-duration input[type='number'] {
+  appearance: textfield;
+  width: auto;
+  field-sizing: content;
+  min-width: 2ch;
+  max-width: 10ch;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 0;
+  border-radius: var(--app-radius-xs);
+}
+.sc .sc-duration input::-webkit-inner-spin-button,
+.sc .sc-duration input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.sc .sc-duration .sv-slider {
+  flex: 0 1 160px;
+}
+.sc .sc-duration .sv-slider:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 6px;
+}
+.sc textarea {
+  resize: vertical;
+}
+.sc :is(input, textarea, select, button, a, summary):focus-visible,
+.sc .sc-file:focus-within {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+.sc .sc-options {
+  display: flex;
+  gap: 4px;
+  background: var(--app-surface-accent);
+  padding: 4px;
+  border-radius: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+  width: fit-content;
+}
+.sc .sc-options button,
+.sc .sc-item {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+  background: transparent;
+}
+.sc .sc-options button:hover,
+.sc .sc-item:hover {
+  background: var(--app-bg-hover);
+}
+.sc .sc-options button[aria-pressed='true'] {
+  background: var(--app-surface);
+  color: var(--app-text);
+  box-shadow: var(--app-elevation-1);
+}
+.sc .sc-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  white-space: normal;
+}
+.sc .sc-item[aria-current] {
+  background: var(--app-highlight);
+  color: var(--app-on-selected);
+}
+.sc .sc-field .sc-line > select {
+  flex-basis: 200px;
+}
+.sc .sc-field .sc-line > .sv-choice {
+  flex: 0 0 auto;
+}
+.sc .sc-step-actions {
+  border-top: 1px solid var(--app-border);
+  padding-top: var(--space-8px);
+}
+.sc .sc-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 8px;
+  min-height: 150px;
+  padding: 16px 8px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--app-border-strong);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 13px;
+}
+.sc .sc-file:hover {
+  border-color: var(--app-primary);
+}
+.sc .sc-file img {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  object-position: top;
+}
+.sc .sc-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.sc .sc-error {
+  background: color-mix(in srgb, var(--app-error) 8%, var(--app-surface));
+  border-radius: 10px;
+  color: var(--app-error);
+  padding: 14px;
+}
+.sc-public {
+  background: var(--app-bg);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.sc-public > .sc-card,
+.sc-public > .sc-error {
+  width: min(640px, calc(100% - 32px));
+  margin-block: 16px;
+}
+.sc .sc-preview {
+  max-height: 60dvh;
+  width: 100%;
+  background: var(--app-bg);
+  border-radius: 14px;
+  overflow: auto;
+  border: 1px solid var(--app-border);
+  margin-inline: auto;
+}
+.sc .sc-preview.mobile {
+  max-width: 390px;
+}
+.sc .sc-view {
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-surface);
+}
+.sc .sc-preview .sc-view {
+  height: min(60dvh, 680px);
+}
+.sc .sc-controls,
+.sc .sc-task {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sc .sc-task {
+  max-height: 25%;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--app-border);
+}
+.sc .sc-controls {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-border);
+}
+.sc .sc-image {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  background: var(--app-bg);
+}
+.sc .sc-inline-questions {
+  width: min(640px, calc(100% - 32px));
+  margin: var(--space-16px) auto;
+}
+.sc .sc-image img,
+.sc .sc-map img {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.sc .sc-map-scroll {
+  overflow: auto;
+  max-height: 70dvh;
+  padding: 12px;
+  background: var(--app-bg);
+  border-radius: 12px;
+}
+.sc .sc-map {
+  position: relative;
+  margin: auto;
+}
+.sc .sc-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  background: #ff6119cf;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 6px #ff611944,
+    0 1px 5px #0005;
+  border-radius: 50%;
+}
+.sc .sc-point:hover,
+.sc .sc-point:focus-visible {
+  z-index: 2;
+  scale: 1.15;
+}
+.sc .sc-depth {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid #ff6119;
+  pointer-events: none;
+}
+.sc .sc-depth span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #221e1cf0;
+  border-radius: 6px 6px 0 0;
+  padding: 5px 10px;
+  color: white;
+  font-size: 12px;
+}
+.sc .sc-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 10px;
+}
+.sc .sc-metric {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+.sc .sc-metric strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.sc .sc-text {
+  text-align: left;
+  cursor: pointer;
+  color: var(--app-link);
+  max-width: 100%;
+  white-space: pre-wrap;
+}
+.sc summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sc details[open] summary {
+  margin-bottom: 12px;
+}
+@media (max-width: 760px) {
+  .sc .sc-wrap {
+    padding: 12px 4px 60px;
+  }
+  .sc .sc-options {
+    width: 100%;
+  }
+  .sc .sc-options button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .sc .sc-controls button {
+    width: 100%;
+  }
+  .sc .sc-tag {
+    font-size: 12px;
+  }
+  .sc .sc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

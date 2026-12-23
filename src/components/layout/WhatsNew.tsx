@@ -1,4 +1,5 @@
 import { Button as UiButton } from '@/components/ui/button';
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { DotBadge } from '@/components/ui/dot-badge';
 import { useEffect, useState } from 'react';
 import { Newspaper } from 'lucide-react';
@@ -16,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'lo
 const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00`)).replace(' г.', '');
 
 const renderEntries = (list: typeof CHANGELOG) => list.map(({ title, date, changes }) => (
-  <article key={`${date}-${title}`} className="border-0 border-t border-solid border-black/10 py-4 first:border-t-0 first:pt-0 last:pb-0 dark:border-white/10">
+  <article key={`${date}-${title}`} className="border-0 border-t border-solid border-border py-4 first:border-t-0 first:pt-0 last:pb-0">
     <h3 className="m-0 text-sm font-semibold text-foreground">{title}</h3>
     <time dateTime={date} className="mt-0.5 block text-xs text-muted-foreground">{formatDate(date)}</time>
     <ul className="mt-2 mb-0 flex list-disc flex-col gap-1 pl-4 text-sm text-foreground/80 marker:text-muted-foreground">
@@ -34,7 +35,7 @@ export const WhatsNew = ({ className, userId }: { className?: string; userId?: s
   const latestReleaseKey=list[0].date+':'+list[0].title
   const isPhone = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
-  const storageKey = userId ? `svod.changelog-read:${userId}` : null;
+  const storageKey = userId && !isSupportView ? `svod.changelog-read:${userId}` : null;
   const [readRelease, setReadRelease] = useState<string | null>(() => {
     try { return storageKey ? window.localStorage.getItem(storageKey) : null; }
     catch { return null; }

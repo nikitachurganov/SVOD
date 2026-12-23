@@ -2,9 +2,9 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.billing import PlanLimits, UsageMetric
+from app.schemas.billing import PlanLimits, TeamOfferInfo, UsageMetric
 from app.schemas.survey import SurveyResponseItem
 
 
@@ -23,6 +23,7 @@ class AdminTeamBalance(BaseModel):
     # paid / free / suspended: which balance pays for the AI now
     ai_mode: str
     # The running paid plan of the team; None: the team is on the free tokens
+    plan_code: str | None = None
     plan_title: str | None
     plan_ends_at: datetime | None
     # Токены+ left of the paid month and its quota; 0 when there is no paid month
@@ -238,6 +239,7 @@ class AdminSurveyItem(BaseModel):
     project_name: str
     anonymous: bool
     questions_count: int
+    question_labels: list[str]
     # All the responses that came in, with those kept back by the owner's quota and the made-up ones
     responses_count: int
     locked_count: int
@@ -275,6 +277,7 @@ class AdminUserDetail(BaseModel):
     usage: AdminUsage
     # Every team of the person with its own tokens; empty while the team model is off
     teams: list[AdminUserTeam] = []
+    team_plans: list[TeamOfferInfo] = []
     events: list[AdminEvent]
     ai_usage: list[AdminAiLogRow]
     plan_requests: list[AdminPlanRequest]
@@ -288,9 +291,20 @@ class AdminUserPatch(BaseModel):
     role: Literal["user", "admin"] | None = None
 
 
+class AdminTeamGrantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    organization_id: uuid.UUID
+    plan: Literal["plus", "pro"]
+    term: Literal["month", "year"]
+    expected_period_end: AwareDatetime | None
+    note: str | None = Field(default=None, max_length=500)
+
+
 class AdminGrantRequest(BaseModel):
     """Give a paid plan: for a term in days or until a date, optionally with personal limits."""
 
+    model_config = ConfigDict(extra="forbid")
     plan: str = "researcher"
     days: int | None = Field(default=None, ge=1, le=3650)
     until: datetime | None = None

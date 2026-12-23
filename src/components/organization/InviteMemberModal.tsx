@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Select, Typography } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
+import { Select } from '@/components/ui/fields/select';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -55,7 +58,7 @@ export const InvitationResult = ({ invitation }: { invitation: InvitationRespons
   const isNewAccount = invitation.kind === 'new_account';
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div style={{ display: 'grid', gap: 'var(--space-12px)' }}>
       {invitation.email_sent ? (
         <Alert
           type="success"
@@ -82,12 +85,12 @@ export const InvitationResult = ({ invitation }: { invitation: InvitationRespons
       )}
       {isNewAccount && invitation.activation_url ? (
         <div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <span className="text-[var(--app-text-secondary)]" style={{ fontSize: 'var(--text-xs)' }}>
             Ссылка для активации аккаунта (действует до{' '}
             {invitation.expires_at ? new Date(invitation.expires_at).toLocaleDateString('ru-RU') : '—'})
-          </Typography.Text>
-          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-            <Input value={localizeAppLink(invitation.activation_url)} readOnly onFocus={(e) => e.target.select()} />
+          </span>
+          <div style={{ display: 'flex', gap: 'var(--space-8px)', marginTop: 'var(--space-4px)' }}>
+            <TextInput value={localizeAppLink(invitation.activation_url)} readOnly onFocus={(e) => e.target.select()} />
             <Button
               icon={<CopyOutlined />}
               onClick={async () => setCopied(await copyToClipboard(invitation.activation_url ?? ''))}
@@ -192,7 +195,6 @@ export const InviteMemberModal = ({
       title={result ? 'Участник добавлен' : 'Добавить участника вручную'}
       width={560}
       onCancel={close}
-      destroyOnHidden
       footer={
         result
           ? [
@@ -228,13 +230,13 @@ export const InviteMemberModal = ({
           layout="vertical"
           requiredMark="optional"
           onFinish={(values) => void handleSubmit(values)}
-          style={{ paddingTop: 8 }}
+          style={{ paddingTop: 'var(--space-8px)' }}
         >
-          <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
+          <p className="text-[var(--app-text-secondary)]" style={{ fontSize: 13 }}>
             Введите почту. Если у человека ещё нет аккаунта, вы заполните его данные, а он получит
             письмо: подтвердит аккаунт и задаст пароль. Зарегистрированный пользователь получит
             приглашение в уведомлениях.
-          </Typography.Paragraph>
+          </p>
           <Form.Item
             name="email"
             label="Почта"
@@ -242,16 +244,16 @@ export const InviteMemberModal = ({
             hasFeedback={lookupLoading}
             validateStatus={lookupLoading ? 'validating' : undefined}
           >
-            <Input placeholder="user@example.com" autoComplete="off" />
+            <TextInput placeholder="user@example.com" autoComplete="off" />
           </Form.Item>
 
           {currentLookup?.is_member ? (
-            <Alert type="error" showIcon style={{ marginBottom: 16 }} message={`${currentLookup.full_name ?? 'Этот человек'} уже состоит в ${TEAM_PREP}`} />
+            <Alert type="error" showIcon style={{ marginBottom: 'var(--space-16px)' }} message={`${currentLookup.full_name ?? 'Этот человек'} уже состоит в ${TEAM_PREP}`} />
           ) : currentLookup?.has_pending_invitation ? (
             <Alert
               type="warning"
               showIcon
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 'var(--space-16px)' }}
               message="Приглашение уже отправлено"
               description="Повторить его можно на вкладке «Приглашения»."
             />
@@ -259,7 +261,7 @@ export const InviteMemberModal = ({
             <Alert
               type="info"
               showIcon
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 'var(--space-16px)' }}
               message={`Аккаунт найден: ${currentLookup?.full_name ?? ''}`}
               description="Человек получит приглашение в уведомлениях и сам решит, вступать ли. Имя и телефон берутся из его аккаунта."
             />
@@ -267,7 +269,7 @@ export const InviteMemberModal = ({
             <Alert
               type="success"
               showIcon
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 'var(--space-16px)' }}
               message="Будет создан новый аккаунт"
               description="Заполните данные — на почту придёт ссылка, чтобы подтвердить аккаунт и задать пароль."
             />
@@ -275,19 +277,19 @@ export const InviteMemberModal = ({
 
           {!existingAccount ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0 12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0 var(--space-12px)' }}>
                 <Form.Item name="last_name" label="Фамилия" rules={[requiredRule('Введите фамилию')]}>
-                  <Input autoComplete="off" />
+                  <TextInput autoComplete="off" />
                 </Form.Item>
                 <Form.Item name="first_name" label="Имя" rules={[requiredRule('Введите имя')]}>
-                  <Input autoComplete="off" />
+                  <TextInput autoComplete="off" />
                 </Form.Item>
                 <Form.Item name="middle_name" label="Отчество">
-                  <Input autoComplete="off" />
+                  <TextInput autoComplete="off" />
                 </Form.Item>
               </div>
               <Form.Item name="phone_number" label="Телефон" rules={phoneRules(false)}>
-                <Input placeholder="+7 900 000-00-00" autoComplete="off" />
+                <TextInput placeholder="+7 900 000-00-00" autoComplete="off" />
               </Form.Item>
             </>
           ) : null}
@@ -303,11 +305,11 @@ export const InviteMemberModal = ({
             <Alert
               type="warning"
               showIcon
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 'var(--space-16px)' }}
               title="Свободных платных мест нет"
               description="Докупите место или пригласите человека наблюдателем: он бесплатно смотрит опросы и результаты."
               action={
-                <div style={{ display: 'grid', gap: 6 }}>
+                <div style={{ display: 'grid', gap: 'var(--space-8px)' }}>
                   {onBuySeats ? (
                     <Button size="small" type="primary" onClick={onBuySeats}>
                       Докупить место
@@ -321,7 +323,7 @@ export const InviteMemberModal = ({
             />
           ) : null}
           <Form.Item name="job_title" label="Должность">
-            <Input placeholder="Например, дизайнер" maxLength={300} />
+            <TextInput placeholder="Например, дизайнер" maxLength={300} />
           </Form.Item>
           <Form.Item
             name="specialization"

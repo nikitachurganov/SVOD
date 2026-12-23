@@ -2,8 +2,10 @@ import { AccountSkeleton } from '@/shared/ui/skeletons/AccountSkeleton';
 import {RefundButton} from '../support/Refund'
 import {usePurchases} from '../support/usePurchases'
 import {AppButton} from '@/shared/ui/AppButton'
-import { Table, Tag } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { Table } from '@/components/ui/DataTable';
+import type { ColumnsType } from '@/components/ui/DataTable';
 import type { PaymentInfo } from '../../types/billing';
 import { formatDay, formatPrice } from './billingFormat';
 import { describePayment, describeRefund } from './billingText';
@@ -49,7 +51,7 @@ const columns: ColumnsType<PaymentInfo> = [
       const refund = describeRefund(row);
       return (
         <>
-          <Tag color={state.color}>{state.label}</Tag>
+          <Tag tone={statusTone(state.color)}>{state.label}</Tag>
           {row.is_test ? <Tag>Тест</Tag> : null}
           {refund ? (
             <div className="billing-note billing-note--tight" style={{ minWidth: 200, maxWidth: 260 }}>
@@ -71,7 +73,7 @@ export const PaymentHistory = ({ reloadKey }: { reloadKey: number }) => {
 
   return (
     <>
-      <h3 className="profile-page__section-title" style={{ marginTop: 24 }}>
+      <h3 className="profile-page__section-title" style={{ marginTop: 'var(--space-24px)' }}>
         Платежи
       </h3>
       <Table<PaymentInfo>

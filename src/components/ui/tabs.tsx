@@ -127,7 +127,7 @@ function TabsList({
           aria-hidden="true"
           data-slot="tabs-plate"
           className={cn(
-            "pointer-events-none absolute rounded-[var(--tab-radius,4px)] bg-white duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none dark:bg-white/[.18]",
+            "pointer-events-none absolute rounded-[var(--tab-radius,4px)] bg-indicator duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
             plate.vertical ? "top-0 transition-[transform,height]" : "left-0 transition-[transform,width]",
             isLine && "rounded-none bg-primary dark:bg-primary",
             plate.vertical && (isLine ? "end-0 w-0.5" : "inset-x-1"),
@@ -148,7 +148,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative z-10 inline-flex items-center justify-center gap-[var(--control-gap,0.375rem)] rounded-[var(--tab-radius,4px)] px-[var(--tab-padding,0.75rem)] py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground dark:data-[state=active]:text-white",
+        "relative z-10 inline-flex items-center justify-center gap-[var(--control-gap,0.375rem)] rounded-[var(--tab-radius,4px)] px-[var(--tab-padding,0.75rem)] py-2 text-sm font-normal whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground",
         IS_CLASSIC && "group-data-[variant=compact]/tabs-list:py-1 group-data-[variant=compact]/tabs-list:text-xs",
         "group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:py-2.5",
         "group-data-[size]/tabs-list:min-h-[var(--tab-height)] group-data-[size]/tabs-list:py-0!",

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Input, Select } from 'antd';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/fields/select';
 import { useField } from '@formily/react';
 import type { Field } from '@formily/core';
 import type { FormFieldInstance } from '../../types/form-builder.types';
@@ -30,7 +31,7 @@ export const FormilyRadioChoice = ({ fieldMeta }: FormilyRadioChoiceProps) => {
   }, [field, fieldMeta.options, fieldMeta.required]);
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {fieldMeta.label ? <FieldLabel label={fieldMeta.label} required={fieldMeta.required} question /> : null}
       <RadioChoiceField
         options={fieldMeta.options ?? []}
@@ -40,7 +41,7 @@ export const FormilyRadioChoice = ({ fieldMeta }: FormilyRadioChoiceProps) => {
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
       {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {fieldMeta.description}
         </div>
       ) : null}
@@ -63,7 +64,7 @@ export const FormilyCheckboxChoice = ({ fieldMeta }: FormilyCheckboxChoiceProps)
   }, [field, fieldMeta.options, fieldMeta.required]);
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {fieldMeta.label ? <FieldLabel label={fieldMeta.label} required={fieldMeta.required} question /> : null}
       <CheckboxChoiceField
         options={fieldMeta.options ?? []}
@@ -73,7 +74,7 @@ export const FormilyCheckboxChoice = ({ fieldMeta }: FormilyCheckboxChoiceProps)
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
       {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 8 }}>
+        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
           {fieldMeta.description}
         </div>
       ) : null}
@@ -100,16 +101,13 @@ export const FormilyDropdownChoice = ({ fieldMeta }: FormilyDropdownChoiceProps)
   }, [field, fieldMeta.options, fieldMeta.required]);
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 'var(--space-24px)' }}>
       {fieldMeta.label ? <FieldLabel label={fieldMeta.label} required={fieldMeta.required} question /> : null}
       <Select
         placeholder="Выберите вариант"
         value={parsed.selected || undefined}
+        onClear={() => { field.onInput(hasOtherOption(options) ? { selected: '', otherText: '' } : ''); }}
         onChange={(sel) => {
-          if (!sel) {
-            field.onInput(hasOtherOption(options) ? { selected: '', otherText: '' } : '');
-            return;
-          }
           if (hasOtherOption(options)) {
             field.onInput({
               selected: sel,
@@ -130,11 +128,11 @@ export const FormilyDropdownChoice = ({ fieldMeta }: FormilyDropdownChoiceProps)
           onChange={(e) =>
             otherOption && field.onInput({ selected: otherOption.id, otherText: e.target.value })
           }
-          style={{ marginTop: 8 }}
+          style={{ marginTop: 'var(--space-8px)' }}
         />
       )}
       {error ? (
-        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 4 }}>
+        <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
         </div>
       ) : null}

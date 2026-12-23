@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -58,7 +58,7 @@ export const VerifyEmailPage = () => {
         <div className="auth-page__panel-body">
           {state === 'confirming' ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-              <Spin size="large" />
+              <Loading size="large" />
             </div>
           ) : state === 'done' ? (
             <>

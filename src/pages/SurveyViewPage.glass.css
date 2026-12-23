@@ -89,7 +89,6 @@ html:has(.survey-page--glass) .app-content-header {
   --app-surface-accent: var(--sg-inset);
   --app-surface-hover: var(--sg-hover);
   --app-surface-selected: var(--sg-tonal);
-  --app-surface-selected-hover: var(--sg-tonal);
   --app-highlight: var(--sg-tonal);
   --app-input-bg: var(--sg-surface-3);
   --app-border: var(--sg-outline);
@@ -98,18 +97,6 @@ html:has(.survey-page--glass) .app-content-header {
   --app-text-secondary: var(--sg-text-2);
   --app-text-helper: var(--sg-muted);
   --app-text-placeholder: var(--sg-muted);
-
-  --ant-color-bg-container: var(--sg-surface);
-  --ant-color-bg-elevated: var(--sg-pop);
-  --ant-color-border: var(--sg-outline);
-  --ant-color-border-secondary: var(--sg-outline-2);
-  --ant-color-split: var(--sg-outline-2);
-  --ant-color-text: var(--sg-text);
-  --ant-color-text-secondary: var(--sg-text-2);
-  --ant-color-text-description: var(--sg-muted);
-  --ant-color-fill-quaternary: var(--sg-inset);
-  --ant-color-fill-tertiary: var(--sg-hover);
-  --ant-color-fill-secondary: var(--sg-hover);
 
   --app-menu-active-bg: var(--sg-tonal);
   --app-menu-active-text: var(--sg-on-tonal);
@@ -137,55 +124,14 @@ html:has(.survey-page--glass) .app-content-header {
 
 /* ── ИИ-чат: колонка страницы, а не выезжающая шторка ────────────────────────────── */
 
-.survey-page__back-link.ant-btn {
+.survey-page__back-link[data-slot="button"] {
   padding-inline: 0;
   color: var(--app-text-secondary);
 }
 
-.survey-page__back-link.ant-btn:hover {
+.survey-page__back-link[data-slot="button"]:hover {
   color: var(--app-text);
   background: transparent;
-}
-
-body:has(.survey-page--agent-layout) .ant-dropdown .ant-dropdown-menu {
-  padding: 6px !important;
-}
-
-body:has(.survey-page--agent-layout) .ant-dropdown .ant-dropdown-menu-item {
-  min-height: 40px;
-  margin: 2px 0;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: var(--app-text);
-  transition: background-color 140ms ease;
-}
-
-body:has(.survey-page--agent-layout)
-  .ant-dropdown
-  .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled):not(.ant-dropdown-menu-item-danger):hover {
-  background: var(--app-surface-hover);
-}
-
-body:has(.survey-page--agent-layout) .ant-dropdown .ant-dropdown-menu-item-danger {
-  color: var(--app-error, #d9363e);
-}
-
-body:has(.survey-page--agent-layout)
-  .ant-dropdown
-  .ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled):hover {
-  background: color-mix(in srgb, var(--app-error, #d9363e) 22%, var(--app-surface-elevated));
-}
-
-body:has(.survey-page--agent-layout) .ant-dropdown .ant-dropdown-menu-item-divider {
-  margin: 6px 4px;
-  background: var(--app-border);
-}
-
-body:has(.survey-page--agent-layout)
-  .ant-dropdown
-  .ant-dropdown-menu-item-disabled {
-  color: var(--app-text-tertiary, var(--app-text-secondary));
-  opacity: 0.65;
 }
 
 .survey-page--glass .survey-ai-dock {
@@ -341,7 +287,7 @@ body:has(.survey-page--agent-layout)
   border: 0;
   border-radius: 50%;
   background: var(--app-primary);
-  color: var(--app-on-primary, #fff);
+  color: var(--app-text-on-brand);
   cursor: pointer;
 }
 
@@ -538,11 +484,11 @@ body:has(.survey-page--agent-layout)
   box-shadow: var(--sg-edge), var(--sg-drop);
 }
 
-.survey-page--glass .ag-composer:focus-within {
+html:where([data-keyboard]) .survey-page--glass .ag-composer:focus-within {
   box-shadow: var(--sg-edge), 0 0 0 1px rgba(255, 130, 70, 0.5), 0 0 32px rgba(255, 110, 40, 0.2);
 }
 
-.survey-page--glass .ag-composer .ag-input.ant-input {
+.survey-page--glass .ag-composer .ag-input.sv-textarea {
   flex: 1;
   padding: 6px 0;
   background: transparent;
@@ -787,81 +733,14 @@ html:has(.survey-page--glass) .app-header__action-btn {
   letter-spacing: -0.01em;
 }
 
-.survey-page--glass .survey-page__tabs.ant-tabs > .ant-tabs-nav {
-  margin-bottom: 10px;
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-ink-bar {
-  display: none;
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-nav-list {
-  gap: 6px;
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-tab {
-  height: 36px;
-  margin: 0;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--sg-text-2);
-  box-shadow: inset 0 0 0 1px var(--sg-outline);
-  transition: background 0.15s, color 0.15s;
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-tab:hover {
-  background: var(--sg-hover);
-  color: var(--sg-text);
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-tab.ant-tabs-tab-active {
-  background: var(--sg-tonal);
-  box-shadow: none;
-}
-
-.survey-page--glass .survey-page__tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--sg-on-tonal);
-  text-shadow: none;
-}
-
 /* ── кнопки и теги ────────────────────────────────────────────────────────────────── */
 
-.survey-page--glass .ant-btn {
+.survey-page--glass [data-slot="button"] {
   border-radius: 999px;
   font-weight: 500;
 }
 
-.survey-page--glass .ant-btn-default,
-.survey-page--glass .ant-btn-dashed {
-  background: transparent;
-  border-color: var(--sg-outline);
-  box-shadow: none;
-}
-
-.survey-page--glass .ant-btn-default:not(:disabled):hover {
-  background: var(--sg-hover);
-  border-color: var(--sg-outline);
-}
-
-.survey-page--glass .ant-btn-primary:not(.ant-btn-dangerous),
-.survey-page--glass .ant-btn-color-primary.ant-btn-variant-solid {
-  color: #fff;
-  font-weight: 600;
-  background: var(--sg-grad);
-  border: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-.survey-page--glass .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover,
-.survey-page--glass .ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):hover {
-  color: #fff;
-  background: var(--sg-grad);
-  filter: brightness(1.08);
-}
-
-.survey-page--glass .ant-tag {
+.survey-page--glass [data-slot="tag"] {
   border-radius: 999px;
   padding-inline: 10px;
   border-color: transparent;
@@ -869,12 +748,11 @@ html:has(.survey-page--glass) .app-header__action-btn {
 
 /* ── карточки: стекло с кромкой и мягкой тенью ────────────────────────────────────── */
 
-.survey-page--glass .ant-card,
+.survey-page--glass [data-slot="card"],
 .survey-page--glass .survey-analytics-card,
 .survey-page--glass .survey-response,
 .survey-page--glass .survey-form-outline__list,
-.survey-page--glass .ant-table-wrapper .ant-table,
-.survey-page--glass .ant-alert {
+.survey-page--glass .sv-table-wrapper .sv-table {
   background: var(--sg-surface-2);
   border: 0;
   border-radius: 20px;
@@ -883,12 +761,12 @@ html:has(.survey-page--glass) .app-header__action-btn {
   backdrop-filter: blur(16px) saturate(1.4);
 }
 
-.survey-page--glass .survey-analytics .ant-card,
+.survey-page--glass .survey-analytics [data-slot="card"],
 .survey-page--glass .survey-form-outline__list {
   border-radius: 20px;
 }
 
-.survey-page--glass .ant-card .ant-card-head {
+.survey-page--glass [data-slot="card"] [data-slot="card-header"] {
   border-bottom-color: var(--sg-outline-2);
 }
 
@@ -898,112 +776,56 @@ html:has(.survey-page--glass) .app-header__action-btn {
   box-shadow: var(--sg-edge), 0 0 0 1px rgba(255, 130, 70, 0.4), var(--sg-drop);
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table {
+.survey-page--glass .sv-table-wrapper .sv-table {
   overflow: hidden;
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table-container,
-.survey-page--glass .ant-table-wrapper .ant-table-thead > tr > th,
-.survey-page--glass .ant-table-wrapper .ant-table-tbody > tr > td,
-.survey-page--glass .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td {
+.survey-page--glass .sv-table-wrapper .sv-table-thead > tr > th,
+.survey-page--glass .sv-table-wrapper .sv-table-tbody > tr > td,
+.survey-page--glass .sv-table-wrapper .sv-table-tbody > tr.sv-table-row:hover > td {
   background: transparent;
   border-color: var(--sg-outline-2);
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table-thead > tr > th {
+.survey-page--glass .sv-table-wrapper .sv-table-thead > tr > th {
   color: var(--sg-muted);
   font-weight: 500;
 }
 
 /* ── поля, фильтры ────────────────────────────────────────────────────────────────── */
 
-.survey-page--glass .ant-input,
-.survey-page--glass .ant-input-affix-wrapper,
-.survey-page--glass .ant-select .ant-select-selector,
-.survey-page--glass .ant-picker {
+.survey-page--glass .sv-box {
   background: var(--sg-surface-3);
   border-color: var(--sg-outline-2);
   border-radius: 14px;
 }
 
-/* Ant Design 6: у селекта рамка и фон на самом .ant-select, а не на .ant-select-selector */
-.survey-page--glass .ant-select.ant-select-outlined {
-  background: var(--sg-surface-2);
-  border: 0;
-  border-radius: 999px;
-  box-shadow: var(--sg-edge);
-  color: var(--sg-text);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-}
-
-.survey-page--glass .ant-select.ant-select-outlined .ant-select-content {
-  padding-inline: 8px;
-}
-
-.survey-page--glass .ant-select.ant-select-outlined:not(.ant-select-disabled):hover {
-  background: var(--sg-surface-3);
-}
-
-.survey-page--glass .ant-select.ant-select-outlined.ant-select-focused {
-  box-shadow: var(--sg-edge), 0 0 0 3px rgba(255, 110, 40, 0.16);
-}
-
-.survey-page--glass .ant-input-affix-wrapper-focused,
-.survey-page--glass .ant-input:focus,
-.survey-page--glass .ant-select-focused .ant-select-selector {
+html:where([data-keyboard]) .survey-page--glass .sv-box:focus-within {
   border-color: rgba(255, 130, 70, 0.55);
   box-shadow: 0 0 0 3px rgba(255, 110, 40, 0.16);
 }
 
 /* ── меню, окна, затемнение: выводятся в body, поэтому привязаны к странице через :has ── */
 
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
-body:has(.survey-page--glass) .ant-modal .ant-modal-content,
-body:has(.survey-page--glass) .ant-drawer .ant-drawer-content {
-  background: var(--sg-pop);
-  color: var(--sg-text);
-  box-shadow: var(--sg-edge), 0 18px 48px rgba(0, 0, 0, 0.26);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-}
-
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
-body:has(.survey-page--glass) .ant-modal .ant-modal-content {
-  border-radius: 20px;
-}
-
-body:has(.survey-page--glass) .ant-modal-mask,
-body:has(.survey-page--glass) .ant-drawer-mask {
-  background: var(--sg-scrim);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-body:has(.survey-page--glass) .ant-modal .ant-modal-header,
-body:has(.survey-page--glass) .ant-modal .ant-modal-footer {
-  background: transparent;
-}
-
 /* ── таблица и карточки ответов: плотная подложка, чтобы текст не терялся на ярком сиянии ── */
 
-.survey-page--glass .ant-table-wrapper .ant-table,
+.survey-page--glass .sv-table-wrapper .sv-table,
 .survey-page--glass .survey-response {
   background: var(--sg-solid);
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table-thead > tr > th {
+.survey-page--glass .sv-table-wrapper .sv-table-thead > tr > th {
   color: var(--sg-text-2);
   font-weight: 600;
   box-shadow: inset 0 -1px 0 var(--sg-outline-2);
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table-tbody > tr > td {
+.survey-page--glass .sv-table-wrapper .sv-table-tbody > tr > td {
   color: var(--sg-text);
   border-bottom-color: var(--sg-outline-2);
 }
 
-.survey-page--glass .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td {
+.survey-page--glass .sv-table-wrapper .sv-table-tbody > tr.sv-table-row:hover > td {
   background: var(--sg-hover);
 }
 
@@ -1023,11 +845,11 @@ body:has(.survey-page--glass) .ant-modal .ant-modal-footer {
 
 /* ── «Форма опроса» ───────────────────────────────────────────────────────────────── */
 
-.survey-page--glass .ant-card:has(.survey-form-outline) {
+.survey-page--glass [data-slot="card"]:has(.survey-form-outline) {
   background: var(--sg-solid);
 }
 
-.survey-page--glass .ant-card:has(.survey-form-outline) h2 {
+.survey-page--glass [data-slot="card"]:has(.survey-form-outline) h2 {
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--sg-text);
@@ -1109,81 +931,7 @@ body:has(.survey-page--glass) .ant-modal .ant-modal-footer {
 /* ── выпадающие списки, меню, подсказки ───────────────────────────────────────────────
    Всё это выводится в body, поэтому привязано к странице через :has */
 
-body:has(.survey-page--glass) .ant-select-dropdown,
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
-body:has(.survey-page--glass) .ant-popover .ant-popover-container,
-body:has(.survey-page--glass) .ant-popover .ant-popover-inner {
-  background: var(--sg-pop);
-  color: var(--sg-text);
-  border: 0;
-  border-radius: 18px;
-  box-shadow: var(--sg-edge), 0 18px 48px rgba(0, 0, 0, 0.3);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-}
-
-body:has(.survey-page--glass) .ant-select-dropdown,
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu {
-  padding: 6px;
-}
-
-body:has(.survey-page--glass) .ant-popover .ant-popover-title {
-  color: var(--sg-text);
-  font-weight: 600;
-}
-
-body:has(.survey-page--glass) .ant-popover .ant-popover-content,
-body:has(.survey-page--glass) .ant-popover .survey-options-list {
-  color: var(--sg-text);
-}
-
 /* стрелки с чужим фоном выбиваются из стекла */
-body:has(.survey-page--glass) .ant-popover .ant-popover-arrow {
-  display: none;
-}
-
-body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item,
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item {
-  min-height: 36px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  color: var(--sg-text);
-}
-
-body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item + .ant-select-item,
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item + .ant-dropdown-menu-item {
-  margin-top: 2px;
-}
-
-body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled),
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled):hover {
-  background: var(--sg-hover);
-}
-
-body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  background: var(--sg-tonal);
-  color: var(--sg-on-tonal);
-  font-weight: 600;
-}
-
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item-danger {
-  color: #ff7a6b;
-}
-
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item-danger:hover {
-  background: rgba(255, 90, 70, 0.14);
-}
-
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item-divider {
-  margin: 6px 4px;
-  background: var(--sg-outline-2);
-}
-
-body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu-item-disabled,
-body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-disabled {
-  color: var(--sg-muted);
-  opacity: 0.6;
-}
 
 /* ── доступность ──────────────────────────────────────────────────────────────────── */
 
@@ -1195,12 +943,10 @@ body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-disab
 
 @media (prefers-reduced-transparency: reduce) {
   .survey-page--glass .survey-page__header,
-  .survey-page--glass .ant-card,
-  .survey-page--glass .survey-analytics-card,
-  .survey-page--glass .survey-response,
-  .survey-page--glass .ant-table-wrapper .ant-table,
-  body:has(.survey-page--glass) .ant-dropdown .ant-dropdown-menu,
-  body:has(.survey-page--glass) .ant-modal .ant-modal-content {
+.survey-page--glass [data-slot="card"],
+.survey-page--glass .survey-analytics-card,
+.survey-page--glass .survey-response,
+.survey-page--glass .sv-table-wrapper .sv-table {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1254,7 +1000,7 @@ body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-disab
 .survey-page--chat-first .ag-working { color: var(--app-text-secondary); }
 .survey-page--chat-first .ag-composer-wrap { width: 100%; max-width: 800px; margin: 0 auto; padding: 4px 24px 20px; }
 .survey-page--chat-first .ag-composer { padding: 10px 12px; border-radius: 999px; background: var(--app-surface-elevated); }
-.survey-page--chat-first .ag-composer .ag-input.ant-input { border-radius: 999px; }
+.survey-page--chat-first .ag-composer .ag-input.sv-textarea { border-radius: 999px; }
 .survey-page--chat-first .ag-send { width: 40px; height: 40px; flex-basis: 40px; }
 .survey-page--chat-first .ai-quota-note { width: 100%; max-width: 752px; margin: 0 auto 8px; }
 .survey-page--chat-first .survey-ai-dock__panel-button,
@@ -1266,10 +1012,10 @@ body:has(.survey-page--glass) .ant-select-dropdown .ant-select-item-option-disab
 .survey-page--chat-first .survey-ai-dock__back .survey-page__back-link { height: auto; min-height: 28px; }
 .survey-page--chat-first .survey-ai-dock__title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .survey-page--chat-first .survey-ai-dock__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.survey-page--chat-first .survey-ai-dock__title-row > .ant-tag { flex: none; margin: 0; }
+.survey-page--chat-first .survey-ai-dock__title-row > [data-slot="tag"] { flex: none; margin: 0; }
 .survey-page--chat-first .survey-ai-dock__title-row > .survey-page__actions { margin-left: auto; }
 .survey-page--chat-first .survey-page__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.survey-page--chat-first .survey-page__actions .ant-tag { margin: 0; }
+.survey-page--chat-first .survey-page__actions [data-slot="tag"] { margin: 0; }
 
 @media (max-width: 900px) {
   .survey-page--chat-first { display: flex; overflow: hidden; }

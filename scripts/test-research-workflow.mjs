@@ -48,14 +48,14 @@ let extraSurveys = [];
 let projectList = [project];
 let delayCatalog = false;
 let oldCatalogPending = false;
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', hasTouch: process.env.RESEARCH_TEST_SCREENS === '1' });
 // Start with an isolated account in the new design.
 await context.addInitScript(() => { localStorage.setItem('access_token', 'fixture-only'); localStorage.setItem('active_organization_id', 'team-one'); localStorage.setItem('svod.design', 'new'); });
 await context.route('**/*', async (route) => {
   const request = route.request();
   if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue();
   const url = new URL(request.url());
-  const path = url.pathname.replace(/^.*?(?=\/(?:auth|organizations|surveys|survey-projects|survey-templates|billing|notifications|methodologies)(?:\/|$))/, '');
+  const path = url.pathname.replace(/^.*?(?=\/(?:auth|organizations|research|screens|public|surveys|survey-projects|survey-templates|billing|notifications|methodologies)(?:\/|$))/, '');
   const method = request.method();
   const reply = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
   if (path === '/auth/me') return reply({ id: 'tester', firstName: 'Анна', lastName: 'Исследователь', email: 'test@example.invalid', emailVerified: true, createdAt: timestamp, role: 'admin' });
@@ -102,7 +102,7 @@ await context.route('**/*', async (route) => {
     templateCreated = { ...survey, ...body, project_id: project.id, project_name: project.name, id: 'template-created', status: 'draft', responses_count: 0 };
     return reply(templateCreated, 201);
   }
-  if (path === '/surveys') {
+  if (path === '/surveys' || path === '/research') {
     const snapshot = url.searchParams.get('organization_id') === team.id ? [] : [survey, ...extraSurveys];
     if (delayCatalog && url.searchParams.get('organization_id') === org.id) {
       oldCatalogPending = true;
@@ -144,7 +144,7 @@ await context.route('**/*', async (route) => {
   if (path.startsWith('/survey-templates/')) return reply({ ...templates.find((item) => path.endsWith(item.id)), pages: survey.pages, methodology_meta: {} });
   if (path === '/methodologies') return reply({ version: '1', categories: [], methodologies: [] });
   // Unknown API endpoints are refused, so fixture omissions cannot reach live data.
-  if (/^\/(auth|organizations|surveys|survey-projects|survey-templates|billing|notifications|methodologies)(\/|$)/.test(path)) return reply({ detail: 'unhandled_fixture', path }, 404);
+  if (/^\/(auth|organizations|research|screens|public|surveys|survey-projects|survey-templates|billing|notifications|methodologies)(\/|$)/.test(path)) return reply({ detail: 'unhandled_fixture', path }, 404);
   return route.abort();
 });
 const page = await context.newPage();
@@ -166,7 +166,108 @@ const openRowMenu = async () => {
 const openWorkspace = async () => page.getByRole('button', { name: 'Рабочее пространство', exact: true }).click();
 const screenshot = async (name) => page.screenshot({ path: join(output, `${name}.png`), fullPage: true, animations: 'disabled' });
 try {
-  if (process.env.RESEARCH_TEST_RESPONSES === '1') {
+  if (process.env.RESEARCH_TEST_GUIDE === '1') {
+    let turns = 0;
+    await page.route('**/research/guide', async route => {
+      turns++;
+      const request = route.request().postDataJSON();
+      assert(request.organization_id === org.id, 'Assistant uses selected team');
+      assert(request.messages.at(-1).role === 'user', 'Assistant receives conversation');
+      await route.fulfill({ json: turns === 1
+        ? { message: 'Вы хотите проверить поиск кнопки?', recommendation: null }
+        : { message: 'Для этой задачи подойдёт первый клик.', recommendation: 'click' } });
+    });
+    await page.goto(origin + '/surveys/new?project=' + project.id);
+    await visible(page.getByRole('heading', { name: 'Новый тест' }));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(200);
+    assert((await page.locator('.research-guide-eyes').getAttribute('style'))?.includes('translate'), 'Eyes follow cursor');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(100);
+    assert(!(await page.locator('.research-guide-eyes').getAttribute('style'))?.includes('translate'), 'Reduced motion resets gaze');
+    await page.getByRole('button', { name: 'Помощник по выбору исследования' }).click();
+    await screenshot('new-test-guide');
+    const goal = page.getByLabel('Что вы хотите узнать?');
+    await goal.fill('Строка\n'.repeat(12));
+    const dimensions = await goal.evaluate(node => ({ height: node.clientHeight, scroll: node.scrollHeight }));
+    assert(dimensions.scroll > dimensions.height, 'Long prompt is bounded and scrollable');
+    await goal.fill('Хочу понять, находят ли люди кнопку');
+    await goal.press('Shift+Enter');
+    assert((await goal.inputValue()).includes('\n'), 'Shift+Enter inserts a line break');
+    await goal.press('Enter');
+    await visible(page.getByText('Вы хотите проверить поиск кнопки?'));
+    await goal.fill('Да, на макете');
+    await page.getByRole('button', { name: 'Отправить' }).click();
+    await visible(page.getByText('Для этой задачи подойдёт первый клик.'));
+    await page.getByRole('button', { name: 'Открыть конструктор' }).click();
+    await page.waitForURL(/\/surveys\/new\/screens\?.*template=click/);
+    assert(new URL(page.url()).searchParams.get('project') === project.id, 'Project preserved');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + '/surveys/new');
+    await page.getByRole('button', { name: 'Помощник по выбору исследования' }).click();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow');
+    await screenshot('new-test-guide-mobile');
+    assert(errors.length === 0, errors.join('; '));
+    console.log('PASS: assistant clarification, recommendation, confirmation and project handoff');
+  } else if (process.env.RESEARCH_TEST_SCREENS === '1') {
+    const {testScreens} = await import('./test-screens-workflow.mjs');
+    await testScreens({page,origin,org,project,screenshot,visible,assert});
+    assert(errors.length===0,errors.join('; '));
+  } else if (process.env.RESEARCH_TEST_DND === '1') {
+    const field = (id, label) => ({ id, type: 'input', label, required: false });
+    survey.pages = [{
+      id: 'one',
+      title: 'Страница 1',
+      fields: [
+        field('top', 'Отдельное поле'),
+        {
+          id: 'group', type: 'group', label: 'Моя группа', required: false,
+          children: [field('child-1', 'Первое внутри'), field('child-2', 'Второе внутри')],
+        },
+      ],
+    }];
+    await page.setViewportSize({ width: 1202, height: 1250 });
+    await page.goto(origin + '/surveys/study-one/edit');
+    const canvas = page.locator('.form-builder-canvas');
+    const labels = canvas.locator('textarea');
+    await visible(labels.filter({ hasText: 'Отдельное поле' }));
+
+    const handleLabel = 'Перетащите для перемещения поля';
+    const handle = (label) => {
+      const card = label === 'Моя группа'
+        ? canvas.getByText('Группа полей', { exact: true })
+            .locator(`xpath=ancestor::div[*[@aria-label="${handleLabel}"]][1]`)
+        : labels.filter({ hasText: label })
+            .locator(`xpath=ancestor::div[.//*[@aria-label="${handleLabel}"]][1]`);
+      return card.getByLabel(handleLabel, { exact: true }).first();
+    };
+    const drag = async (from, to) => {
+      const start = await handle(from).boundingBox();
+      const target = await handle(to).boundingBox();
+      assert(start && target, `Missing drag target for ${from} → ${to}`);
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2 + 5, { steps: 18 });
+      await page.mouse.up();
+    };
+    const assertOrder = async (expected) => {
+      const actual = await labels.evaluateAll(elements => elements.map(element => element.value).filter(Boolean));
+      assert(actual.join('|') === expected.join('|'), `Expected ${expected.join(', ')}, got ${actual.join(', ')}`);
+    };
+    await drag('Отдельное поле', 'Первое внутри');
+    await assertOrder(['Моя группа', 'Первое внутри', 'Второе внутри', 'Отдельное поле']);
+    await drag('Отдельное поле', 'Второе внутри');
+    await assertOrder(['Отдельное поле', 'Моя группа', 'Первое внутри', 'Второе внутри']);
+    await drag('Моя группа', 'Отдельное поле');
+    await assertOrder(['Моя группа', 'Первое внутри', 'Второе внутри', 'Отдельное поле']);
+    await drag('Второе внутри', 'Первое внутри');
+    await assertOrder(['Моя группа', 'Второе внутри', 'Первое внутри', 'Отдельное поле']);
+    await drag('Первое внутри', 'Отдельное поле');
+    await assertOrder(['Моя группа', 'Второе внутри', 'Первое внутри', 'Отдельное поле']);
+    assert(errors.length === 0, errors.join('; '));
+    console.log('PASS: field and group reordering, nested fields and group boundaries');
+  } else if (process.env.RESEARCH_TEST_RESPONSES === '1') {
     const { checkResponses } = await import('./test-survey-states.mjs');
     await checkResponses({ page, origin, survey, errors, screenshot, setSurvey: next => { survey = next; } });
   } else if (process.env.RESEARCH_TEST_FOCUS === '1') {
@@ -268,18 +369,18 @@ try {
     const shortcuts = page.getByRole('group', { name: 'Быстрое создание теста' });
     const quickSurvey = shortcuts.getByRole('button', { name: 'Опрос', exact: true });
     const checkQuickRow = async () => {
-      const tags = await shortcuts.boundingBox();
+      const group = await shortcuts.boundingBox();
       const button = await page.locator('.app-home-card').getByRole('button', { name: 'Новый тест', exact: true }).boundingBox();
       assert(
-        tags && button && button.x > tags.x + tags.width
-          && Math.abs(button.y + button.height / 2 - tags.y - tags.height / 2) < 2,
-        'New test stays to the right of the quick tags on the same row',
+        group && button && button.x > group.x + group.width
+          && Math.abs(button.y + button.height / 2 - group.y - group.height / 2) < 2,
+        'New test stays to the right of the quick actions on the same row',
       );
     };
-    const templatesHeading = surveyDialog.getByRole('heading', { name: 'Шаблоны опросов' });
+    const templatesHeading = page.getByRole('main').getByRole('heading', { name: 'Шаблоны опросов' });
     const brief = surveyDialog.getByRole('textbox', { name: 'Тема, цель и аудитория опроса' });
     const recommend = surveyDialog.getByRole('button', { name: 'Подобрать шаблон' });
-    const allTemplates = surveyDialog.getByRole('button', { name: 'Все шаблоны', exact: true });
+    const allTemplates = surveyDialog.getByRole('link', { name: 'Все шаблоны', exact: true });
     const checkBriefScroll = async () => {
       const emptyHeight = (await brief.boundingBox()).height;
       const fourLines = 'Тема опроса\nЦель опроса\nАудитория\nСроки';
@@ -296,12 +397,15 @@ try {
       assert(await brief.evaluate(el => el.scrollHeight === el.clientHeight), 'Clearing the field removes overflow');
     };
     const checkStartLayout = async (mobile) => {
+      assert(await surveyDialog.evaluate(el => getComputedStyle(el).backgroundColor === getComputedStyle(document.querySelector('#main-content')).backgroundColor),
+        'Survey dialog matches the content background');
       const ai = await surveyDialog.getByRole('link', { name: /С помощью ИИ/ }).boundingBox();
       const manual = await surveyDialog.getByRole('link', { name: /Вручную/ }).boundingBox();
       const finder = await surveyDialog.getByRole('heading', { name: 'Подберем готовый шаблон' }).boundingBox();
       const input = await brief.boundingBox();
       const pick = await recommend.boundingBox();
       const catalog = await allTemplates.boundingBox();
+      assert(await allTemplates.getAttribute('data-variant') === 'ghost', 'All templates uses the ghost variant');
       assert(Math.abs(pick.x - input.x) < 1 && pick.y === catalog.y && pick.x + pick.width < catalog.x,
         'Template actions sit side by side at the left edge of the field');
       assert(await surveyDialog.locator('form button svg').count() === 0, 'Template actions are text only');
@@ -314,11 +418,12 @@ try {
     await page.goto(origin + '/surveys');
     await visible(quickSurvey);
     assert(templateLoads === 0, 'Home shortcuts do not load templates');
-    assert(await shortcuts.getByRole('button', { disabled: false }).count() === 1, 'Only the survey shortcut is enabled');
+    assert(await shortcuts.getByRole('button').count() === 4, 'Home shows four distinct test types');
+    assert(await shortcuts.getByRole('button', { disabled: false }).count() === 2, 'Survey and five-second shortcuts are enabled');
     await checkQuickRow();
     await screenshot('home-shortcuts');
     const comingSoon = page.getByRole('tooltip', { name: 'Этот тип теста скоро появится в сервисе' });
-    for (const name of ['Предпочтение', 'Пять секунд', 'Figma']) {
+    for (const name of ['Предпочтение', 'Figma']) {
       const locked = shortcuts.getByRole('button', { name, exact: true, disabled: true });
       await locked.hover();
       await visible(comingSoon);
@@ -333,6 +438,7 @@ try {
     await comingSoon.waitFor({ state: 'hidden' });
     await quickSurvey.click();
     await visible(brief);
+    assert(await surveyDialog.evaluate(el => el === document.activeElement), 'Opening the dialog leaves the template brief inactive');
     await checkStartLayout(false);
     assert(await recommend.isEnabled() && await allTemplates.isEnabled() && templateLoads === 0, 'Both template actions are enabled at first');
     await brief.focus();
@@ -363,9 +469,9 @@ try {
     await start.click();
     await visible(surveyType);
     assert(templateLoads === loadsBeforePicker, 'No template requests before choosing the survey type');
-    assert(await page.locator('.app-dashboard-page button:disabled').count() === 21, 'Unavailable tests are disabled');
+    assert(await page.locator('.app-dashboard-page button:disabled').count() === 19, 'Unavailable tests are disabled');
     assert(await page.getByRole('main').getByText(/^(Вопрос|Выбор|Шкала|Матрица)$/).count() === 0, 'Question fields are absent from the test picker');
-    assert(await page.locator('.app-dashboard-page button:enabled, .app-dashboard-page a').count() === 1, 'Only survey is available');
+    assert(await page.locator('.app-dashboard-page button:enabled, .app-dashboard-page a').count() === 4, 'Survey, Screens and two image templates are available');
     await screenshot('new-test');
     for (const width of [320, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -375,7 +481,7 @@ try {
     await surveyType.click();
     await allTemplates.click();
     await visible(templatesHeading);
-    assert(page.url() === pickerUrl, 'The survey dialog opens over the test picker');
+    assert(new URL(page.url()).pathname === '/surveys/templates' && !await surveyDialog.isVisible(), 'The catalog opens on its own page');
     await visible(page.getByRole('button', { name: /Лояльность клиентов/ }));
     await screenshot('new-survey');
     const gallery = page.getByRole('region', { name: 'Шаблоны опросов' });
@@ -388,10 +494,9 @@ try {
     await preview.waitFor({ state: 'hidden' });
     await visible(templatesHeading);
     await page.waitForFunction(() => document.activeElement?.matches('button') && document.activeElement.textContent.includes('Лояльность клиентов'));
-    await page.keyboard.press('Escape');
-    await surveyDialog.waitFor({ state: 'hidden' });
+    await page.goBack();
+    await page.waitForURL(pickerUrl);
     await visible(surveyType);
-    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Опрос');
     await surveyType.click();
     await visible(brief);
     await page.getByRole('link', { name: /Вручную/ }).click();
@@ -455,17 +560,19 @@ try {
     await recommend.click();
     await visible(surveyDialog.getByText('Лучшее совпадение'));
     await screenshot('template-results-mobile');
-    await allTemplates.click();
-    await visible(page.getByRole('button', { name: /Лояльность клиентов/ }));
     for (const width of [320, 768, 390]) {
-      await page.setViewportSize({ width, height: 844 });
-      assert(await surveyDialog.evaluate(el => {
+      await page.setViewportSize({ width, height: 480 });
+      await page.waitForFunction(el => {
         const bounds = el.getBoundingClientRect();
         const body = el.querySelector('[data-slot="dialog-body"]');
         return bounds.left >= 0 && bounds.right <= innerWidth && bounds.height <= innerHeight
           && body.scrollWidth <= body.clientWidth && body.scrollHeight > body.clientHeight;
-      }), `Survey dialog fits the viewport and scrolls vertically at ${width}px`);
+      }, await surveyDialog.elementHandle(), { timeout: 5000 });
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await allTemplates.click();
+    await visible(templatesHeading);
+    await visible(page.getByRole('button', { name: /Лояльность клиентов/ }));
     await screenshot('new-survey-mobile');
     await page.getByRole('button', { name: /Лояльность клиентов/ }).click();
     failTemplate = true;
@@ -477,7 +584,7 @@ try {
     assert(templateCalls === 3 && requestedProject === undefined, 'Retry succeeds with the default project');
     await page.goto(origin + '/surveys/new/survey');
     await visible(page.getByRole('main').getByRole('heading', { name: 'Новый опрос' }));
-    await page.getByRole('button', { name: 'Все шаблоны', exact: true }).click();
+    await page.getByRole('link', { name: 'Все шаблоны', exact: true }).click();
     await visible(page.getByRole('button', { name: /Лояльность клиентов/ }));
     org.my_role = 'reader';
     await page.goto(origin + '/surveys/new');
@@ -539,9 +646,7 @@ try {
     await retry.click();
     await visible(panel.locator('.survey-basis'));
     assert(reports.length === cases.length && errors.length === 0, 'Duplicate reports or page errors');
-    const goals = await page.evaluate(() => window.ym?.a?.filter(([, method, goal]) =>
-      method === 'reachGoal' && goal === 'survey_results_error').map((entry) => entry[3]));
-    if (goals) assert(JSON.stringify(goals) === JSON.stringify(await Promise.all(reports)), 'Goal payload mismatch');
+    assert(await page.evaluate(() => !window.ym && !document.querySelector('script[src*="mc.yandex"]')), 'Unexpected counter in service');
     console.log('PASS: archived results, error visibility, retries, network, empty response and recovery');
   } else if (process.env.RESEARCH_TEST_TABS === '1') {
     // Keep analytics pending while navigating from a direct link, without a list preview.
@@ -614,14 +719,58 @@ try {
   extraSurveys.push({ ...survey, id: 'archive', name: 'Архивная анкета', status: 'archived' });
   await page.reload();
   await visible(page.getByRole('link', { name: 'Тест коллеги', exact: true }));
-  assert(await page.locator('.app-research-table tbody tr, .app-research-row').count() === 5, 'Recent list has five studies');
-  assert(await page.locator('.app-research-table tbody tr, .app-research-row').nth(1).innerText().then((text) => text.includes('Анкета 00')), 'Equal update times use stable id ordering');
-  await page.goto(new URL('/surveys/studies?scope=team', page.url()).href);
+  const recentRows = page.locator('.app-home-card .app-research-row');
+  assert(await recentRows.count() === 3, 'Home shows the three most recent studies');
+  const recentTest = recentRows.first();
+  await visible(recentTest.getByText(project.name, { exact: true }));
+  await visible(recentTest.getByTitle('Опрос', { exact: true }));
+  const cardStyle = row => row.evaluate(el => {
+    const { height, borderRadius, padding } = getComputedStyle(el);
+    return [height, borderRadius, padding].join(' ');
+  });
+  const recentStyle = await cardStyle(recentTest);
+  assert((await recentRows.nth(1).innerText()).includes('Анкета 00'), 'Equal update times use stable id ordering');
+  assert(await page.locator('.app-home-card .app-research-rows').evaluate(list => getComputedStyle(list).rowGap === '4px'),
+    'Recent studies use the compact gap');
+  const moreLinks = page.locator('.app-home-more a');
+  assert(await moreLinks.evaluateAll(links => links.length === 2 && links.every(link =>
+    link.offsetHeight === 44 && getComputedStyle(link).fontSize === '14px')),
+    'Both home sections use 44px buttons with 14px labels');
+  await page.getByRole('link', { name: 'Посмотреть все тесты' }).click();
+  await page.waitForURL('**/surveys/studies?scope=team');
   await page.getByRole('heading', { name: 'Тесты', exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.app-research-table tbody tr, .app-research-row').length === 20);
   assert(await page.locator('.app-research-table tbody tr, .app-research-row').count() === 20, 'Full list paginates at twenty');
+  const firstTest = page.locator('.app-research-row').first();
+  assert(await cardStyle(firstTest) === recentStyle, 'Home and studies use the same test card');
+  const testName = await firstTest.getByText('Тест коллеги', { exact: true }).boundingBox();
+  const projectLabel = await firstTest.getByText(project.name, { exact: true }).boundingBox();
+  assert(testName.x === projectLabel.x && testName.y < projectLabel.y, 'Project aligns under the test name');
+  assert(await firstTest.locator('.lucide-folder').count() === 0, 'No folder icon in the studies list');
   await screenshot('studies-desktop');
+  const listViewport = page.locator('.app-research-rows').locator('..');
+  const checkListFades = async (top, bottom) => {
+    await page.waitForFunction(([above, below]) => {
+      const style = getComputedStyle(document.querySelector('.app-studies-list'));
+      return style.maskImage.includes('linear-gradient')
+        && (parseFloat(style.getPropertyValue('--fade-top')) > 0) === above
+        && (parseFloat(style.getPropertyValue('--fade-bottom')) > 0) === below;
+    }, [top, bottom]);
+  };
+  await checkListFades(false, true);
+  const studiesToolbar = page.getByRole('group', { name: 'Фильтры тестов' });
+  const titleY = async () => (await page.getByRole('heading', { name: 'Тесты', exact: true }).boundingBox()).y;
+  const beforeScroll = [await titleY(), (await studiesToolbar.boundingBox()).y];
+  await page.locator('.app-research-row').first().hover();
+  await page.mouse.wheel(0, 160);
+  await checkListFades(true, true);
+  await page.mouse.wheel(0, 1800);
+  await checkListFades(true, false);
+  assert(await titleY() === beforeScroll[0] && (await studiesToolbar.boundingBox()).y === beforeScroll[1],
+    'Only the list scrolls, leaving the studies title and toolbar in place');
   await page.getByRole('link', { name: '2', exact: true }).click();
+  await page.locator('[aria-label="Страницы списка"] [aria-current="page"]').filter({ hasText: /^2$/ }).waitFor();
+  assert(await listViewport.evaluate(element => element.scrollTop === 0), 'Next page starts at the top');
   await page.reload();
   assert(new URL(page.url()).searchParams.get('page') === '2', 'Pagination survives reload');
   await page.getByRole('textbox', { name: 'Поиск теста по названию' }).fill('Анкета 23');
@@ -629,6 +778,7 @@ try {
   await visible(page.getByRole('link', { name: 'Анкета 23', exact: true }));
   await page.waitForFunction(() => document.querySelectorAll('.app-research-table tbody tr, .app-research-row').length === 1);
   assert(await page.locator('.app-research-table tbody tr, .app-research-row').count() === 1, 'Search filters the full list');
+  await checkListFades(false, false);
   await page.reload();
   const studiesSearch = page.getByPlaceholder('Введите название теста...');
   assert(await studiesSearch.inputValue() === 'Анкета 23', 'Search survives reload');
@@ -692,6 +842,11 @@ try {
   await page.goto(`${origin}/surveys/projects`);
   await visible(page.getByRole('heading', { name: 'Проекты', exact: true }));
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click();
+  const newProjectName = page.getByRole('textbox', { name: 'Название', exact: true });
+  await newProjectName.fill('  АБ  ');
+  await newProjectName.press('Enter');
+  await visible(page.getByText('Минимум 3 символа', { exact: true }));
+  assert(projectList.length === 1, 'Whitespace cannot pad a short project name');
   await page.getByRole('textbox', { name: 'Название', exact: true }).fill('Тестовый проект');
   await page.getByRole('dialog').getByRole('button', { name: 'Создать', exact: true }).click();
   await visible(page.getByRole('link', { name: 'Тестовый проект', exact: true }));

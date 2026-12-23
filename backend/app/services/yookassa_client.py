@@ -61,6 +61,7 @@ class ProviderPayment:
     is_test: bool
     cancel_reason: str | None
     metadata: dict[str, Any]
+    captured_at: str | None = None
 
 
 # The addresses YooKassa sends notifications from (its documentation, "HTTP-уведомления")
@@ -133,6 +134,7 @@ def _read_payment(body: dict[str, Any]) -> ProviderPayment:
             is_test=bool(body.get("test", False)),
             cancel_reason=cancellation.get("reason"),
             metadata=body.get("metadata") or {},
+            captured_at=body.get("captured_at"),
         )
     except (KeyError, TypeError) as exc:
         raise ProviderError(f"Unexpected payment shape from YooKassa: {exc}") from exc

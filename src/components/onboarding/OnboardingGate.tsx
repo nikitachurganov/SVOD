@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Radio } from 'antd';
+import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Radio } from '@/components/ui/fields/choices';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
@@ -131,10 +133,7 @@ const SurveyForm = ({ dismissible, saving, onSubmit, onDismiss }: SurveyFormProp
                 maxLength={OTHER_MAX_LENGTH}
                 placeholder={item.otherPlaceholder}
                 autoFocus
-                onPressEnter={(event) => {
-                  event.preventDefault();
-                  void handleNext();
-                }}
+                onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void handleNext(); } }}
               />
             </Form.Item>
           )}
@@ -230,12 +229,10 @@ export const OnboardingGate = ({ onVisibilityChange }: { onVisibilityChange: (op
         title="Расскажите о себе"
         footer={null}
         width={560}
-        centered
         closable={dismissible}
         maskClosable={false}
         keyboard={dismissible}
         onCancel={() => void handleDismiss()}
-        destroyOnHidden
         className="onboarding-modal"
       >
         <p className="onboarding-modal__lead">
@@ -256,7 +253,6 @@ export const OnboardingGate = ({ onVisibilityChange }: { onVisibilityChange: (op
         title="Хотите пройти обучение?"
         footer={null}
         width={480}
-        centered
         closable={false}
         maskClosable={false}
         keyboard={false}

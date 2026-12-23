@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Breadcrumb } from 'antd';
+import { Breadcrumb } from '@/components/ui/display';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import logoUrl from '../../assets/logo.svg';

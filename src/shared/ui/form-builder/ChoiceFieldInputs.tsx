@@ -1,4 +1,5 @@
-import { Checkbox, Input, Radio, type InputRef } from 'antd';
+import { Input } from '@/components/ui/input';
+import { Checkbox, Radio } from '@/components/ui/fields/choices';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FieldOption } from '../../types/form-builder.types';
 import {
@@ -33,7 +34,7 @@ interface ChoiceOptionCardProps {
   isOtherActive?: boolean;
   otherText?: string;
   otherError?: string;
-  otherInputRef?: React.RefObject<InputRef | null>;
+  otherInputRef?: React.RefObject<HTMLInputElement | null>;
   onActivate: () => void;
   onOtherTextChange?: (text: string) => void;
 }
@@ -93,10 +94,10 @@ const ChoiceOptionCard = ({
       </div>
 
       {showInlineOtherInput ? (
-        <div style={{ padding: '0 16px 12px' }}>
+        <div style={{ padding: '0 var(--space-16px) var(--space-12px)' }}>
           <Input
             ref={otherInputRef}
-            status={otherError ? 'error' : undefined}
+            aria-invalid={Boolean(otherError)}
             placeholder="Укажите свой вариант"
             value={otherText}
             onChange={(event) => onOtherTextChange?.(event.target.value)}
@@ -121,7 +122,7 @@ export const RadioChoiceField = ({
   const isOtherSelected = Boolean(otherOption && parsed.selected === otherOption.id);
 
   const [otherText, setOtherText] = useState(parsed.otherText);
-  const otherInputRef = useRef<InputRef | null>(null);
+  const otherInputRef = useRef<HTMLInputElement | null>(null);
   const renderedOtherText = isOtherSelected ? parsed.otherText : otherText;
 
   useEffect(() => {
@@ -193,7 +194,7 @@ export const CheckboxChoiceField = ({
   const isOtherSelected = Boolean(otherOption && parsed.selected.includes(otherOption.id));
 
   const [otherText, setOtherText] = useState(parsed.otherText);
-  const otherInputRef = useRef<InputRef | null>(null);
+  const otherInputRef = useRef<HTMLInputElement | null>(null);
   const renderedOtherText = isOtherSelected ? parsed.otherText : otherText;
 
   useEffect(() => {

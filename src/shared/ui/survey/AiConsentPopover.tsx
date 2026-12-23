@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type ComponentRef, type ReactElement } from 'react';
-import { Checkbox } from 'antd';
+import { Checkbox } from '@/components/ui/fields/choices';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTitle } from '@/components/ui/popover';
+import { AI_PROVIDER_NAME } from '@/shared/config/aiProvider';
 
 type Props = {
   children: ReactElement;
@@ -27,7 +28,7 @@ function ConsentForm({ onCancel, onConfirm }: Pick<Props, 'onCancel' | 'onConfir
 
   return (
     <>
-      <div>ИИ-помощник передаст внешнему сервису OpenRouter следующие данные</div>
+      <div>ИИ-помощник передаст внешнему сервису {AI_PROVIDER_NAME} следующие данные</div>
       <ul className="my-0 list-disc space-y-1 pl-5">
         <li>Сводные показатели опроса</li>
         <li>Тексты вопросов</li>

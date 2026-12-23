@@ -19,19 +19,6 @@
 *::after {
   box-sizing: border-box;
 }
-
-/*
- * App shell layer hierarchy (Ant Design tokens via semantic aliases):
- *
- * ┌─ Page canvas (html/body/#root)         → --app-bg
- * ├─ Global header                          → --app-bg
- * ├─ Left sidebar                           → --app-surface
- * ├─ Page content area                      → --app-bg
- * ├─ Cards / page headers / data tables     → --app-surface
- * ├─ AI side panel                          → --app-surface
- * ├─ Popovers / dropdowns                   → --app-surface + shadow
- * └─ Modals / overlays                      → Ant Design Modal
- */
 html,
 body,
 #root {
@@ -244,7 +231,7 @@ html[data-theme] body {
   background: var(--app-surface-hover);
 }
 
-.workspace-switcher:has(:focus-visible) {
+html:where([data-keyboard]) .workspace-switcher:has(:focus-visible) {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
@@ -476,20 +463,16 @@ html[data-theme] body {
 
 .app-sidebar__search-input:hover,
 .app-sidebar__search-input:focus-within,
-.app-sidebar__search-input.ant-input-affix-wrapper-focused {
+.app-sidebar__search-input.sv-box:focus-within {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
 }
 
-.app-sidebar__search-input .ant-input {
+.app-sidebar__search-input input {
   font-size: 12px;
   line-height: 20px;
   background: transparent;
-}
-
-.app-sidebar__search-input .ant-input-prefix {
-  margin-inline-end: 8px;
 }
 
 .app-sidebar__search-input input::placeholder {
@@ -568,15 +551,6 @@ html[data-theme] body {
 
 .app-sidebar-org-profile:hover {
   background: var(--app-bg-hover);
-}
-
-.app-sidebar-org-profile__avatar.ant-avatar {
-  flex-shrink: 0;
-  border-radius: 6px;
-  background: var(--app-text-placeholder) !important;
-  color: var(--app-text-on-brand) !important;
-  font-size: 14px;
-  line-height: 22px;
 }
 
 .app-sidebar-org-profile__text {
@@ -684,8 +658,8 @@ html[data-theme] body {
   font-size: 14px;
 }
 
-.app-content-header__breadcrumb .ant-breadcrumb-link,
-.app-content-header__breadcrumb .ant-breadcrumb-separator {
+.app-content-header__breadcrumb .sv-breadcrumb-link,
+.app-content-header__breadcrumb .sv-breadcrumb-separator {
   color: var(--app-text-secondary);
 }
 
@@ -756,17 +730,6 @@ html[data-theme] body {
   border-radius: var(--app-menu-radius);
   box-sizing: border-box;
   overflow: hidden;
-}
-
-/* This popover never stripped antd's own .ant-popover-container/-content chrome
-   (background/shadow/radius/padding) — the same "extra outer container" bug already
-   fixed for notifications and the profile menu. */
-.app-sidebar-org-popover .ant-popover-container,
-.app-sidebar-org-popover .ant-popover-content {
-  padding: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
 }
 
 .app-sidebar-collapsed-org-popover .app-sidebar-org-profile-wrap {
@@ -892,10 +855,6 @@ html[data-theme] body {
 }
 
 /* Страница заявки: полоса табов как в реестрах, контент на всю ширину колонки */
-
-/* Height chain: wrap → bar → .ant-tabs → content holder (the only scrolling element) */
-
-/* antd draws its own thin line via ::before — replaced by the full-width border above */
 
 /* Request workspace: dense, task-focused layout inspired by modern work-management tools. */
 
@@ -1074,21 +1033,6 @@ html[data-theme] body {
 /*
  * ── Header popovers (notifications) ─────────────────────────────────
  */
-
-/* Our own content div already draws the full chrome (border/shadow/radius/padding).
-   antd's real chrome-bearing elements here are .ant-popover-container (background,
-   radius, shadow, padding) and the nested .ant-popover-content (a second padding
-   layer) — NOT .ant-popover-inner, which this antd version doesn't render at all.
-   Left unstripped, they wrap our box in a second padded/shadowed box (the doubled
-   padding/shadow and the empty gap above the title). */
-.app-header-notifications-popover .ant-popover-container,
-.app-header-notifications-popover .ant-popover-content {
-  padding: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
 .app-header-notifications-popover-content {
   /* A lifted surface with an outline: on a dark page the shadow alone does not separate the panel from it */
   background: color-mix(in srgb, var(--app-surface) 92%, var(--app-text) 8%);
@@ -1145,11 +1089,6 @@ html[data-theme] body {
 .app-notifications-panel__item:not(:last-child) {
   padding-bottom: var(--app-space-5, 1rem);
   border-bottom: 1px solid var(--app-border);
-}
-
-.app-notifications-panel__list .ant-btn-link,
-.app-notifications-panel__title .ant-btn-link {
-  color: var(--app-link);
 }
 
 .app-notifications-panel__org {
@@ -1351,11 +1290,11 @@ html[data-theme] body {
   overflow: hidden;
 }
 
-.registry-page__card .ant-card-body {
+.registry-page__card [data-slot="card-content"] {
   padding: 12px;
 }
 
-.registry-page__card .ant-table-wrapper .ant-table-pagination.ant-pagination {
+.registry-page__card .sv-table-wrapper .sv-table-pagination.sv-pagination {
   margin-bottom: 0;
 }
 
@@ -1388,7 +1327,7 @@ html[data-theme] body {
 }
 
 .project-card:not(.project-card--skeleton):hover,
-.project-card:not(.project-card--skeleton):focus-within {
+html:where([data-keyboard]) .project-card:not(.project-card--skeleton):focus-within {
   border-color: var(--app-menu-active-text);
   box-shadow: 0 2px 8px var(--app-shadow);
 }
@@ -1435,7 +1374,7 @@ html[data-theme] body {
   outline: none;
 }
 
-.project-card__link:focus-visible::after {
+html:where([data-keyboard]) .project-card__link:focus-visible::after {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
 }
@@ -1543,14 +1482,6 @@ html[data-theme] body {
   padding: 0 32px;
 }
 
-.survey-page__tabs.ant-tabs > .ant-tabs-nav {
-  margin: 0;
-}
-
-.survey-page__tabs.ant-tabs > .ant-tabs-nav::before {
-  border-bottom: 0;
-}
-
 @media (max-width: 1023px) {
   .survey-page__container {
     padding: 0 24px;
@@ -1614,27 +1545,27 @@ html[data-theme] body {
   color: var(--app-text-secondary);
 }
 
-.survey-resp-table .ant-table-tbody > tr.survey-resp-row > td {
+.survey-resp-table .sv-table-tbody > tr.survey-resp-row > td {
   padding-top: 14px;
   padding-bottom: 14px;
   vertical-align: middle;
   cursor: pointer;
 }
 
-.survey-resp-table .ant-table-tbody > tr.survey-resp-row:focus-visible {
+.survey-resp-table .sv-table-tbody > tr.survey-resp-row:focus-visible {
   outline: 2px solid var(--app-text-secondary);
   outline-offset: -2px;
 }
 
-.survey-resp-table .ant-table-tbody > tr.survey-resp-row--flagged > td:first-child {
+.survey-resp-table .sv-table-tbody > tr.survey-resp-row--flagged > td:first-child {
   box-shadow: inset 3px 0 0 #dc2626;
 }
 
-.survey-resp-table .ant-table-tbody > tr.survey-resp-row--review > td:first-child {
+.survey-resp-table .sv-table-tbody > tr.survey-resp-row--review > td:first-child {
   box-shadow: inset 3px 0 0 #d97706;
 }
 
-.survey-resp-table .ant-table-tbody > tr.survey-resp-row.is-selected > td {
+.survey-resp-table .sv-table-tbody > tr.survey-resp-row.is-selected > td {
   background: color-mix(in srgb, var(--app-primary) 8%, var(--app-surface));
 }
 
@@ -1702,7 +1633,7 @@ html[data-theme] body {
   border-radius: 10px;
 }
 
-.survey-feed__note .anticon {
+.survey-feed__note .sv-icon {
   margin-top: 3px;
 }
 
@@ -1933,7 +1864,7 @@ button.survey-type-tag {
   cursor: pointer;
 }
 
-.survey-type-tag .anticon {
+.survey-type-tag .sv-icon {
   color: var(--app-text-secondary);
 }
 
@@ -1946,7 +1877,7 @@ button.survey-type-tag:focus-visible {
   outline: none;
 }
 
-button.survey-type-tag:focus-visible {
+html:where([data-keyboard]) button.survey-type-tag:focus-visible {
   border-color: var(--app-text-secondary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-text) 28%, transparent);
 }
@@ -1988,7 +1919,7 @@ button.survey-type-tag:focus-visible {
   gap: 24px;
 }
 
-.survey-analytics .ant-card {
+.survey-analytics [data-slot="card"] {
   border-radius: 12px;
 }
 
@@ -2153,7 +2084,7 @@ button.survey-type-tag:focus-visible {
 
 /* Header: the question of the rows (left) and the question of the columns (above the answers)
    are two separate blocks with a visible edge between them and between the two header rows */
-.survey-crosstab .ant-table-thead > tr > th {
+.survey-crosstab .sv-table-thead > tr > th {
   vertical-align: bottom;
   text-align: left;
   font-weight: 600;
@@ -2161,43 +2092,42 @@ button.survey-type-tag:focus-visible {
   border-bottom: 1px solid var(--app-border);
 }
 
-.survey-crosstab .ant-table-thead > tr > th::before {
+.survey-crosstab .sv-table-thead > tr > th::before {
   display: none;
 }
 
-.survey-crosstab .ant-table-thead > tr > th.survey-crosstab__label {
+.survey-crosstab .sv-table-thead > tr > th.survey-crosstab__label {
   background: color-mix(in srgb, var(--app-text) 7%, var(--app-surface));
   border-right: 1px solid var(--app-border);
 }
 
-.survey-crosstab .ant-table-thead > tr > th.survey-crosstab__group {
+.survey-crosstab .sv-table-thead > tr > th.survey-crosstab__group {
   background: color-mix(in srgb, var(--app-text) 7%, var(--app-surface));
   border-bottom: 1px solid var(--app-border);
 }
 
-.survey-crosstab .ant-table-thead > tr > th:not(.survey-crosstab__group):not(.survey-crosstab__label) {
+.survey-crosstab .sv-table-thead > tr > th:not(.survey-crosstab__group):not(.survey-crosstab__label) {
   font-weight: 500;
 }
 
 /* No hover wash on the rows: the tiles are the only thing that carries colour */
-.survey-crosstab .ant-table-tbody > tr.ant-table-row:hover > td,
-.survey-crosstab .ant-table-tbody > tr.ant-table-row > td.ant-table-cell-row-hover {
+.survey-crosstab .sv-table-tbody > tr.sv-table-row:hover > td {
   background: transparent;
 }
 
-.survey-crosstab .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-left,
-.survey-crosstab .ant-table-tbody > tr.ant-table-row > td.ant-table-cell-fix-left {
+.survey-crosstab .sv-table-tbody > tr.sv-table-row:hover > td.sv-table-cell-fix-left,
+.survey-crosstab .sv-table-tbody > tr.sv-table-row > td.sv-table-cell-fix-left {
   background: var(--app-surface);
 }
 
 /* The row label lines up with the first line of the tile text, not with the middle of the row */
-.survey-crosstab .ant-table-tbody > tr > td.survey-crosstab__label {
+.survey-crosstab .sv-table-tbody > tr > td.survey-crosstab__label {
   vertical-align: top;
   padding-top: 10px;
   border-right: 1px solid var(--app-border);
 }
 
-.survey-crosstab .ant-table-tbody > tr > td.survey-heat-cell {
+.survey-crosstab .sv-table-tbody > tr > td.survey-heat-cell {
   padding: 3px;
   background: transparent;
 }
@@ -2508,7 +2438,7 @@ html[data-theme='dark'] .app-form-fill__logo {
     text-align: left;
   }
 
-  .app-form-fill__actions-inner .ant-btn {
+  .app-form-fill__actions-inner [data-slot="button"] {
     flex: 1;
     min-width: 120px;
   }
@@ -2578,10 +2508,6 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 /* «Назад» on the left, the main action on the right — also when «Назад» is absent */
-.public-form-flow__submit-bar .ant-btn-primary {
-  margin-left: auto;
-  min-width: 140px;
-}
 
 .public-form-flow--fill .app-form-fill__actions {
   position: sticky;
@@ -2663,13 +2589,12 @@ html[data-theme='dark'] .app-form-fill__logo {
   pointer-events: none;
 }
 
-.app-choice-field__control .ant-checkbox-inner,
-.app-choice-field__control .ant-radio-inner {
+.app-choice-field__control .sv-choice-icon {
   width: 16px;
   height: 16px;
 }
 
-.app-choice-field__control .ant-radio-inner::after {
+.app-choice-field__control .sv-choice-icon::after {
   width: 16px;
   height: 16px;
   margin-block-start: -8px;
@@ -2686,12 +2611,12 @@ html[data-theme='dark'] .app-form-fill__logo {
   word-break: break-word;
 }
 
-.app-choice-field .ant-radio-button-wrapper.app-rating-button,
-.ant-radio-button-wrapper.app-rating-button {
+.app-choice-field .sv-choice.app-rating-button,
+.sv-choice.app-rating-button {
   border-radius: 8px;
 }
 
-.ant-radio-button-wrapper.app-rating-button::before {
+.sv-choice.app-rating-button::before {
   display: none;
 }
 
@@ -2716,7 +2641,7 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 .app-choice-field__other-input:focus,
-.app-choice-field__other-input.ant-input-affix-wrapper-focused {
+.app-choice-field__other-input.sv-box:focus-within {
   box-shadow: none !important;
 }
 
@@ -2743,7 +2668,7 @@ html[data-theme='dark'] .app-form-fill__logo {
   min-height: 32px;
 }
 
-.app-phone-input--focused {
+html:where([data-keyboard]) .app-phone-input--focused {
   border-color: var(--app-primary);
 }
 
@@ -2804,15 +2729,15 @@ html[data-theme='dark'] .app-form-fill__logo {
 .org-settings__group-heading h3 { color: var(--app-text); font-size: 18px; font-weight: 600; line-height: 26px; }
 .org-settings__group-heading > p:last-child, .org-settings__group-heading > div > p:last-child { margin-top: 4px; color: var(--app-text-secondary); font-size: 14px; line-height: 21px; }
 .org-settings__tile { border-color: var(--app-border-secondary); border-radius: 10px; box-shadow: none; }
-.org-settings__tile .ant-form-item { margin-bottom: 16px; }
-.org-settings__tile .ant-form-item:last-of-type { margin-bottom: 12px; }
+.org-settings__tile .sv-form-item { margin-bottom: 16px; }
+.org-settings__tile .sv-form-item:last-of-type { margin-bottom: 12px; }
 .org-settings__form-actions, .org-settings__transfer-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
 .org-settings__save-status { color: var(--app-success); font-size: 13px; }
 .org-settings__profile-view { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .org-settings__profile-edit { flex: none; }
-.org-settings__tile .ant-card-body { display: flex; flex-direction: column; gap: 12px; }
-.org-settings__tile .ant-card-body > .ant-btn { align-self: flex-start; }
-.org-settings__tile .ant-card-body > .org-settings__alert-wrap { margin-top: 0; }
+.org-settings__tile [data-slot="card-content"] { display: flex; flex-direction: column; gap: 12px; }
+.org-settings__tile [data-slot="card-content"] > [data-slot="button"] { align-self: flex-start; }
+.org-settings__tile [data-slot="card-content"] > .org-settings__alert-wrap { margin-top: 0; }
 .org-settings__profile-list { display: grid; gap: 16px; margin: 0; width: 100%; }
 .org-settings__profile-list dt { color: var(--app-text-secondary); font-size: 13px; line-height: 20px; }
 .org-settings__profile-list dd { margin: 2px 0 0; color: var(--app-text); font-size: 15px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2828,7 +2753,7 @@ html[data-theme='dark'] .app-form-fill__logo {
 .org-settings__integration-icon--purple { background: #f9f0ff; color: #722ed1; }
 .org-settings__integration-card h4, .org-settings__card-title-row h4 { color: var(--app-text); font-size: 14px; font-weight: 600; line-height: 20px; }
 .org-settings__integration-card p, .org-settings__card-title-row p { color: var(--app-text-secondary); font-size: 12px; line-height: 18px; }
-.org-settings__integration-card .ant-tag, .org-settings__soon-tag { margin-inline-end: 0; color: var(--app-text-secondary); border-color: var(--app-border); background: transparent; }
+.org-settings__integration-card [data-slot="tag"], .org-settings__soon-tag { margin-inline-end: 0; color: var(--app-text-secondary); border-color: var(--app-border); background: transparent; }
 .org-settings__resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .org-settings__card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .org-settings__info-icon, .org-settings__ai-icon { color: var(--app-text-secondary); font-size: 18px; }
@@ -2839,12 +2764,13 @@ html[data-theme='dark'] .app-form-fill__logo {
 .org-settings__ai-options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .org-settings__ai-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--app-text); font-size: 13px; }
 .org-settings__field-wrap label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: var(--app-text); }
-.org-settings__tile--danger { border: 1px solid var(--primitive-limits-warning); }
+.org-settings__tile--danger { border: 1px solid var(--app-error); }
 .org-settings__transfer-confirm { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; }
 .org-settings__transfer-confirm p { margin: 0; color: var(--app-text); }
 .org-settings__transfer-confirm span { grid-column: 2; margin-top: 4px; color: var(--app-text-secondary); font-size: 13px; }
 @media (max-width: 760px) { .org-settings-page { padding: 16px; } .org-settings__integration-grid, .org-settings__resource-grid { grid-template-columns: 1fr; } .org-settings__integration-card { min-height: 68px; } }
-@media (max-width: 480px) { .org-settings__group-heading--split { align-items: flex-start; flex-direction: column; } .org-settings__form-actions .ant-btn, .org-settings__transfer-controls .ant-btn { width: 100%; } .org-settings__field-wrap { width: 100%; max-width: none; } }
+@media (max-width: 480px) { .org-settings__group-heading--split { align-items: flex-start; flex-direction: column; } .org-settings__form-actions [data-slot="button"],
+.org-settings__transfer-controls [data-slot="button"] { width: 100%; } .org-settings__field-wrap { width: 100%; max-width: none; } }
 .org-settings__group[aria-labelledby='org-integrations-title'],
 .org-settings__group[aria-labelledby='org-ai-title'] { display: none; }
 
@@ -2875,88 +2801,41 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   isolation: isolate;
 }
 
-.app-form-editor .ant-input,
-.app-form-editor .ant-input-affix-wrapper,
-.app-form-editor .ant-input-number,
-.app-form-editor .ant-select-selector,
-.app-form-editor .ant-picker {
+.app-form-editor .sv-box {
   background: var(--app-input-bg) !important;
   border-color: var(--app-border) !important;
   color: var(--app-text) !important;
 }
 
-.app-form-editor .ant-input-affix-wrapper .ant-input,
-.app-form-editor .ant-input-number-input,
-.app-form-editor .ant-picker-input > input,
-.app-form-editor .ant-select-selection-item,
-.app-form-editor .ant-select-selection-placeholder,
-.app-form-editor .ant-select-arrow,
-.app-form-editor .ant-picker-suffix {
+.app-form-editor .sv-box input {
   color: var(--app-text) !important;
 }
 
-.app-form-editor .ant-select-selection-placeholder,
-.app-form-editor .ant-input::placeholder,
-.app-form-editor .ant-input-number-input::placeholder,
-.app-form-editor .ant-picker-input > input::placeholder,
 .app-form-editor input::placeholder,
 .app-form-editor textarea::placeholder {
   color: var(--app-text-placeholder) !important;
   opacity: 1;
 }
 
-.app-form-editor .ant-input:hover,
-.app-form-editor .ant-input-affix-wrapper:hover,
-.app-form-editor .ant-input-number:hover,
-.app-form-editor .ant-select:not(.ant-select-disabled):hover .ant-select-selector,
-.app-form-editor .ant-picker:hover {
+.app-form-editor .sv-box:hover {
   border-color: var(--app-border-strong) !important;
 }
 
-.app-form-editor .ant-input:focus,
-.app-form-editor .ant-input-affix-wrapper-focused,
-.app-form-editor .ant-input-number-focused,
-.app-form-editor .ant-select-focused .ant-select-selector,
-.app-form-editor .ant-picker-focused {
+html:where([data-keyboard]) .app-form-editor .sv-box:focus-within {
   border-color: var(--app-focus) !important;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-focus) 18%, transparent) !important;
 }
 
-.app-form-editor .ant-input-disabled,
-.app-form-editor .ant-input-affix-wrapper-disabled,
-.app-form-editor .ant-input-number-disabled,
-.app-form-editor .ant-select-disabled .ant-select-selector,
-.app-form-editor .ant-picker-disabled {
+.app-form-editor :has(input:disabled) {
   background: var(--app-surface-accent) !important;
   border-color: var(--app-border-secondary) !important;
   color: var(--app-text-secondary) !important;
   opacity: 1;
 }
 
-.app-form-editor .ant-input-disabled,
-.app-form-editor .ant-input-disabled::placeholder,
-.app-form-editor .ant-input-number-disabled .ant-input-number-input,
-.app-form-editor .ant-picker-disabled .ant-picker-input > input,
-.app-form-editor .ant-select-disabled .ant-select-selection-item,
-.app-form-editor .ant-select-disabled .ant-select-selection-placeholder {
-  color: var(--app-text-secondary) !important;
-  -webkit-text-fill-color: var(--app-text-secondary);
-}
-
-.app-form-editor .ant-form-item-label > label,
-.app-form-editor .ant-checkbox-wrapper,
-.app-form-editor .ant-radio-wrapper,
-.app-form-editor .ant-upload-wrapper {
+.app-form-editor .sv-form-item-label > label,
+.app-form-editor .sv-choice {
   color: var(--app-text) !important;
-}
-
-.app-form-editor .ant-upload-wrapper .ant-upload-drag {
-  background: var(--app-surface-accent) !important;
-  border-color: var(--app-border) !important;
-}
-
-.app-form-editor .ant-upload-wrapper .ant-upload-drag p {
-  color: var(--app-text-secondary) !important;
 }
 
 /* ── Phones: registry lists (survey catalog / project) ───────────────────── */
@@ -2992,12 +2871,9 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
   }
 
   /* 16px keeps iOS from zooming the page when a field is focused */
-  .registry-page .ant-input,
-  .registry-page .ant-input-affix-wrapper input,
-  .app-form-editor input,
-  .app-form-editor textarea,
-  .app-form-editor .ant-input,
-  .app-form-editor .ant-select-selection-search-input {
+  .registry-page .sv-box input,
+.app-form-editor input,
+.app-form-editor textarea {
     font-size: 16px;
   }
 }
@@ -3048,10 +2924,6 @@ html[data-theme='dark'] .org-settings__integration-icon--red { background: #481b
 }
 
 /* The active page tab shares the background of the field area below it, so they read as one */
-.form-editor__pages.ant-tabs > .ant-tabs-nav .ant-tabs-tab-active {
-  background: var(--app-bg);
-  border-bottom-color: var(--app-bg);
-}
 
 @media (max-width: 767px) {
   .project-card__menu {
@@ -3165,7 +3037,7 @@ html[data-theme='dark'] .app-sidebar__logo-image {
 }
 
 @media (max-width: 575px) {
-  .projects-empty__actions .ant-btn { flex: 1 1 100%; }
+  .projects-empty__actions [data-slot="button"] { flex: 1 1 100%; }
 }
 
 /* Recent surveys with nothing to show yet */
@@ -3387,7 +3259,7 @@ html[data-theme='dark'] [data-folder-color='gray'] { --folder-color: #6b7280; --
   outline: none;
 }
 
-.project-env__link:focus-visible::after {
+html:where([data-keyboard]) .project-env__link:focus-visible::after {
   outline: 2px solid var(--app-focus);
   outline-offset: -2px;
 }
@@ -3556,7 +3428,7 @@ html[data-theme='dark'] [data-folder-color='gray'] { --folder-color: #6b7280; --
   outline: none;
 }
 
-.recent-surveys__name:focus-visible::after {
+html:where([data-keyboard]) .recent-surveys__name:focus-visible::after {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
 }
@@ -3591,7 +3463,7 @@ html[data-theme='dark'] [data-folder-color='gray'] { --folder-color: #6b7280; --
   border-radius: 6px;
 }
 
-.recent-surveys__project .anticon {
+.recent-surveys__project .sv-icon {
   color: var(--folder-color);
 }
 
@@ -3664,7 +3536,7 @@ html[data-theme='dark'] .recent-surveys__status--closed { color: #ffa940; }
 }
 
 /* Preview of the form in a modal: the page fills the modal, not the window */
-.survey-preview-modal .ant-modal-body {
+.survey-preview-modal .sv-modal-body {
   height: calc(100vh - 120px);
   overflow: hidden;
   border-radius: inherit;
@@ -3676,12 +3548,7 @@ html[data-theme='dark'] .recent-surveys__status--closed { color: #ffa940; }
   min-height: 0;
 }
 
-.survey-preview-modal .ant-modal-content {
-  padding: 0 !important;
-  overflow: hidden;
-}
-
-.survey-preview-modal .ant-modal-body {
+.survey-preview-modal .sv-modal-body {
   padding: 0 !important;
 }
 
@@ -3689,17 +3556,9 @@ html[data-theme='dark'] .recent-surveys__status--closed { color: #ffa940; }
 .survey-preview-modal .app-form-fill__actions-inner {
   max-width: none;
 }
-
-/* The modal root itself carries antd's bottom padding and side margins; the preview has none */
-.survey-preview-modal.ant-modal {
+.survey-preview-modal.sv-modal {
   padding: 0 !important;
   max-width: calc(100vw - 32px);
-}
-
-/* antd 6: the padding sits on the container, not on the content */
-.survey-preview-modal .ant-modal-container {
-  padding: 0 !important;
-  overflow: hidden;
 }
 
 /* Survey → «Форма»: the questions of the form, page by page */

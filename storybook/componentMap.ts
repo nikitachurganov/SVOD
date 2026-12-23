@@ -4,6 +4,7 @@ type Binding = readonly [component: string, usage: string, library?: string];
 
 // Keys are stable CSF IDs. A story or node can refine the family binding.
 const bindings: Record<string, Binding> = {
+  'profile-analytics': ['AnalyticsExclusion', 'internal разрешает изменение настройки. В истории initial и change имитируют состояние браузера без записи cookie.'],
   'form-researchsearchfield': ['ResearchSearchField', 'size, background, value, onChange, clearable. Для отключения используйте fieldset disabled.'],
   'navigation-surveyssidebar': ['SurveysSidebar', 'isCollapsed и onToggleCollapse управляют шириной панели.'],
   'layout-contentblock': ['ContentBlock', 'Шапку поместите в ContentBlockHeader, прокручиваемое содержимое — в ContentBlockBody.'],
@@ -12,11 +13,11 @@ const bindings: Record<string, Binding> = {
   'layout-surveybuilderheader': ['SurveyBuilderHeader', 'mode="create" | "read" | "edit". В режиме чтения доступные действия задают onEdit, onShare и onPreview.'],
   'actions-button': ['AppButton', 'type, size, icon, iconPlacement, disabled, loading. Текст передайте в children.'],
   'actions-button--floating': ['AppButton', 'type="floating" size="small"'],
-  'actions-iconbutton': ['IconButton', 'variant, size (xs / sm / md / lg), aria-label. Иконка в children.'],
+  'actions-iconbutton': ['IconButton', 'variant, size (xs / compact / sm / md / lg), aria-label. Иконка в children.'],
   'actions-iconbutton--floating': ['IconButton', 'variant="floating" size="sm"'],
   'actions-aibutton': ['AiButton', 'size, loading, disabled, aria-pressed'],
   'actions-link': ['AppButton', 'type="link", href, size'],
-  'form-input': ['Input', 'size, background, placeholder, disabled, aria-invalid. Подпись через Label и htmlFor.'],
+  'form-input': ['Input', 'size, background, placeholder, disabled, aria-invalid. Подпись через FieldLabel и htmlFor.'],
   'form-phoneinput': ['PhoneInput', 'size, background, value, onChange, status="error"'],
   'form-textarea': ['AutoGrowInput', 'multiline, background, size, value, onChange. Для фиксированного числа строк задайте fixedRows.'],
   'form-select': ['Select', 'size, background и aria-invalid задайте на SelectTrigger. Внутри SelectContent используйте SelectItem.'],
@@ -25,9 +26,13 @@ const bindings: Record<string, Binding> = {
   'form-fieldblock': ['FieldBlock', 'Условия показа и переходы вопроса в контексте SurveyLogicContext.'],
   'form-formpagenavigation': ['FormPageNavigation', 'Выбор, переименование и сортировка страниц в конструкторе и боковой панели.'],
   'form-messageinput': ['MessageInput', 'Поле отправки сообщения с вложениями.'],
-  'form-checkbox': ['Checkbox', 'checked, indeterminate, disabled', 'antd'],
-  'form-radiobutton': ['Radio.Group', 'options, value, onChange', 'antd'],
-  'form-switch': ['Switch', 'checked, onChange, disabled', 'antd'],
+  'form-controls': ['Form', 'Валидация, выбор вариантов и формат значений обычной формы и Formily.'],
+  'form-datepicker': ['DatePicker', 'value, onChange, format, background, size, disabled, status'],
+  'form-timepicker': ['TimePicker', 'value, onChange, format, background, size, disabled, status'],
+  'form-daterangepicker': ['DateRangePicker', 'value, onChange, format, background, size, disabled, status'],
+  'form-checkbox': ['Checkbox', 'checked, indeterminate, disabled'],
+  'form-radiobutton': ['Radio', 'Radio.Group с options, value, onChange'],
+  'form-switch': ['Switch', 'checked, onChange, disabled'],
   'form-toolpanel': ['ToolPanel', 'searchBackground, isCompact, allowTextBlock'],
   'navigation-tabs': ['Tabs', 'variant="plate", size, options, value, onValueChange. Для панелей используйте TabsContent.'],
   'navigation-tabs--compact': ['Tabs', 'variant="compact" size="small", options'],
@@ -48,7 +53,10 @@ const bindings: Record<string, Binding> = {
   'information-snackbar': ['Toaster', 'Контейнер уже есть в приложении. Вызывайте useNotifications().'],
   'information-tag': ['Tag', 'tone, size (sm / md / lg), interactive'],
   'layout-card': ['Card', 'CardHeader, CardContent, CardFooter'],
+  'layout-resourcecards': ['ResourceCards', 'Карточки главной страницы. Ширина контейнера определяет число колонок.'],
+  'layout-screens--templates': ['TemplateGrid', 'select открывает выбранный сценарий. busy блокирует повторное создание черновика.'],
   'layout-homebanner': ['HomeBanner', 'greeting задаёт текст приветствия над списком тестов.'],
+  'layout-testtypepicker--quick-start': ['QuickTestTypes', 'Четыре типа тестов и кнопка «Новый тест» на главной.'],
   'layout-researchrow': ['ResearchRow', 'name, to, status, author, actions'],
   'layout-separator': ['Separator', 'Разделитель содержимого.'],
   'layout-sidebarlimits': ['SidebarLimitsCard', 'plan, rows, collapsed'],
@@ -67,7 +75,7 @@ type Sources = Record<string, { sources: string[] }>;
 type Nodes = Readonly<Record<string, readonly (readonly [string, string, string?])[]>>;
 
 const sizes: Record<string, string> = { S: 'small', M: 'middle', L: 'large' };
-const shortSizes: Record<string, string> = { XS: 'xs', S: 'sm', M: 'md', L: 'lg' };
+const shortSizes: Record<string, string> = { XS: 'xs', Compact: 'compact', S: 'sm', M: 'md', L: 'lg' };
 type Props = Record<string, string | boolean>;
 
 // Keep presentation-only states (hover, focus) out of production JSX.
@@ -118,14 +126,16 @@ function propsFor(name: string, p: Record<string, string>) {
   if (state === 'Loading' && ['AiButton', 'Button', 'IconButton'].includes(name)) props.loading = true;
   if (name === 'AiButton' && state === 'Active') props['aria-pressed'] = true;
   if (p.Background && state === 'Error') {
-    if (name === 'PhoneInput') props.status = 'error';
+    if (name === 'PhoneInput' || name.endsWith('Picker')) props.status = 'error';
     else props['aria-invalid'] = true;
     if (name === 'Textarea' || name === 'Select') args.invalid = true;
   }
   if (name === 'Textarea' && state === 'Required') props.required = true;
+  if (name.endsWith('Picker') && state === 'Open') args.defaultOpen = true;
   if (name === 'Select' && state === 'Open') args.initialOpen = true;
   if (p.Background && state === 'Filled') args.filled = true;
   if (['Button', 'IconButton', 'Link'].includes(name)) args.state = state.toLowerCase();
+  if (name === 'ResearchRow') args.state = state.toLowerCase().replace(' ', '-');
   for (const key of ['size', 'background', 'tone', 'interactive', 'isCompact', 'searchBackground', 'required', 'status', 'shape']) {
     if (key in props) args[key] = props[key];
   }

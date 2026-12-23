@@ -61,7 +61,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+        <ChevronDownIcon className={IS_CLASSIC ? "pointer-events-none size-4 text-muted-foreground" : "size-5 transition-transform"} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -131,7 +131,7 @@ function SelectItem({
       className={cn(
         "relative flex w-full cursor-default items-center text-sm outline-hidden select-none data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         IS_CLASSIC
-          ? "gap-1.5 rounded-md py-1 pr-8 pl-1.5 focus:bg-black/5 focus:text-foreground hover:bg-black/5 hover:text-foreground data-[highlighted]:bg-black/5 data-[highlighted]:text-foreground not-data-[variant=destructive]:focus:**:text-foreground not-data-[variant=destructive]:hover:**:text-foreground not-data-[variant=destructive]:data-[highlighted]:**:text-foreground data-disabled:opacity-50 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 dark:focus:bg-white/10 dark:hover:bg-white/10 dark:data-[highlighted]:bg-white/10"
+          ? "gap-1.5 rounded-md py-1 pr-8 pl-1.5 focus:bg-fill-hover focus:text-foreground hover:bg-fill-hover hover:text-foreground data-[highlighted]:bg-fill-hover data-[highlighted]:text-foreground not-data-[variant=destructive]:focus:**:text-foreground not-data-[variant=destructive]:hover:**:text-foreground not-data-[variant=destructive]:data-[highlighted]:**:text-foreground data-disabled:opacity-50 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2"
           : "gap-2 rounded-lg p-2 leading-5 data-[highlighted]:bg-[var(--app-surface-selected)] data-[state=checked]:pe-8 data-disabled:text-[color:var(--app-text-placeholder)]",
         className
       )}
@@ -154,7 +154,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-black/10 dark:bg-white/10", className)}
+      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   )

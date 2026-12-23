@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Radio } from 'antd';
+import { Input as TextInput } from '@/components/ui/input';
+import { Form } from '@/components/ui/fields/form';
+import { Input } from '@/components/ui/fields/text';
+import { Radio } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { billingActionError, createPlanRequest, getPlans } from '../../shared/api/billing.api';
@@ -79,16 +82,15 @@ export const PlanRequestModal = ({ open, onClose, onSent, initialTerm = 'month' 
       confirmLoading={saving}
       onCancel={onClose}
       onOk={() => void submit()}
-      destroyOnHidden
     >
-      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-text-secondary)' }}>
+      <p style={{ margin: '0 0 var(--space-16px)', fontSize: 13, color: 'var(--app-text-secondary)' }}>
         Пока оплата по счёту. Оставьте контакт: мы напишем, пришлём реквизиты и включим тариф, как только
         придёт оплата.
       </p>
-      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+      {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 'var(--space-16px)' }} /> : null}
       <Form form={form} layout="vertical" requiredMark={false}>
         <Form.Item name="billing_interval" label="Срок">
-          <Radio.Group style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Radio.Group style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
             <Radio value="month">
               «Исследователь» на месяц{researcher ? ` — ${formatPrice(researcher.price_month_kopecks)}` : ''}
             </Radio>
@@ -113,7 +115,7 @@ export const PlanRequestModal = ({ open, onClose, onSent, initialTerm = 'month' 
             { max: 200, message: 'Не более 200 символов' },
           ]}
         >
-          <Input maxLength={200} autoComplete="off" />
+          <TextInput maxLength={200} autoComplete="off" />
         </Form.Item>
         <Form.Item name="comment" label="Комментарий">
           <Input.TextArea rows={3} maxLength={1000} placeholder="Необязательно" />

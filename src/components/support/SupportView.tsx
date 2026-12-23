@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Checkbox, Input, Select, Skeleton, Tag } from 'antd';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { bindSupportSession, diagnosticTeam, SUPPORT_STOP } from '@/shared/lib/diagnosticAccess';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { Tag } from '@/components/ui/tag';
+import { Checkbox } from '@/components/ui/fields/choices';
+import { Input } from '@/components/ui/fields/text';
 import { isAxiosError } from 'axios';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
@@ -16,12 +22,11 @@ import type { Projection, ViewSession } from '@/types/support';
 import { options, paymentStates, product, rub, stamp } from './labels';
 import './support.css';
 
-export function LaunchView({ id, name, email }: { id: string; name: string; email: string }) {
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState('');
+export function LaunchView({ id }: { id: string }) {
   const [error, setError] = useState('');
   function launch() {
-    const tab = window.open('/support-view', '_blank');
+    setError('');
+    const tab = window.open('/support-view#/surveys', '_blank');
     if (!tab) {
       setError('Разрешите открыть вкладку просмотра');
       return;
@@ -29,42 +34,18 @@ export function LaunchView({ id, name, email }: { id: string; name: string; emai
     const listener = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== tab || e.data !== 'svod-ready') return;
       window.removeEventListener('message', listener);
-      tab.postMessage({ kind: 'support', id, reason }, location.origin);
+      tab.postMessage({ kind: 'support', id, reason: 'Воспроизведение проблемы в интерфейсе клиента' }, location.origin);
     };
     window.addEventListener('message', listener);
     setTimeout(() => window.removeEventListener('message', listener), 20000);
-    setOpen(false);
-    setReason('');
   }
   return (
-    <>
-      <Button size="small" onClick={() => setOpen(true)}>
-        Открыть как клиент
+    <div>
+      <Button size="small" icon={<ExternalLink size={16} aria-hidden />} onClick={launch}>
+        Диагностический доступ
       </Button>
-      {open && (
-        <Modal
-          open
-          title="Открыть как клиент"
-          onCancel={() => setOpen(false)}
-          okText="Подтвердить и открыть"
-          cancelText="Отмена"
-          okButtonProps={{ disabled: !reason.trim() }}
-          onOk={launch}
-        >
-          <div className="support-stack">
-            <strong>
-              {name} · {email}
-            </strong>
-            Просмотр доступен 15 минут. Причина и посещённые разделы сохранятся в журнале.
-            <label>
-              Причина или номер обращения
-              <Input.TextArea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-            </label>
-            {error && <div role="alert">{error}</div>}
-          </div>
-        </Modal>
-      )}
-    </>
+      {error && <div role="alert">{error}</div>}
+    </div>
   );
 }
 
@@ -169,7 +150,8 @@ type Route = {
   exclude_flagged?: boolean;
 };
 
-function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }) {
+function Viewer({ session: s, stop, children }: { session: ViewSession; stop: () => void; children: ReactNode }) {
+  const [summary, showSummary] = useState(false);
   const [route, go] = useState<Route>({ resource: 'surveys' });
   const [data, set] = useState<Projection>();
   const [error, setError] = useState('');
@@ -191,7 +173,7 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
       controller = current;
       const { resource, ...params } = route;
       const before = performance.now();
-      readView(s, resource, params, current.signal)
+      readView(s, summary ? resource : 'session', summary ? params : {}, current.signal)
         .then((d) => {
           if (!alive || current.signal.aborted) return;
           setDeadline((v) => Math.min(v, before + Date.parse(d.expires_at) - Date.parse(d.server_time)));
@@ -219,6 +201,7 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
       stop();
       void endView(s, {}).catch(() => {});
     };
+    window.addEventListener(SUPPORT_STOP, exit);
     load();
     const tick = setInterval(check, 30000);
     window.addEventListener('focus', check);
@@ -229,12 +212,13 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
       alive = false;
       controller?.abort();
       clearInterval(tick);
+      window.removeEventListener(SUPPORT_STOP, exit);
       window.removeEventListener('focus', check);
       window.removeEventListener('storage', changed);
       window.removeEventListener('pagehide', exit);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [s, route, rev, stop]);
+  }, [s, route, rev, stop, summary]);
   useEffect(() => {
     const tick = setInterval(() => {
       const remaining = Math.ceil((deadline - performance.now()) / 1000);
@@ -271,9 +255,9 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
       team: data?.team_id ?? route.organization_id,
       object: route.survey_id ?? route.project_id,
       role: data?.role,
-      plan: data?.plan.code,
+      plan: data?.plan?.code,
       balance: data?.balance,
-      limits: data?.plan.limits,
+      limits: data?.plan?.limits,
       error: error || undefined,
       request_id: data?.request_id,
     };
@@ -285,27 +269,34 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
     }
   }
   const d = data;
-  const team = d?.teams.find((t) => t.id === d.team_id);
+  const team = summary ? d?.teams?.find((t) => t.id === d.team_id) : undefined;
   const home: Route = { resource: 'surveys', organization_id: d?.team_id };
   const survey = d?.survey;
   const totals = d?.results;
   return (
-    <main className="support-view">
-      <header className="support-row">
+    <div className="support-view">
+      <header className="support-row support-toolbar">
         <strong>
-          Просмотр {d ? 'как ' + d.name : ''} · {team?.name} · Только чтение
+          Просмотр {d ? 'как ' + d.name : ''}{team ? ' · ' + team.name : ''} · Только чтение
         </strong>
         <span>
           Осталось {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </span>
+        <Button size="small" onClick={() => {
+          if (!summary) navigate({ resource: 'surveys', organization_id: diagnosticTeam.getItem() ?? undefined });
+          showSummary(!summary);
+        }}>
+          {summary ? 'Вернуться в аккаунт' : 'Сводка'}
+        </Button>
         <Button size="small" onClick={() => showEnd(true)}>
           Завершить просмотр
         </Button>
       </header>
-      <div className="support-stack support-body">
+      <div className="support-workspace" hidden={summary}>{children}</div>
+      {summary && <div className="support-stack support-body">
         <div className="support-row">
-          {d && (
-            <Select
+          {d?.teams && (
+            <OptionsSelect
               aria-label="Команда"
               style={{ width: 220 }}
               options={d.teams.map((t) => ({ value: t.id, label: t.name }))}
@@ -322,8 +313,8 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
           <div role="alert">
             Раздел недоступен · {error} <Button onClick={() => refresh((n) => n + 1)}>Повторить</Button>
           </div>
-        ) : !d ? (
-          <Skeleton active />
+        ) : !d?.teams ? (
+          <LoadingBlock />
         ) : (
           <>
             <details className="support-card" open={route.resource === 'profile'}>
@@ -361,14 +352,13 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
                 </>
               )}
               <p>
-                Ограничения просмотра · изменения, оплата, отправка, ИИ и экспорт отключены. Индивидуальные ответы
-                скрыты.
+                Ответы и аналитика доступны в опросе. Изменения, оплата, отправка, генерация с ИИ и экспорт отключены.
               </p>
             </details>
             {d.projects && (
               <div className="support-row">
                 <h2>Опросы</h2>
-                <Select
+                <OptionsSelect
                   style={{ minWidth: 200 }}
                   aria-label="Проект"
                   value={route.project_id ?? ''}
@@ -472,7 +462,7 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
             )}
           </>
         )}
-      </div>
+      </div>}
       {end && (
         <Modal
           open
@@ -483,7 +473,7 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
           cancelText="Назад"
         >
           <div className="support-stack">
-            <Select
+            <OptionsSelect
               placeholder="Результат проверки"
               value={result}
               options={options({
@@ -509,15 +499,16 @@ function Viewer({ session: s, stop }: { session: ViewSession; stop: () => void }
           </div>
         </Modal>
       )}
-    </main>
+    </div>
   );
 }
 
-export function SupportView() {
+export function SupportView({ children }: { children: ReactNode }) {
   const [session, set] = useState<ViewSession>();
   const [closed, close] = useState(false);
   const stop = useMemo(
     () => () => {
+      bindSupportSession();
       set(undefined);
       close(true);
     },
@@ -537,7 +528,9 @@ export function SupportView() {
       clearTimeout(timer);
       startView(e.data.id, e.data.reason)
         .then((s) => {
-          if (active) set(s);
+          if (!active) return;
+          bindSupportSession(s.session);
+          set(s);
         })
         .catch(stop);
     };
@@ -554,5 +547,5 @@ export function SupportView() {
     return (
       <p className="support-body">Просмотр завершён или недоступен. Откройте новый сеанс из карточки клиента.</p>
     );
-  return session ? <Viewer session={session} stop={stop} /> : <p className="support-body">Открываем просмотр…</p>;
+  return session ? <Viewer session={session} stop={stop}>{children}</Viewer> : <p className="support-body">Открываем просмотр…</p>;
 }

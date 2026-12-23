@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
 import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
-import { FieldLabel } from '@/shared/ui/form-builder/FieldLabel';
+import { FieldLabel as QuestionLabel } from '@/shared/ui/form-builder/FieldLabel';
+import { FieldLabel } from '@/components/ui/field-label';
 import { figmaDesignsFor } from '../figma';
 import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 import type { FieldBackground } from '@/shared/ui/fieldBackground';
@@ -13,10 +14,13 @@ type TextareaArgs = { size?: FieldSize; label: string; required: boolean; questi
 function TextareaExample({ size, label, required, question, initialValue = '', disabled, invalid, background, fixedRows }: TextareaArgs) {
   const [value, setValue] = useState(initialValue);
   const id = useId();
-  return <div className="max-w-lg">
-    <FieldLabel label={label} htmlFor={id} required={required} question={question} />
-    <AutoGrowInput id={id} value={value} onChange={setValue} multiline fixedRows={fixedRows} required={required} disabled={disabled} aria-invalid={invalid} background={background}
-      size={size} placeholder="Что можно улучшить?" className="w-full" />
+  const input = <AutoGrowInput id={id} value={value} onChange={setValue} multiline fixedRows={fixedRows} required={required} disabled={disabled} aria-invalid={invalid} background={background}
+      size={size} placeholder="Что можно улучшить?" className="w-full" />;
+  return <div className="w-[280px] max-w-full">
+    {question || required ? <>
+      <QuestionLabel label={label} htmlFor={id} required={required} question={question} />
+      {input}
+    </> : <FieldLabel label={label} htmlFor={id} size={size}>{input}</FieldLabel>}
   </div>;
 }
 
@@ -26,7 +30,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     docs: { description: { component: 'По умолчанию поле растёт по мере ввода. Параметр fixedRows задаёт число видимых строк и включает прокрутку при переполнении.' } },
-    sourceFiles: ['src/shared/ui/form-builder/AutoGrowInput.tsx', 'src/shared/ui/form-builder/FieldLabel.tsx'],
+    sourceFiles: ['src/shared/ui/form-builder/AutoGrowInput.tsx', 'src/shared/ui/form-builder/FieldLabel.tsx', 'src/components/ui/field-label.tsx'],
     design: figmaDesignsFor('form-textarea--default'),
   },
   args: { size: 'middle', background: 'white', label: 'Комментарий', required: false, question: false },

@@ -1,3 +1,5 @@
+import { buttonTypes } from '@/components/ui/button';
+
 export type SampleArgs = Record<string, string | number | boolean>;
 type VisualState = 'hover' | 'focus' | 'pressed';
 
@@ -40,17 +42,8 @@ const buttonSizes = [
   example('M · 44 px', { size: 'middle' }),
   example('L · 64 px', { size: 'large' }),
 ];
-const buttonTypes = [
-  example('Primary', { type: 'primary' }),
-  example('Contrast', { type: 'contrast' }),
-  example('Outline', { type: 'outline' }),
-  example('Filled', { type: 'filled' }),
-  example('Floating', { type: 'floating' }),
-  example('Dashed', { type: 'dashed' }),
-  example('Text', { type: 'text' }),
-  example('Destructive', { type: 'destructive' }),
-];
-const buttonMatrices: Matrix[] = buttonTypes.map((type) => ({
+const buttonExamples = buttonTypes.map(type => example(type[0].toUpperCase() + type.slice(1), { type }));
+const buttonMatrices: Matrix[] = buttonExamples.map((type) => ({
   title: type.label,
   rows: actionStates,
   columns: buttonSizes.map((size) => ({
@@ -60,6 +53,7 @@ const buttonMatrices: Matrix[] = buttonTypes.map((type) => ({
 }));
 const iconButtonSizes = [
   example('XS · 24 px', { size: 'xs' }),
+  example('Compact · 28 px', { size: 'compact' }),
   example('S · 36 px', { size: 'sm' }),
   example('M · 44 px', { size: 'md' }),
   example('L · 64 px', { size: 'lg' }),
@@ -71,8 +65,8 @@ const researchStatuses = [
   example('В архиве', { status: 'archived' }),
 ];
 const fieldStates: [string, string][] = [
-  ['Gray', 'Общий фон с Filled и тонкая граница для отделения от страницы'],
-  ['Наведение', 'Фон как у Filled при наведении'],
+  ['Gray', 'Общий фон с Secondary и тонкая граница для отделения от страницы'],
+  ['Наведение', 'Фон как у Secondary при наведении'],
   ['Фокус', 'Фон белого варианта и сплошной контур 1 px'],
 ];
 const controlSpecs: [string, string][] = [
@@ -80,7 +74,15 @@ const controlSpecs: [string, string][] = [
   ['Отступы слева и справа', '12 / 16 / 20 px'], ['Зазор до иконки', '4 / 8 / 8 px'],
 ];
 const sizeMatrix = { title: 'Размеры', rows: buttonSizes };
-const fieldSpecs: [string, string][] = [...controlSpecs, ['Отступ до подписи', '4 px'], ...fieldStates];
+const inputSpecs: [string, string][] = [controlSpecs[0], controlSpecs[1], ['Отступы слева и справа', '12 / 12 / 16 px'], controlSpecs[3]];
+const pickerMatrices: Matrix[] = [sizeMatrix, {
+  columns: fieldBackgrounds,
+  rows: [normal, hover, focus, example('Заполнено', { filled: true }), example('Ошибка', { status: 'error' }), disabled],
+}];
+const choiceSizes = { title: 'Размеры', rows: [
+  example('M · 16 px', { size: 'middle' }), example('L · 24 px', { size: 'large' }),
+] };
+const fieldSpecs: [string, string][] = [...inputSpecs, ['Отступ до подписи', '4 px'], ...fieldStates];
 const tabsStyles = [example('С подложкой', { presentation: 'plate' }), example('С линией', { presentation: 'line' })];
 const navStates = (first: string, second: string) => [
   example('Первая вкладка', { selected: first }), example('Вторая вкладка', { selected: second }), hover, focus,
@@ -120,7 +122,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'actions-button': {
     usage: [
-      'Filled и серые поля используют общий непрозрачный фон. В обеих темах цвет совпадает в обычном состоянии, при наведении и при блокировке.',
+      'У Secondary нет рамки. Фон совпадает с серыми полями в обычном состоянии и при блокировке.',
       'Основная кнопка запускает главное действие. Контрастный вариант используется для входа. Для отмены подходит кнопка с контуром, для удаления — деструктивная.',
       'Floating размещается поверх содержимого. Непрозрачный фон и тень отделяют кнопку от карточек.',
       'Tab переводит фокус на кнопку: кольцо #FC8507 толщиной 2 px с прозрачным отступом 2 px. Enter и пробел запускают действие. При нажатии меняется фон, положение кнопки сохраняется.',
@@ -135,7 +137,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'actions-link': {
     usage: ['В тексте ссылки укажите, куда она ведёт. Например, «Открыть отчёт» или «Посмотреть результаты».'],
-    specs: [['Size', 'S · M · L'], ['State', 'Default · Hover · Disabled'], ['Размер', 'По ширине и высоте текста'], ['Внутренние отступы', '0 px'], ['Default', 'button/link/fg → text/brand'], ['Hover', 'background/brand-hover'], ['Disabled', 'text/disabled']],
+    specs: [['Size', 'S · M · L'], ['State', 'Default · Hover · Disabled'], ['Размер', 'По ширине и высоте текста'], ['Внутренние отступы', '0 px'], ['Default', 'Text/link'], ['Hover', 'Text/link/hover'], ['Disabled', 'Text/disabled']],
     matrices: [{
       rows: [normal, hover, example('Недоступно', { state: 'disabled' })],
       columns: buttonSizes.map(({ label, args }) => ({ label: label.split(' · ')[0], args })),
@@ -145,10 +147,11 @@ export const componentDocs: Record<string, ComponentDoc> = {
   'actions-iconbutton': {
     usage: [
       'Используйте без подписи, когда иконка однозначно обозначает действие. У каждой кнопки должно быть имя для скринридера через aria-label.',
+      'В состоянии Disabled у Ghost прозрачный фон. У остальных типов фон задаёт Layers/disabled. Иконка использует Text/secondary с непрозрачностью 76%. При загрузке сохраняется фон выбранного типа.',
       'Для стрелок поверх карусели используйте круглую кнопку Floating. Показывайте стрелку только со стороны, куда можно прокрутить список.',
     ],
-    specs: [['Размеры кнопки', '24 / 36 / 44 / 64 px'], ['Иконка в примерах', '12 / 16 / 16 / 20 px']],
-    matrices: [...buttonTypes.map(({ label }) => label), 'Ghost'].map((type) => ({
+    specs: [['Размеры кнопки', '24 / 28 / 36 / 44 / 64 px'], ['Иконка в примерах', '12 / 16 / 16 / 16 / 20 px']],
+    matrices: buttonExamples.map(({ label: type }) => ({
       title: type,
       rows: actionStates,
       columns: iconButtonSizes.map(({ label, args }) => ({ label, args: { ...args, variant: type.toLowerCase() } })),
@@ -166,15 +169,22 @@ export const componentDocs: Record<string, ComponentDoc> = {
     theme: frame('Мало токенов', { usedPercent: 90 }, 150),
   },
   'layout-testtypepicker': {
-    usage: ['«Опрос» открывает окно с вариантами создания и шаблонами. Escape закрывает предпросмотр шаблона, повторное нажатие возвращает фокус на карточку «Опрос». Недоступные типы отмечены замком и пропускаются при навигации с клавиатуры.'],
+    usage: [
+      '«Опрос» открывает окно с вариантами создания и шаблонами. Escape закрывает предпросмотр шаблона, повторное нажатие возвращает фокус на «Опрос».',
+      'На главной четыре кнопки размера S с интервалом 4 px. Наведите указатель на кнопку с замком или перейдите к ней клавишей Tab, чтобы прочитать подсказку. На странице «Новый тест» Tab пропускает недоступные карточки.',
+    ],
     specs: [['Фон', 'Как у серой кнопки'], ['Фон иконки «Опрос»', 'Оранжевый с непрозрачностью 50 %'], ['Непрозрачность недоступных карточек', '50 %'], ['Отступ между карточками', '12 px'], ['Скругление', '8 px'], ['Внутренние отступы', '12 px']],
-    matrices: [{ rows: [example('Выбор типа теста')] }],
+    matrices: [{ rows: [frame('Выбор типа теста', {}, 640)] }],
+    theme: frame('Типы тестов', {}, 640),
   },
   'layout-researchrow': {
     usage: ['Нажатие на строку открывает тест. Tab выделяет всю строку, следующий Tab переводит фокус на кнопку меню. Кнопка появляется при наведении или фокусе и сдвигает аватар и статус влево. На сенсорных экранах меню доступно сразу.'],
     specs: [['Высота', '44 px'], ['Скругление', '8 px'], ['Отступы слева и справа', '20 / 4 px'], ['Меню действий', 'IconButton · Ghost · S']],
     matrices: [
-      { title: 'Состояния', rows: [normal, example('Наведение', { state: 'hover' }), example('Нажатие', { state: 'pressed' })] },
+      { title: 'Состояния', rows: [
+        normal, example('Наведение', { state: 'hover' }), example('Нажатие', { state: 'pressed' }),
+        example('Фокус строки', { state: 'focus' }), example('Фокус меню', { state: 'action-focus' }),
+      ] },
       { title: 'Статусы', rows: researchStatuses },
     ],
   },
@@ -186,12 +196,15 @@ export const componentDocs: Record<string, ComponentDoc> = {
   'form-input': {
     theme: example('Серое поле', { background: 'gray', placeholder: 'Имя' }),
     usage: ['Подпись остаётся видимой после ввода. Placeholder подсказывает формат. Сообщение об ошибке показывайте рядом с полем и передавайте aria-invalid.'],
-    specs: fieldSpecs,
+    specs: [
+      ...inputSpecs,
+      ['Отступ до подписи', '4 px'], fieldStates[0], ['Наведение', 'White — Layer-02, Gray — Layer-03'], fieldStates[2],
+    ],
     matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { defaultValue: 'anna@example.com' }), example('Ошибка', { 'aria-invalid': true, defaultValue: 'example' }), disabled] }],
   },
   'form-phoneinput': {
     usage: ['Используйте для российского номера. Маска подсказывает формат и сохраняется при вставке. Сообщение об ошибке размещайте рядом с полем.'],
-    specs: [...controlSpecs, ['Маска', '+7 (___) ___-__-__'], ...fieldStates],
+    specs: [...inputSpecs, ['Маска', '+7 (___) ___-__-__'], ...fieldStates],
     matrices: [sizeMatrix, { columns: fieldBackgrounds, rows: [normal, hover, focus, example('Заполнено', { value: '+79000000000' }), example('Ошибка', { status: 'error' }), disabled] }],
   },
   'form-textarea': {
@@ -201,29 +214,44 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'form-select': {
     usage: ['Подходит для одного выбора из раскрывающегося списка. Показывайте placeholder до выбора и используйте disabled для недоступных пунктов.'],
-    specs: [...controlSpecs, ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
+    specs: [...inputSpecs, ['Раскрытый список', 'Отступ 4 px от поля, рамка 1 px, внутренний отступ 4 px'], ['Пункт списка', '36 px, внутренний отступ 8 px, оранжевая подсветка активного пункта'], ...fieldStates],
     matrices: [sizeMatrix, { rows: [normal, hover, focus, frame('Открыто', { initialOpen: true }, 240), example('Выбрано', { defaultValue: 'survey' }), disabled, example('Ошибка', { invalid: true })],
       columns: fieldBackgrounds }],
     theme: frame('Выбор проекта', { defaultValue: 'survey' }, 216),
   },
+  'form-datepicker': {
+    usage: ['Введите дату или выберите день в календаре.'],
+    specs: [...fieldSpecs, ['Формат', 'ДД.ММ.ГГГГ']],
+    matrices: pickerMatrices,
+  },
+  'form-timepicker': {
+    usage: ['Введите часы и минуты или выберите их в списке.'],
+    specs: [...fieldSpecs, ['Формат', 'ЧЧ:ММ']],
+    matrices: pickerMatrices,
+  },
+  'form-daterangepicker': {
+    usage: ['Выберите начало и конец периода в календаре. Каждую дату можно очистить отдельно.'],
+    specs: [...inputSpecs, ['Формат даты', 'ДД.ММ.ГГГГ'], ...fieldStates],
+    matrices: pickerMatrices,
+  },
   'form-checkbox': {
     usage: ['Используйте для независимого выбора. Частичная отметка показывает состояние вложенных опций. Пробел меняет выбор, когда контрол в фокусе.'],
-    specs: [['Радиус', '4 px'], ['Частичная отметка', 'indeterminate']],
-    matrices: [{ rows: [normal, hover, focus, disabled], columns: [
+    specs: [['Размер M / L', '16 × 16 / 24 × 24 px'], ['Отступ до текста', '8 px'], ['Радиус M / L', '4 / 8 px'], ['Частичная отметка', 'indeterminate']],
+    matrices: [choiceSizes, { rows: [normal, hover, focus, disabled], columns: [
       example('Не отмечен', { defaultChecked: false }), example('Отмечен', { defaultChecked: true }), example('Частичный выбор', { indeterminate: true }),
     ] }],
   },
   'form-radiobutton': {
     usage: ['Используйте для выбора одного из взаимоисключающих вариантов. Назовите группу и каждый вариант.'],
-    specs: [['Выбор в группе', 'Одно значение'], ['Состояние', 'Выбран, не выбран, недоступен']],
-    matrices: [{ rows: [normal, hover, focus, disabled], columns: [
+    specs: [['Диаметр M / L', '16 / 24 px'], ['Выбор в группе', 'Одно значение'], ['Состояние', 'Выбран, не выбран, недоступен']],
+    matrices: [choiceSizes, { rows: [normal, hover, focus, disabled], columns: [
       example('Анонимно', { defaultValue: 'anon' }), example('С именем', { defaultValue: 'named' }),
     ] }],
   },
   'form-switch': {
     usage: ['Подходит для настройки, которая применяется сразу. Подпись называет настройку и остаётся одинаковой при переключении.'],
-    specs: [['Состояние', 'Включено или выключено'], ['Обязательное свойство', 'Доступное имя']],
-    matrices: [{ rows: [normal, hover, focus, disabled], columns: [example('Выключено', { defaultChecked: false }), example('Включено', { defaultChecked: true })] }],
+    specs: [['Размер S / M', '28 × 16 / 36 × 20 px'], ['Состояние', 'Включено или выключено'], ['Обязательное свойство', 'Доступное имя']],
+    matrices: [{ title: 'Размеры', rows: [example('S · 16 px', { size: 'small' }), example('M · 20 px', { size: 'middle' })] }, { rows: [normal, hover, focus, disabled], columns: [example('Выключено', { defaultChecked: false }), example('Включено', { defaultChecked: true })] }],
   },
   'navigation-tabs': {
     usage: ['Переключайте разделы страницы, фильтры и период оплаты. Для короткого списка вариантов передайте options и доступное название группы.'],
@@ -252,7 +280,13 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'components-layout': {
     usage: ['Используйте Default для переключения команды и Ghost для профиля. У компактной кнопки должно быть доступное имя.'],
-    specs: [['Высота', '32 px'], ['Фон команды', 'Цвет основного контента'], ['Команда', 'Скруглённый квадрат'], ['Профиль', 'Круг']],
+    specs: [
+      ['Высота', '36 px'], ['Компактная кнопка', '36 × 36 px'], ['Подпись', 'Inter Regular, 14/20 px'],
+      ['Команда', 'Фон Layer-main, квадратный аватар 28 × 28 px со скруглением 4 px'],
+      ['Профиль', 'Прозрачный фон, круглый аватар 24 × 24 px в области 28 × 28 px'],
+      ['Наведение', 'Layer-main-hover'], ['Нажатие', 'Layer-main-pressed'],
+      ['Открытое меню', 'Page с наложением Surface/transparency-hover (8%)'],
+    ],
     matrices: [{ rows: [
       example('Команда'), example('Команда · компактно', { compact: true }),
       example('Профиль', { variant: 'ghost' }), example('Профиль · компактно', { variant: 'ghost', compact: true }),
@@ -298,7 +332,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
   },
   'information-dotbadge': {
     usage: ['Передайте иконку или другой элемент через children. Используйте showDot, чтобы скрыть точку, когда обновления просмотрены.'],
-    specs: [['Размер точки', '8 × 8 px'], ['Положение', 'Правый верхний угол, выступает на 4 px'], ['Цвет', 'background/brand'], ['Контур', '1 px внутри, #F8F9FA в светлой теме и #141414 в тёмной']],
+    specs: [['Размер точки', '8 × 8 px'], ['Положение', 'Правый верхний угол, выступает на 4 px'], ['Цвет', 'Layers/brand/default'], ['Контур', '1 px внутри, цвет фона страницы (--app-bg)']],
     matrices: [{
       rows: [example('Точка видна', { showDot: true }), example('Точка скрыта', { showDot: false })],
       columns: [example('Иконка 16 px', { iconSize: 16 }), example('Иконка 24 px', { iconSize: 24 })],
@@ -330,6 +364,11 @@ export const componentDocs: Record<string, ComponentDoc> = {
   'layout-card': {
     usage: ['Группируйте заголовок, описание и содержимое одного объекта. Сохраняйте понятный порядок чтения.'],
     specs: [['Структура', 'Заголовок, описание и содержимое'], ['Ширина', 'Зависит от контейнера']],
+    matrices: [{ rows: [normal] }],
+  },
+  'layout-resourcecards': {
+    usage: ['На главной карточки объединяют примеры отчётов, будущие возможности и ссылки на инструкции.'],
+    specs: [['Фон карточки', 'Layers/Layer-01 (surface-02-default)'], ['Кнопка Secondary', 'surface-02-default'], ['Отключённая кнопка', 'surface-disabled'], ['Колонки', 'Три от 640 px, одна на узком экране']],
     matrices: [{ rows: [normal] }],
   },
   'layout-separator': {

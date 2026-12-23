@@ -131,11 +131,12 @@ def question_cap(ent: Entitlements) -> int | None:
 
 
 async def ensure_feature(
-    session: AsyncSession, user: User, feature: str, organization_id: uuid.UUID | None = None
+    session: AsyncSession, user: User, feature: str, organization_id: uuid.UUID | None = None,
+    *, resolved_entitlements: Entitlements | None = None,
 ) -> None:
     """The team's right to a tool. It does not look at any balance: the last Токен+ may be spent on
     an analysis and the answers exported right after it."""
-    ent = await entitlements(session, user, organization_id)
+    ent = resolved_entitlements or await entitlements(session, user, organization_id)
     if not ent.billing_enabled or feature in ent.plan.features:
         return
     if _broken(ent, f"feature_{feature}"):
@@ -215,6 +216,7 @@ async def load_analysis(
     ceiling: int,
     exclude_flagged: bool = True,
     organization_id: uuid.UUID | None = None,
+    resolved_entitlements: Entitlements | None = None,
 ) -> Analysis:
     """The responses an analysis (results, answers, AI) works on, within the plan's limits.
 
@@ -222,7 +224,8 @@ async def load_analysis(
     collected and come back with a bigger plan. The free plan marks bad responses (a failed
     attention check, too fast) but only the paid one takes them out of the analysis.
     """
-    ent = await entitlements(session, user, organization_id)
+    # Support resolves the same limits without creating a subscription on first use.
+    ent = resolved_entitlements or await entitlements(session, user, organization_id)
     enforced = _enforced(ent)
     cap = ent.plan.max_analyzed_responses
     limit = min(ceiling, cap) if enforced else ceiling

@@ -1,0 +1,36 @@
+.prompt-input {
+  width: 100%;
+  min-width: 0;
+  padding: 20px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  background: var(--app-surface);
+  box-shadow: 0 16px 40px -10px #6a300934, 0 2px 6px #362a1a06;
+  transition: border-color 200ms, box-shadow 200ms;
+}
+.prompt-input:focus-within {
+  border-color: var(--app-field-focus-border, var(--app-border));
+  box-shadow: 0 16px 40px -8px #6a30093d;
+}
+.prompt-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 2lh;
+  max-height: 5lh;
+  resize: none;
+  overflow: auto;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -.018em;
+}
+.prompt-input textarea::placeholder { color: var(--app-text-secondary); opacity: 1; }
+.prompt-input__bottom { display: flex; justify-content: flex-end; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .prompt-input { transition: none; }
+}

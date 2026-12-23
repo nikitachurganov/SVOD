@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.api.routes import landing_demo as landing_routes
 from app.models.landing_demo_draft import LandingDemoDraft
@@ -114,6 +115,16 @@ class GenerateLandingDemoTests(unittest.IsolatedAsyncioTestCase):
                 session or _session(),
             )
 
+    async def test_demo_accepts_only_supported_reasoning_levels(self):
+        with self.assertRaises(ValidationError):
+            LandingDemoRequest(prompt="Опрос", reasoning_effort="other")
+        builder = AsyncMock(return_value=_built(_PAGES))
+        with patch.object(landing_demo_service.survey_ai_builder_service, "build_survey", builder):
+            await landing_routes.generate_landing_demo(
+                LandingDemoRequest(prompt="Опрос", reasoning_effort="medium"), _request(), _session()
+            )
+        self.assertEqual(builder.await_args.kwargs["reasoning_effort"], "medium")
+
     async def test_the_draft_follows_the_generated_survey(self):
         builder = AsyncMock(return_value=_built(_PAGES))
         session = _session()
@@ -124,6 +135,7 @@ class GenerateLandingDemoTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.total_questions, 6)
         self.assertEqual(result.questions[0].text, "Ваша роль в команде?")
         sent = builder.await_args.args[0]
+        self.assertIsNone(builder.await_args.kwargs["reasoning_effort"])
         self.assertEqual(sent.messages[0].content, "оценка вовлеченности сотрудников")
         # The whole survey is kept under the token the landing links to
         saved = session.add.call_args.args[0]

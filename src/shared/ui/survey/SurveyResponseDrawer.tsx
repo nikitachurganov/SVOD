@@ -1,6 +1,6 @@
 import { Drawer } from '@/components/ui/drawer';
 import { useEffect, useState } from 'react';
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tag } from '@/components/ui/tag';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -74,9 +74,9 @@ export const SurveyResponseDrawer = ({
   const remarked = new Set(detail?.quality_reasons.flatMap((reason) => reason.field_ids) ?? []);
 
   const title = detail ? (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4px)' }}>
       <span>Ответ №{detail.number}</span>
-      <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, fontWeight: 400 }}>
+      <span style={{ display: 'flex', gap: 'var(--space-8px)', alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--text-xs)', fontWeight: 400 }}>
         <span>{formatDateTime(detail.submitted_at)}</span>
         <span style={{ color: 'var(--app-text-secondary)' }}>
           · заполнение {formatDuration(detail.duration_seconds)}
@@ -94,7 +94,6 @@ export const SurveyResponseDrawer = ({
     <Drawer
       open={responseId !== null}
       onClose={onClose}
-      destroyOnHidden
       size={640}
       title={title}
       extra={
@@ -117,8 +116,8 @@ export const SurveyResponseDrawer = ({
       }
     >
       {current === null && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 32 }}>
-          <Spin />
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-32px)' }}>
+          <Loading />
         </div>
       )}
 
@@ -136,7 +135,7 @@ export const SurveyResponseDrawer = ({
       )}
 
       {detail && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16px)' }}>
           {detail.quality_reasons.length > 0 && (
             <Alert
               type={detail.quality_status === 'flagged' ? 'warning' : 'info'}
@@ -147,13 +146,13 @@ export const SurveyResponseDrawer = ({
                   : 'Ответ стоит проверить'
               }
               description={
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
                   {detail.quality_reasons.map((reason) => (
                     <div key={reason.code}>
                       <strong>{reason.title}.</strong> {reason.explanation}
                     </div>
                   ))}
-                  <span style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
                     Ответ сохранён полностью и показан ниже, он не удалён.
                   </span>
                 </div>

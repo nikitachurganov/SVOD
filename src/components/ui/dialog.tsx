@@ -54,6 +54,7 @@ function DialogContent({
   header,
   footer,
   overlayClassName,
+  placement = "center",
   floating = false,
   showCloseButton = true,
   ...props
@@ -61,6 +62,7 @@ function DialogContent({
   header?: React.ReactNode
   footer?: React.ReactNode
   overlayClassName?: string
+  placement?: "center" | "right" | "bottom"
   floating?: boolean
   showCloseButton?: boolean
 }) {
@@ -72,7 +74,10 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-[1050] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          placement === "center" ? "fixed top-1/2 left-1/2 z-[1050] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+            : "fixed z-[1050] bg-popover text-sm text-popover-foreground outline-none motion-safe:duration-150 motion-safe:data-open:animate-in",
+          placement === "right" && "data-open:slide-in-from-right",
+          placement === "bottom" && "data-open:slide-in-from-bottom",
           hasSlots && "flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden",
           floating && menuSurfaceClass,
           floating && "bg-popover/60 ring-0",
@@ -91,6 +96,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
+              aria-label="Закрыть"
               className="absolute top-2 right-2"
               size="icon-sm"
             >

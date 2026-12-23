@@ -47,7 +47,7 @@
 
 ### 1.1 Общая оценка
 
-СВОД — React SPA (Vite, React Router, Ant Design) + FastAPI + PostgreSQL, плюс второй интерфейс — Telegram-бот (aiogram) и очередь AI-задач (worker, OpenRouter). Пользовательская поверхность состоит из четырёх зон:
+СВОД — React SPA (Vite, React Router, Radix UI) + FastAPI + PostgreSQL, плюс второй интерфейс — Telegram-бот (aiogram) и очередь AI-задач (worker, OpenRouter). Пользовательская поверхность состоит из четырёх зон:
 
 1. **Публичные потоки без аккаунта** — подача заявки (`/form/:token`), опрос (`/survey/:token`).
 2. **Вход и онбоардинг** — `/auth`, `/activate/:token`, `/join/:token`.

@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 interface Props {
   /** «Фамилия Имя»: its first letter stands in when there is no photo */
   name: string;
-  /** A key of the folder palette the person chose; black without one */
+  /** A key of the folder palette the person chose. Defaults to the theme's contrast surface. */
   color?: string | null;
   picture?: string | null;
   shape?: 'circle' | 'rounded-square';
@@ -24,8 +24,9 @@ export const UserAvatar = ({ name, color, picture, label, shape = 'circle', clas
     data-folder-color={color || undefined}
     className={cn(
       geometry,
-      'flex items-center justify-center font-bold text-white',
-      isSquare ? 'bg-[var(--primitive-background-brand)] text-xs' : 'bg-black text-[11px]',
+      'flex items-center justify-center font-bold',
+      isSquare ? 'bg-[var(--primitive-background-brand)] text-xs' : 'bg-[var(--primitive-background-contrast)] text-[11px]',
+      isSquare || color ? 'text-[color:var(--primitive-text-always-white)]' : 'text-[color:var(--primitive-text-inverse)]',
       color && 'bg-[var(--folder-color)]',
       className,
     )}

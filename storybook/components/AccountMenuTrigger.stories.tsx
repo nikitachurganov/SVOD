@@ -16,12 +16,10 @@ function TeamExample({ compact }: { compact: boolean }) {
   const [activeId, setActiveId] = useState(teams[0].id);
   const active = teams.find((team) => team.id === activeId) ?? teams[0];
   return (
-    <div className="w-fit rounded-xl bg-[var(--primitive-background-canvas)] p-3">
-      <div className={compact ? undefined : 'w-60'}>
-        <Menu className="w-72" trigger={<AccountMenuTrigger name={active.name} compact={compact} />}>
-          <TeamMenuItems organizations={teams} activeId={activeId} selectTeam={setActiveId} onCreateOrg={() => {}} />
-        </Menu>
-      </div>
+    <div className={compact ? undefined : 'w-60'}>
+      <Menu className="w-72" trigger={<AccountMenuTrigger name={active.name} compact={compact} />}>
+        <TeamMenuItems organizations={teams} activeId={activeId} selectTeam={setActiveId} onCreateOrg={() => {}} />
+      </Menu>
     </div>
   );
 }
@@ -31,6 +29,9 @@ const meta = {
   // Keep the IDs already linked to the account and team variants in Figma.
   id: 'components-layout',
   tags: ['autodocs'],
+  decorators: [
+    (Story) => <div className="w-fit rounded-xl bg-[var(--semantic-layers-page)] p-3"><Story /></div>,
+  ],
   parameters: {
     docs: { description: { component: 'Кнопка меню команды или профиля. В компактном виде остаётся только аватар.' } },
     sourceFiles: ['src/components/layout/AccountMenuTrigger.tsx', 'src/components/layout/TeamMenuItems.tsx', 'src/shared/ui/UserAvatar.tsx'],
@@ -68,4 +69,9 @@ export const Account: Story = {
   name: 'Профиль',
   args: { variant: 'ghost' },
   parameters: { design: figmaDesignsFor('components-layout--account') },
+};
+export const CollapsedAccount: Story = {
+  name: 'Профиль · компактно',
+  args: { variant: 'ghost', compact: true },
+  parameters: { design: figmaDesignsFor('components-layout--collapsed-account') },
 };

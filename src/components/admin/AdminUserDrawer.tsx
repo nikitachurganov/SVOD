@@ -1,17 +1,14 @@
-import {LaunchView} from '../support/SupportView'
-import type {Support} from '@/types/support'
+import { LaunchView } from '../support/SupportView';
+import type { Support } from '@/types/support';
 import { Drawer } from '@/components/ui/drawer';
-import { useCallback, useEffect, useState } from 'react';
-import {
-  Descriptions,
-  Progress,
-  Skeleton,
-  Space,
-  Switch,
-  Table,
-  Tag,
-  Tooltip,
-} from 'antd';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Tag } from '@/components/ui/tag';
+import { statusTone } from '@/shared/ui/statusTone';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
+import { LoadingBlock } from '@/shared/ui/Loading';
+import { Descriptions, Progress } from '@/components/ui/display';
+import { Table } from '@/components/ui/DataTable';
+import { Switch } from '@/components/ui/fields/choices';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { toast } from 'sonner';
 import { AppPopconfirm as Popconfirm } from '@/shared/ui/AppConfirm';
@@ -35,7 +32,8 @@ import type {
 } from '../../types/admin';
 import { formatNumber, formatTokens, isUnlimited } from '../billing/billingFormat';
 import { AdminUserSurveys } from './AdminUserSurveys';
-import { AdminDiagnostics } from './AdminDiagnostics';
+import { ChevronDown } from 'lucide-react';
+import './admin-user.css';
 import { GrantPlanModal } from './GrantPlanModal';
 import {
   OCCUPATION_LABELS,
@@ -61,6 +59,15 @@ import {
 } from './adminLabels';
 
 const muted = { color: 'var(--app-text-secondary)' } as const;
+
+function UserSection({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
+  return (
+    <details className="admin-user-section" open={open}>
+      <summary>{title}<ChevronDown size={16} aria-hidden /></summary>
+      <div>{children}</div>
+    </details>
+  );
+}
 
 const REQUEST_STATUS: Record<string, { label: string; color: string }> = {
   pending: { label: 'Ждёт решения', color: 'gold' },
@@ -90,7 +97,6 @@ const UsageBar = ({
       {unlimited ? null : (
         <Progress
           percent={percent}
-          showInfo={false}
           size="small"
           status={metric.max > 0 && metric.used >= metric.max ? 'exception' : 'normal'}
         />
@@ -133,12 +139,12 @@ const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
     <div className="admin-team">
       <div className="admin-team__head">
         <strong>{team.name}</strong>
-        <Space size={4} wrap>
-          <Tag color={team.is_owner ? 'purple' : 'default'}>{TEAM_ROLE_LABELS[team.role] ?? team.role}</Tag>
-          {mode ? <Tag color={mode.color}>{mode.label}</Tag> : null}
-        </Space>
+        <div className="inline-flex items-center flex-wrap" style={{ gap: 4 }}>
+          <Tag tone={statusTone(team.is_owner ? 'purple' : 'default')}>{TEAM_ROLE_LABELS[team.role] ?? team.role}</Tag>
+          {mode ? <Tag tone={statusTone(mode.color)}>{mode.label}</Tag> : null}
+        </div>
       </div>
-      <div style={{ fontSize: 12, ...muted }}>Участников: {team.members_count}</div>
+      <div style={{ fontSize: 'var(--text-xs)', ...muted }}>Участников: {team.members_count}</div>
       {rows.map(([label, value]) => (
         <div key={label} className="admin-usage__head">
           <span style={muted}>{label}</span>
@@ -153,6 +159,10 @@ const TeamTokens = ({ team }: { team: AdminUserTeam }) => {
 const eventDetails = (event: AdminEvent): string => {
   const p = event.payload ?? {};
   const parts: string[] = [];
+  if (event.kind === 'team_plan_granted') {
+    if (typeof p.team_name === 'string') parts.push(p.team_name);
+    if (typeof p.plan === 'string') parts.push(PLAN_TITLES[p.plan] ?? p.plan);
+  }
   if (event.kind === 'survey_diagnostics' && typeof p.survey_id === 'string') {
     parts.push(`ID опроса — ${p.survey_id}`);
   }
@@ -175,12 +185,12 @@ const EventList = ({ events }: { events: AdminEvent[] }) =>
       {events.map((event) => (
         <li key={event.id} className="admin-events__item">
           <div>{EVENT_LABELS[event.kind] ?? event.kind}</div>
-          <div style={{ fontSize: 12, ...muted }}>
+          <div style={{ fontSize: 'var(--text-xs)', ...muted }}>
             {formatDateTime(event.created_at)}
             {event.actor_email ? ` · ${event.actor_email}` : ''}
           </div>
           {eventDetails(event) ? (
-            <div style={{ fontSize: 12, ...muted }}>{eventDetails(event)}</div>
+            <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{eventDetails(event)}</div>
           ) : null}
         </li>
       ))}
@@ -210,7 +220,7 @@ const aiColumns = [
     title: 'Итог',
     dataIndex: 'status',
     key: 'status',
-    render: (v: string) => (v === 'ok' ? <Tag color="success">ок</Tag> : <Tag color="error">{v}</Tag>),
+    render: (v: string) => (v === 'ok' ? <Tag tone={statusTone("success")}>ок</Tag> : <Tag tone={statusTone("error")}>{v}</Tag>),
   },
 ];
 
@@ -239,9 +249,9 @@ const paymentColumns = [
       const state = PAYMENT_STATUS_LABELS[row.status] ?? { label: row.status, color: 'default' };
       return (
         <>
-          <Tag color={state.color}>{state.label}</Tag>
+          <Tag tone={statusTone(state.color)}>{state.label}</Tag>
           {row.is_test ? <Tag>Тест</Tag> : null}
-          {row.failure_reason ? <div style={{ fontSize: 12, ...muted }}>{row.failure_reason}</div> : null}
+          {row.failure_reason ? <div style={{ fontSize: 'var(--text-xs)', ...muted }}>{row.failure_reason}</div> : null}
         </>
       );
     },
@@ -266,14 +276,14 @@ const RequestList = ({ requests }: { requests: AdminPlanRequest[] }) =>
             <div>
               {PLAN_TITLES[request.plan_code] ?? request.plan_code}{' '}
               {REQUEST_TERM_LABELS[request.billing_interval] ?? request.billing_interval}{' '}
-              <Tag color={state?.color}>{state?.label ?? request.status}</Tag>
+              <Tag tone={statusTone(state?.color)}>{state?.label ?? request.status}</Tag>
             </div>
-            <div style={{ fontSize: 12, ...muted }}>
+            <div style={{ fontSize: 'var(--text-xs)', ...muted }}>
               {formatDateTime(request.created_at)} · контакт: {request.contact}
             </div>
-            {request.comment ? <div style={{ fontSize: 12 }}>{request.comment}</div> : null}
+            {request.comment ? <div style={{ fontSize: 'var(--text-xs)' }}>{request.comment}</div> : null}
             {request.decision_note ? (
-              <div style={{ fontSize: 12, ...muted }}>Решение: {request.decision_note}</div>
+              <div style={{ fontSize: 'var(--text-xs)', ...muted }}>Решение: {request.decision_note}</div>
             ) : null}
           </li>
         );
@@ -307,6 +317,7 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
 
   useEffect(() => {
     setDetail(null);
+    setGrantOpen(false);
     if (userId) void load(userId);
   }, [userId, load]);
 
@@ -328,264 +339,249 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
   const usage = detail?.usage;
   const isSelf = !!user && user.id === me?.id;
   const paid = !!subscription && subscription.plan_code !== 'start';
+  const teamBilling = !!detail?.team_plans?.length;
+  const owned = detail?.teams.filter((team) => team.is_owner) ?? [];
+  const canLaunchView = support?.view && user && userId === user.id && !isSelf &&
+    user.role !== 'admin' && user.is_active && !user.deletion_requested_at;
 
   const overview = detail && user && subscription && usage && (
-    <>
-      <AdminDiagnostics
-        actions={support && <div className="support-row" style={{marginBottom:12}}>
-          {support.view && !isSelf && user.role!=='admin' && user.is_active && !user.deletion_requested_at &&
-            <LaunchView key={user.id} id={user.id} name={personName(user)} email={user.email}/>}
-          {support.payments && <a href={'/admin?tab=payments&mode=all&user_id='+user.id}>Журнал платежей</a>}
-          <span>Код #{user.id.slice(0,8).toUpperCase()}</span>
-        </div>}
-        key={user.id}
-        userId={user.id}
-        onEvent={(event) => setDetail((current) => current?.user.id === user.id
-          ? { ...current, events: [event, ...current.events] }
-          : current)}
-      />
-      <Descriptions
-        size="small"
-        column={1}
-        items={[
-          { key: 'phone', label: 'Телефон', children: user.phone_number || '—' },
-          {
-            key: 'mail',
-            label: 'Почта',
-            children: user.email_verified ? 'подтверждена' : 'не подтверждена',
-          },
-          { key: 'created', label: 'Регистрация', children: formatDateTime(user.created_at) },
-          {
-            key: 'login',
-            label: 'Последний вход',
-            children: user.last_login_at ? formatDateTime(user.last_login_at) : 'не входил',
-          },
-          { key: 'surveys', label: 'Опросов', children: user.surveys_count },
-          { key: 'responses', label: 'Ответов', children: user.responses_count },
-          { key: 'created_survey', label: 'Создал опрос', children: user.created_survey ? 'да' : 'нет' },
-          { key: 'used_ai', label: 'Использовал ИИ', children: user.used_ai ? 'да' : 'нет' },
-          ...(user.deletion_requested_at
-            ? [
-                {
-                  key: 'deletion',
-                  label: 'Удаление аккаунта',
-                  children: `запрошено ${formatDate(user.deletion_requested_at)}`,
-                },
-              ]
-            : []),
-        ]}
-      />
-
-      <h3 className="admin-section">Анкета при регистрации</h3>
-      {user.onboarding ? (
-        <Descriptions
-          size="small"
-          column={1}
-          items={[
-            {
-              key: 'occupation',
-              label: 'Роль',
-              children:
-                answerText(OCCUPATION_LABELS, user.onboarding.occupation, user.onboarding.occupation_other) ||
-                '—',
-            },
-            {
-              key: 'purpose',
-              label: 'Цель первого опроса',
-              children:
-                [
-                  user.onboarding.purposes.map((code) => PURPOSE_LABELS[code] ?? code).join('; '),
-                  user.onboarding.purpose_other,
-                ]
-                  .filter(Boolean)
-                  .join(': ') || '—',
-            },
-            {
-              key: 'source',
-              label: 'Откуда узнал',
-              children:
-                answerText(SOURCE_LABELS, user.onboarding.source, user.onboarding.source_other) || '—',
-            },
-            ...(user.onboarding.completed_at
-              ? [{ key: 'at', label: 'Заполнена', children: formatDateTime(user.onboarding.completed_at) }]
-              : []),
-          ]}
-        />
-      ) : (
-        <div style={{ color: 'var(--app-text-secondary)' }}>Не заполнена</div>
-      )}
-
-      <h3 className="admin-section">Тариф</h3>
-      <Descriptions
-        size="small"
-        column={1}
-        items={[
-          {
-            key: 'plan',
-            label: 'Тариф',
-            children: (
-              <Space size={4}>
-                <Tag color={paid ? 'blue' : 'default'}>
-                  {PLAN_TITLES[subscription.plan_code] ?? subscription.plan_title}
+    <div className="admin-user-overview">
+      <dl className="admin-user-metrics">
+        <div><dt>Опросы</dt><dd>{formatNumber(user.surveys_count)}</dd></div>
+        <div><dt>Ответы</dt><dd>{formatNumber(user.responses_count)}</dd></div>
+        <div><dt>Команды</dt><dd>{detail.teams.length}</dd></div>
+      </dl>
+      <dl className="admin-user-info">
+        <div><dt>Телефон</dt><dd>{user.phone_number || 'Не указан'}</dd></div>
+        <div><dt>Почта</dt><dd>{user.email_verified ? 'Подтверждена' : 'Не подтверждена'}</dd></div>
+        <div><dt>Регистрация</dt><dd>{formatDateTime(user.created_at)}</dd></div>
+        <div><dt>Последний вход</dt><dd>{user.last_login_at ? formatDateTime(user.last_login_at) : 'Не входил'}</dd></div>
+        {user.deletion_requested_at && (
+          <div><dt>Запрос на удаление</dt><dd>{formatDate(user.deletion_requested_at)}</dd></div>
+        )}
+      </dl>
+      <div className="admin-user-sections">
+        <UserSection title={teamBilling ? 'Тарифы команд' : 'Тариф'} open>
+          {teamBilling ? (
+            owned.length ? <Descriptions  items={owned.map((team) => ({
+              key: team.id,
+              label: team.name,
+              children: <div className="inline-flex items-center flex-wrap" style={{ gap: 4 }}>
+                <Tag tone={statusTone(team.plan_code ? 'blue' : 'default')}>{team.plan_title ?? 'Старт'}</Tag>
+                {team.plan_ends_at && `до ${formatDateTime(team.plan_ends_at)}`}
+              </div>,
+            }))} /> : <p>Пользователь не владеет командами. Выдать тариф можно в карточке владельца.</p>
+          ) : <Descriptions
+            size="small"
+            column={1}
+            items={[
+              {
+                key: 'plan',
+                label: 'Тариф',
+                children: (
+                  <div className="inline-flex items-center" style={{ gap: 4 }}>
+                    <Tag tone={statusTone(paid ? 'blue' : 'default')}>
+                      {PLAN_TITLES[subscription.plan_code] ?? subscription.plan_title}
+                    </Tag>
+                    {STATUS_LABELS[subscription.status] ?? subscription.status}
+                  </div>
+                ),
+              },
+              ...(paid
+                ? [
+                    {
+                      key: 'until',
+                      label: 'Действует до',
+                      children: formatDateTime(subscription.current_period_end),
+                    },
+                    {
+                      key: 'interval',
+                      label: 'Оплата',
+                      children: INTERVAL_LABELS[subscription.billing_interval] ?? subscription.billing_interval,
+                    },
+                    ...(subscription.cancel_at_period_end
+                      ? [{ key: 'cancel', label: 'Продление', children: 'отменено' }]
+                      : []),
+                  ]
+                : []),
+            ]}
+          />}
+          {!teamBilling && subscription.limit_overrides && Object.keys(subscription.limit_overrides).length > 0 ? (
+            <div className="admin-overrides">
+              <div style={{ fontSize: 'var(--text-xs)', ...muted }}>Личные лимиты</div>
+              {Object.entries(subscription.limit_overrides).map(([key, value]) => (
+                <Tag key={key}>
+                  {LIMIT_LABELS[key as keyof typeof LIMIT_LABELS] ?? key}: {value}
                 </Tag>
-                {STATUS_LABELS[subscription.status] ?? subscription.status}
-              </Space>
-            ),
-          },
-          ...(paid
-            ? [
-                {
-                  key: 'until',
-                  label: 'Действует до',
-                  children: formatDateTime(subscription.current_period_end),
-                },
-                {
-                  key: 'interval',
-                  label: 'Оплата',
-                  children: INTERVAL_LABELS[subscription.billing_interval] ?? subscription.billing_interval,
-                },
-                ...(subscription.cancel_at_period_end
-                  ? [{ key: 'cancel', label: 'Продление', children: 'отменено' }]
-                  : []),
-              ]
-            : []),
-        ]}
-      />
-      {subscription.limit_overrides && Object.keys(subscription.limit_overrides).length > 0 ? (
-        <div className="admin-overrides">
-          <div style={{ fontSize: 12, ...muted }}>Личные лимиты</div>
-          {Object.entries(subscription.limit_overrides).map(([key, value]) => (
-            <Tag key={key}>
-              {LIMIT_LABELS[key as keyof typeof LIMIT_LABELS] ?? key}: {value}
-            </Tag>
-          ))}
-        </div>
-      ) : null}
-
-      <h3 className="admin-section">Использование за период</h3>
-      {detail.teams.length === 0 ? (
-        <UsageBar label="Токены ИИ" metric={usage.ai_tokens} format={formatTokens} />
-      ) : null}
-      <UsageBar label="Ответы" metric={usage.responses} />
-      <UsageBar label="Открытые опросы" metric={usage.active_surveys} />
-      <UsageBar label="Проекты" metric={usage.projects} />
-      <p style={{ margin: '8px 0 0', fontSize: 13 }}>
-        Расход ИИ за 30 дней: <strong>{formatUsd(usage.ai_cost_usd_30d)}</strong>
-        {usage.locked_responses > 0 ? (
-          <>
-            <br />
-            Ответов сверх квоты ждут тарифа: <strong>{usage.locked_responses}</strong>
-          </>
-        ) : null}
-      </p>
-
-      {detail.teams.length > 0 ? (
-        <>
-          <h3 className="admin-section">Команды и токены</h3>
-          <p style={{ margin: '0 0 8px', fontSize: 12, ...muted }}>
-            Токены принадлежат команде, а не человеку. «Токены» — бесплатные 150 тыс. в месяц, «Токены+» — оплаченный месяц и пакеты.
-          </p>
-          {detail.teams.map((team) => (
-            <TeamTokens key={team.id} team={team} />
-          ))}
-        </>
-      ) : null}
-
-      <h3 className="admin-section">Действия</h3>
-      <div className="admin-actions">
-        <div className="admin-actions__row">
-          <span>Аккаунт активен</span>
-          {user.is_active ? (
-            <Tooltip title={isSelf ? 'Нельзя заблокировать себя' : ''}>
+              ))}
+            </div>
+          ) : null}
+          <div className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
+            <Button size="small" disabled={busy || !teamBilling || !owned.length || userId !== user.id} onClick={() => setGrantOpen(true)}>
+              Выдать тариф
+            </Button>
+            {!teamBilling && <span style={muted}>Командные тарифы отключены</span>}
+            {!teamBilling && paid ? (
               <Popconfirm
-                title="Заблокировать аккаунт?"
-                description="Человек сразу потеряет доступ. Данные сохранятся."
-                okText="Заблокировать"
+                title="Снять платный тариф?"
+                description="Человек сразу перейдёт на «Старт». Лишние открытые опросы будут закрыты, данные сохранятся."
+                okText="Снять"
                 cancelText="Отмена"
                 okButtonProps={{ danger: true }}
-                disabled={isSelf}
-                onConfirm={() =>
-                  void apply(() => patchAdminUser(user.id, { is_active: false }), 'Аккаунт заблокирован')
-                }
+                onConfirm={() => void apply(() => revokeAdminPlan(user.id), 'Тариф снят')}
               >
-                <Switch checked disabled={isSelf || busy} aria-label="Аккаунт активен" />
+                <Button danger disabled={busy}>
+                  Снять тариф
+                </Button>
               </Popconfirm>
-            </Tooltip>
-          ) : (
-            <Switch
-              checked={false}
-              disabled={busy}
-              aria-label="Аккаунт активен"
-              onChange={() =>
-                void apply(() => patchAdminUser(user.id, { is_active: true }), 'Аккаунт разблокирован')
-              }
-            />
-          )}
-        </div>
-        <div className="admin-actions__row">
-          <span>ИИ разрешён</span>
-          <Switch
-            checked={user.ai_enabled}
-            disabled={busy}
-            aria-label="ИИ разрешён"
-            onChange={(checked) =>
-              void apply(
-                () => patchAdminUser(user.id, { ai_enabled: checked }),
-                checked ? 'ИИ включён' : 'ИИ отключён',
-              )
-            }
-          />
-        </div>
-        <div className="admin-actions__row">
-          <span>Администратор</span>
-          <Tooltip title={isSelf ? 'Нельзя снять права с себя' : ''}>
-            <Popconfirm
-              title={user.role === 'admin' ? 'Снять права администратора?' : 'Назначить администратором?'}
-              description={
-                user.role === 'admin'
-                  ? 'Человек потеряет доступ к админке.'
-                  : 'Человек получит доступ к админке: пользователям, тарифам и платежам.'
-              }
-              okText={user.role === 'admin' ? 'Снять' : 'Назначить'}
-              cancelText="Отмена"
-              okButtonProps={{ danger: user.role === 'admin' }}
-              disabled={isSelf}
-              onConfirm={() =>
-                void apply(
-                  () => patchAdminUser(user.id, { role: user.role === 'admin' ? 'user' : 'admin' }),
-                  user.role === 'admin' ? 'Права администратора сняты' : 'Назначен администратором',
-                )
-              }
-            >
-              <Switch
-                checked={user.role === 'admin'}
-                disabled={isSelf || busy}
-                aria-label="Администратор"
-              />
-            </Popconfirm>
-          </Tooltip>
-        </div>
-        <Space wrap>
-          <Button type="primary" disabled={busy} onClick={() => setGrantOpen(true)}>
-            Выдать тариф
-          </Button>
-          {paid ? (
-            <Popconfirm
-              title="Снять платный тариф?"
-              description="Человек сразу перейдёт на «Старт». Лишние открытые опросы будут закрыты, данные сохранятся."
-              okText="Снять"
-              cancelText="Отмена"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => void apply(() => revokeAdminPlan(user.id), 'Тариф снят')}
-            >
-              <Button danger disabled={busy}>
-                Снять тариф
-              </Button>
-            </Popconfirm>
+            ) : null}
+          </div>
+        </UserSection>
+        <UserSection title="Лимиты и использование">
+          {detail.teams.length === 0 ? (
+            <UsageBar label="Токены ИИ" metric={usage.ai_tokens} format={formatTokens} />
           ) : null}
-        </Space>
+          <UsageBar label="Ответы" metric={usage.responses} />
+          <UsageBar label="Открытые опросы" metric={usage.active_surveys} />
+          <UsageBar label="Проекты" metric={usage.projects} />
+          <p style={{ margin: 'var(--space-8px) 0 0', fontSize: 13 }}>
+            Расход ИИ за 30 дней: <strong>{formatUsd(usage.ai_cost_usd_30d)}</strong>
+            {usage.locked_responses > 0 ? (
+              <>
+                <br />
+                Ответов сверх квоты ждут тарифа: <strong>{usage.locked_responses}</strong>
+              </>
+            ) : null}
+          </p>
+        </UserSection>
+        {detail.teams.length > 0 && (
+          <UserSection title="Команды и токены">
+            {detail.teams.map((team) => (
+              <TeamTokens key={team.id} team={team} />
+            ))}
+          </UserSection>
+        )}
+        <UserSection title="Анкета и активность">
+          <dl className="admin-user-info">
+            <div><dt>Создал опрос</dt><dd>{user.created_survey ? 'Да' : 'Нет'}</dd></div>
+            <div><dt>Использовал ИИ</dt><dd>{user.used_ai ? 'Да' : 'Нет'}</dd></div>
+          </dl>
+          {user.onboarding ? (
+            <Descriptions
+              size="small"
+              column={1}
+              items={[
+                {
+                  key: 'occupation',
+                  label: 'Роль',
+                  children:
+                    answerText(OCCUPATION_LABELS, user.onboarding.occupation, user.onboarding.occupation_other) ||
+                    '—',
+                },
+                {
+                  key: 'purpose',
+                  label: 'Цель первого опроса',
+                  children:
+                    [
+                      user.onboarding.purposes.map((code) => PURPOSE_LABELS[code] ?? code).join('; '),
+                      user.onboarding.purpose_other,
+                    ]
+                      .filter(Boolean)
+                      .join(': ') || '—',
+                },
+                {
+                  key: 'source',
+                  label: 'Откуда узнал',
+                  children:
+                    answerText(SOURCE_LABELS, user.onboarding.source, user.onboarding.source_other) || '—',
+                },
+                ...(user.onboarding.completed_at
+                  ? [{ key: 'at', label: 'Заполнена', children: formatDateTime(user.onboarding.completed_at) }]
+                  : []),
+              ]}
+            />
+          ) : (
+            <div style={{ color: 'var(--app-text-secondary)' }}>Анкета не заполнена</div>
+          )}
+        </UserSection>
+        <UserSection title="Управление доступом">
+          <div className="admin-actions">
+            <div className="admin-actions__row">
+              <span>Аккаунт активен</span>
+              {user.is_active ? (
+                <AppTooltip title={isSelf ? 'Нельзя заблокировать себя' : ''}>
+                  <Popconfirm
+                    title="Заблокировать аккаунт?"
+                    description="Человек сразу потеряет доступ. Данные сохранятся."
+                    okText="Заблокировать"
+                    cancelText="Отмена"
+                    okButtonProps={{ danger: true }}
+                    disabled={isSelf}
+                    onConfirm={() =>
+                      void apply(() => patchAdminUser(user.id, { is_active: false }), 'Аккаунт заблокирован')
+                    }
+                  >
+                    <Switch checked disabled={isSelf || busy} aria-label="Аккаунт активен" />
+                  </Popconfirm>
+                </AppTooltip>
+              ) : (
+                <Switch
+                  checked={false}
+                  disabled={busy}
+                  aria-label="Аккаунт активен"
+                  onChange={() =>
+                    void apply(() => patchAdminUser(user.id, { is_active: true }), 'Аккаунт разблокирован')
+                  }
+                />
+              )}
+            </div>
+            <div className="admin-actions__row">
+              <span>ИИ разрешён</span>
+              <Switch
+                checked={user.ai_enabled}
+                disabled={busy}
+                aria-label="ИИ разрешён"
+                onChange={(checked) =>
+                  void apply(
+                    () => patchAdminUser(user.id, { ai_enabled: checked }),
+                    checked ? 'ИИ включён' : 'ИИ отключён',
+                  )
+                }
+              />
+            </div>
+            <div className="admin-actions__row">
+              <span>Администратор</span>
+              <AppTooltip title={isSelf ? 'Нельзя снять права с себя' : ''}>
+                <Popconfirm
+                  title={user.role === 'admin' ? 'Снять права администратора?' : 'Назначить администратором?'}
+                  description={
+                    user.role === 'admin'
+                      ? 'Человек потеряет доступ к админке.'
+                      : 'Человек получит доступ к админке: пользователям, тарифам и платежам.'
+                  }
+                  okText={user.role === 'admin' ? 'Снять' : 'Назначить'}
+                  cancelText="Отмена"
+                  okButtonProps={{ danger: user.role === 'admin' }}
+                  disabled={isSelf}
+                  onConfirm={() =>
+                    void apply(
+                      () => patchAdminUser(user.id, { role: user.role === 'admin' ? 'user' : 'admin' }),
+                      user.role === 'admin' ? 'Права администратора сняты' : 'Назначен администратором',
+                    )
+                  }
+                >
+                  <Switch
+                    checked={user.role === 'admin'}
+                    disabled={isSelf || busy}
+                    aria-label="Администратор"
+                  />
+                </Popconfirm>
+              </AppTooltip>
+            </div>
+          </div>
+        </UserSection>
       </div>
-    </>
+    </div>
   );
 
   return (
@@ -594,12 +590,21 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
       onClose={onClose}
       size={560}
       rootClassName="admin-drawer"
-      destroyOnHidden
+      footerBackground="surface"
+      footer={canLaunchView ? <LaunchView key={user.id} id={user.id} /> : null}
+      bodyStyle={detail && !error ? { overflow: 'hidden' } : undefined}
       title={
         user ? (
           <div>
-            <div>{personName(user) || user.email}</div>
-            <div style={{ fontSize: 12, fontWeight: 400, ...muted }}>{user.email}</div>
+            <div className="admin-user-heading">
+              <span>{personName(user) || user.email}</span>
+              {!user.is_active && <Tag tone={statusTone("error")}>Заблокирован</Tag>}
+              {user.role === 'admin' && <Tag>Администратор</Tag>}
+            </div>
+            <div className="admin-user-subtitle">
+              {personName(user) && <span>{user.email}</span>}
+              {support && <span>#{user.id.slice(0, 8).toUpperCase()}</span>}
+            </div>
           </div>
         ) : (
           'Пользователь'
@@ -621,9 +626,13 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
           }
         />
       ) : !detail ? (
-        <Skeleton active paragraph={{ rows: 10 }} />
+        <LoadingBlock rows={10} />
       ) : (
         <Tabs
+          key={detail.user.id}
+          className="admin-user-tabs h-full gap-0"
+          size="small"
+          variant="line"
           items={[
             { key: 'overview', label: 'Обзор', children: overview },
             { key: 'surveys', label: 'Опросы', children: <AdminUserSurveys key={detail.user.id} userId={detail.user.id} /> },
@@ -647,15 +656,22 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
               key: 'payments',
               label: 'Платежи',
               children: (
-                <Table<AdminPayment>
-                  rowKey="id"
-                  size="small"
-                  columns={paymentColumns}
-                  dataSource={detail.payments}
-                  pagination={false}
-                  scroll={{ x: 'max-content' }}
-                  locale={{ emptyText: 'Платежей не было' }}
-                />
+                <>
+                  {support?.payments && (
+                    <Button type="link" href={'/admin?tab=payments&mode=all&user_id=' + detail.user.id}>
+                      Журнал платежей
+                    </Button>
+                  )}
+                  <Table<AdminPayment>
+                    rowKey="id"
+                    size="small"
+                    columns={paymentColumns}
+                    dataSource={detail.payments}
+                    pagination={false}
+                    scroll={{ x: 'max-content' }}
+                    locale={{ emptyText: 'Платежей не было' }}
+                  />
+                </>
               ),
             },
             {
@@ -667,11 +683,9 @@ export const AdminUserDrawer = ({ userId, onClose, onChanged, support }: Props) 
         />
       )}
 
-      {detail ? (
+      {detail && grantOpen && detail.user.id === userId ? (
         <GrantPlanModal
-          open={grantOpen}
-          userId={detail.user.id}
-          overrides={detail.subscription.limit_overrides}
+          detail={detail}
           onClose={() => setGrantOpen(false)}
           onGranted={(next) => {
             setDetail(next);

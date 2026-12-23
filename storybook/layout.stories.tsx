@@ -39,6 +39,12 @@ export const MobileHomeHeader = example('components/layout/AppContentHeader', ()
 export const MobilePageHeader = example('components/layout/AppContentHeader', () => (
   <div className="app-surveys-shell relative h-32"><AppContentHeader {...headerProps} standalone showBrand breadcrumbs={getBreadcrumbsForPath({ pathname: '/surveys/new', search: '', state: null })} /></div>
 ), { route: '/surveys/new' });
+export const NewScreensHeader = example('components/layout/AppContentHeader', () => (
+  <AppContentHeader {...headerProps} standalone breadcrumbs={getBreadcrumbsForPath({ pathname: '/surveys/new/screens', search: '', state: null })} />
+), { route: '/surveys/new/screens' });
+export const ProjectScreensHeader = example('components/layout/AppContentHeader', () => (
+  <AppContentHeader {...headerProps} standalone breadcrumbs={getBreadcrumbsForPath({ pathname: '/surveys/new/screens', search: '?project=demo', state: null })} />
+), { route: '/surveys/new/screens?project=demo' });
 export const ProfileHeader = example('components/layout/AppContentHeader', () => (
   <AppContentHeader {...headerProps} standalone breadcrumbs={getBreadcrumbsForPath(
     { pathname: '/profile', search: '?tab=subscription', state: null },

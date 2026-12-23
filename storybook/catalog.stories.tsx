@@ -1,16 +1,19 @@
 import type { Meta } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect } from 'storybook/test';
-import { Input as AntInput, InputNumber, Select as AntSelect } from 'antd';
+import { Input as CatalogInput, InputNumber } from '@/components/ui/fields/text';
+import { Select as CatalogSelect } from '@/components/ui/fields/select';
 import { Input } from '../src/components/ui/input';
+import { Tag } from '@/components/ui/tag';
 import { IconButton } from '@/components/ui/icon-button';
 import { Plus } from 'lucide-react';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Tabs } from '@/components/ui/tabs';
 import { AppButton } from '@/shared/ui/AppButton';
+import { figmaTheme } from '@/shared/context/figma-theme';
 import { PhoneInput } from '@/shared/ui/PhoneInput';
 import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
-import { figmaFile, figmaMapUrl, figmaNodes } from './figma';
+import { figmaFile, figmaMapUrl, figmaNodes, tokensFile } from './figma';
 import { buildComponentMap } from './componentMap';
 
 declare const __SVOD_COMPONENTS__: { component: string; source: string }[];
@@ -39,7 +42,8 @@ function CatalogueView() {
       <nav className="mb-5 flex flex-wrap gap-4 underline">
         <a href="./?path=/story/svod-catalog--figma-map" target="_top">Figma ↔ React</a>
         <a href="./?path=/story/svod-catalog--control-sizes" target="_top">Размеры элементов</a>
-        <a href={figmaFile} target="_blank" rel="noreferrer">Файл СВОДа в Figma</a>
+        <a href={figmaFile} target="_blank" rel="noreferrer">Компоненты в Figma</a>
+        <a href={tokensFile} target="_blank" rel="noreferrer">Токены в Figma</a>
       </nav>
       <label className="mb-5 block max-w-lg">
         <span className="mb-2 block font-medium">Компонент или путь</span>
@@ -134,8 +138,8 @@ function GrayControls({ disabled = false }: { disabled?: boolean }) {
   return (
     <div className="grid items-start gap-3 md:grid-cols-3">
       <div className="flex gap-2">
-        <AppButton type="filled" disabled={disabled}>Добавить</AppButton>
-        <IconButton variant="filled" size="md" disabled={disabled} aria-label="Добавить строку"><Plus /></IconButton>
+        <AppButton type="secondary" disabled={disabled}>Добавить</AppButton>
+        <IconButton variant="secondary" size="md" disabled={disabled} aria-label="Добавить строку"><Plus /></IconButton>
       </div>
       <Input background="gray" disabled={disabled} aria-label="Имя" placeholder="Имя" />
       <Select disabled={disabled}>
@@ -152,10 +156,28 @@ function GrayControls({ disabled = false }: { disabled?: boolean }) {
 export const ControlColors = {
   name: 'Цвета кнопок и полей',
   render: () => (
-    <main className="mx-auto grid max-w-6xl gap-5 p-6 text-foreground">
-      <h1 className="text-2xl font-semibold">Цвета кнопок и полей</h1>
+      <main className="mx-auto grid max-w-6xl gap-5 bg-[var(--app-bg)] p-6 text-foreground">
+        <h1 className="text-2xl font-semibold">Цвета кнопок и полей</h1>
+        <section className="flex flex-wrap gap-3" aria-label="Действия">
+          <AppButton type="primary">Сохранить</AppButton>
+          <AppButton type="primary" danger>Удалить</AppButton>
+          <AppButton type="link">Подробнее</AppButton>
+        </section>
+        <section className="flex flex-wrap gap-2" aria-label="Статусы">
+          <Tag tone="info">В работе</Tag>
+          <Tag tone="success">Открыт</Tag>
+          <Tag tone="warning">На проверке</Tag>
+          <Tag tone="danger">Ошибка</Tag>
+        </section>
+        <section className="grid gap-3 rounded-2xl bg-card p-5">
+          <h2 className="text-lg font-semibold">Поверхности</h2>
+          <div className="grid gap-3 rounded-xl bg-[var(--surface-02-default)] p-4">
+            <span>Второй уровень внутри карточки</span>
+            <div className="rounded-lg bg-[var(--surface-02-pressed)] p-3">Третий уровень внутри второго</div>
+          </div>
+        </section>
       {[
-        ['Страница', 'bg-[var(--app-bg)]'],
+          ['Страница', 'bg-[var(--app-bg)]'],
         ['Карточка', 'bg-card'],
         ['Диалог', 'bg-popover'],
       ].map(([title, surface]) => (
@@ -169,11 +191,13 @@ export const ControlColors = {
   ),
 };
 
-const sizes = [
-  ['small', 'S', 36, 8, 12, 4],
-  ['middle', 'M', 44, 12, 16, 8],
-  ['large', 'L', 64, 12, 20, 8],
-] as const;
+const inputSizes = { small: figmaTheme.inputs.sm, middle: figmaTheme.inputs.md, large: figmaTheme.inputs.lg };
+const sizes = ([
+  ['small', 'S', figmaTheme.controls.sm],
+  ['middle', 'M', figmaTheme.controls.md],
+  ['large', 'L', figmaTheme.controls.lg],
+] as const).map(([size, name, { height, radius, padding, gap }]) =>
+  [size, name, height, radius, padding, gap] as const);
 
 function ControlRow({ size, label }: { size: typeof sizes[number][0]; label: string }) {
   const [value, setValue] = useState('');
@@ -195,9 +219,9 @@ function ControlRow({ size, label }: { size: typeof sizes[number][0]; label: str
         <Tabs size={size} aria-label="Статус" defaultValue="all" options={[{ value: 'all', label: 'Все' }, { value: 'active', label: 'Активные' }]} />
       </div>
       <div className="grid items-start gap-4 md:grid-cols-3">
-        <AntInput size={size} aria-label="Название" placeholder="Название" />
+        <CatalogInput size={size} aria-label="Название" placeholder="Название" />
         <InputNumber size={size} aria-label="Количество" placeholder="Количество" className="w-full" />
-        <AntSelect size={size} aria-label="Раздел" placeholder="Раздел" options={[{ value: 'form', label: 'Анкета' }]} />
+        <CatalogSelect size={size} aria-label="Раздел" placeholder="Раздел" options={[{ value: 'form', label: 'Анкета' }]} />
       </div>
     </section>
   );
@@ -209,22 +233,23 @@ export const ControlSizes = {
     <main className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="mb-5 text-3xl font-semibold">Размеры кнопок, полей и сегментов</h1>
       {sizes.map(([size, name, height, radius, padding]) => (
-        <ControlRow key={size} size={size} label={name + ' · Высота ' + height + ' px, радиус ' + radius + ' px, отступы ' + padding + ' px'} />
+        <ControlRow key={size} size={size} label={name + ' · Высота ' + height + ' px, радиус ' + radius + ' px, отступы ' + padding + ' px, у Input ' + inputSizes[size].padding + ' px'} />
       ))}
     </main>
   ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     for (const [size, , height, radius, padding, gap] of sizes) {
       const row = canvasElement.querySelector('[data-row="' + size + '"]')!;
-      const boxes = row.querySelectorAll('[data-slot="button"], .sv-field, .app-phone-input, [role="tablist"], .ant-input, .ant-input-number, .ant-select');
+      const boxes = row.querySelectorAll('[data-slot="button"], .sv-field, .app-phone-input, [role="tablist"]');
       await expect(boxes).toHaveLength(9);
       for (const box of boxes) {
         await expect(Math.round(box.getBoundingClientRect().height)).toBe(height);
         await expect(getComputedStyle(box).borderRadius).toBe(radius + 'px');
       }
-      for (const element of row.querySelectorAll('[data-slot="button"], .sv-field, .app-phone-input__field, .app-phone-input__mirror, [role="tab"], .ant-input, .ant-input-number, .ant-select')) {
+      for (const element of row.querySelectorAll('[data-slot="button"], .sv-field, .app-phone-input__field, .app-phone-input__mirror, [role="tab"]')) {
         const style = getComputedStyle(element);
-        await expect([style.paddingLeft, style.paddingRight]).toEqual([padding + 'px', padding + 'px']);
+        const inset = element.matches('[data-slot="input"], .sv-box, [data-slot="select-trigger"]') ? inputSizes[size].padding : padding;
+        await expect([style.paddingLeft, style.paddingRight]).toEqual([inset + 'px', inset + 'px']);
         if (element.matches('button')) await expect(style.columnGap).toBe(gap + 'px');
       }
     }

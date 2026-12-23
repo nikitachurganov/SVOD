@@ -1,3 +1,4 @@
+import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { Button as UiButton } from '@/components/ui/button';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -27,7 +28,7 @@ const THEMES: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
   { value: 'dark', label: 'Тёмная', Icon: Moon },
 ];
 /** The chosen part of the theme switch */
-const themeOnClass = 'bg-white text-foreground dark:bg-white/[.18] dark:text-white';
+const themeOnClass = 'bg-indicator text-foreground';
 
 /** Notifications and the account menu: the top right corner of the header. On a phone the menu is a bottom sheet */
 export const AccountControls = ({ withSettings = false }: {
@@ -51,7 +52,7 @@ export const AccountControls = ({ withSettings = false }: {
     { label: 'Профиль', Icon: User, onSelect: () => navigate('/profile') },
     ...(withSettings ? [{ label: 'Настройки', Icon: Settings, onSelect: () => navigate('/settings') }] : []),
     { label: 'Тарифы', Icon: CircleArrowUp, onSelect: () => navigate('/settings?tab=plans') },
-    { label: 'Пройти обучение', Icon: ClipboardList, onSelect: () => void start() },
+    ...(!isSupportView ? [{ label: 'Пройти обучение', Icon: ClipboardList, onSelect: () => void start() }] : []),
   ];
   const adminLinks = profile?.role === 'admin' ? [{ label: 'Админка', Icon: ShieldCheck, onSelect: () => navigate('/admin') }] : [];
 
@@ -91,12 +92,12 @@ export const AccountControls = ({ withSettings = false }: {
         {adminLinks.map(sheetRow)}
       </>}
       <div className={sheetSeparatorClass} aria-hidden="true" />
-      <div role="group" aria-label="Тема оформления" className="grid shrink-0 grid-cols-3 rounded-xl bg-[#f0f2f4] p-1 dark:bg-white/[.07]">
+      <div role="group" aria-label="Тема оформления" className="grid shrink-0 grid-cols-3 rounded-xl bg-fill-hover p-1">
         {THEMES.map(({ value, label, Icon }) => <UiButton variant="ghost" size="icon-sm" key={value} type="button" aria-pressed={themePreference === value} aria-label={`${label} тема`} onClick={() => setThemePreference(value)} className={cn('w-full', themePreference === value ? themeOnClass : 'text-foreground/60')}>
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
         </UiButton>)}
       </div>
-      <UiButton variant="ghost" size="sm" type="button" className={cn(sheetRowClass, 'text-red-500')} onClick={() => { closeSheet(); void signOut(); }}>
+      <UiButton variant="ghost" size="sm" type="button" className={cn(sheetRowClass, 'text-destructive')} onClick={() => { closeSheet(); void signOut(); }}>
         Выйти<LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
       </UiButton>
     </BottomSheetContent>
@@ -115,7 +116,7 @@ export const AccountControls = ({ withSettings = false }: {
   return <TooltipProvider>
     <div className="sv-ui flex items-center gap-2">
       <WhatsNew key={user?.id} userId={user?.id} className={cn(buttonBase, tone)} />
-      <NotificationsBell open={notificationsOpen} onOpenChange={setNotificationsOpen} className={cn(buttonBase, tone)} />
+      {!isSupportView && <NotificationsBell open={notificationsOpen} onOpenChange={setNotificationsOpen} className={cn(buttonBase, tone)} />}
       {isPhone ? sheet : menu}
     </div>
   </TooltipProvider>;

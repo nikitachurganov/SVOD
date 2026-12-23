@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Space, Tour } from 'antd';
+
+import { Tour } from '@/components/ui/tour';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTour } from './useTour';
@@ -18,7 +19,7 @@ const findTarget = (selectors: string[]): HTMLElement | null => {
   return null;
 };
 
-/** The corner radius of the target, or of its first child (antd's dialog draws its corners one level down) */
+/** The corner radius of the target, or of its first child */
 const cornerRadius = (element: HTMLElement | null): number => {
   for (const node of [element, element?.firstElementChild]) {
     const radius = node ? parseFloat(getComputedStyle(node).borderTopLeftRadius) : 0;
@@ -80,14 +81,14 @@ export const TourRunner = () => {
     return (
       <div className="tour-resume" role="status">
         <span className="tour-resume__text">Обучение: {config.title}</span>
-        <Space size={4}>
+        <div className="inline-flex items-center" style={{ gap: 4 }}>
           <Button size="small" type="primary" onClick={() => navigate(config.resumePath(data))}>
             Вернуться
           </Button>
           <Button size="small" type="text" onClick={exit}>
             Выйти
           </Button>
-        </Space>
+        </div>
       </div>
     );
   }
@@ -108,24 +109,14 @@ export const TourRunner = () => {
   return (
     <Tour
       key={config.id}
-      open
-      zIndex={1100}
+      target={element}
       mask={!config.freeInteraction}
-      rootClassName="tour-popup"
-      // The cut-out in the dimming follows the corners of what it shows (a dialog is rounder than a button)
-      gap={{ offset: 4, radius: cornerRadius(element) + 4 }}
+      radius={cornerRadius(element) + 4}
       onClose={exit}
-      steps={[
-        {
-          title: config.title,
-          description: config.description,
-          target: element,
-          scrollIntoViewOptions: { block: 'center' },
-        },
-      ]}
-      indicatorsRender={() => null}
-      actionsRender={() => (
-        <Space size={8} wrap>
+      title={config.title}
+      description={config.description}
+    >
+        <div className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
           <span className="tour-popup__progress">{progress}</span>
           {isLast ? (
             <>
@@ -150,8 +141,7 @@ export const TourRunner = () => {
               )}
             </>
           )}
-        </Space>
-      )}
-    />
+        </div>
+    </Tour>
   );
 };

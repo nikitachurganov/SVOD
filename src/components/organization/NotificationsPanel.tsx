@@ -1,6 +1,6 @@
 import { Button as UiButton } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { useNavigate } from 'react-router-dom';
 import { useOrganization } from '../../shared/hooks/organization.hooks';
@@ -145,7 +145,7 @@ export const NotificationsPanelContent = ({
       </h2>
       {loading ? (
         <div className="app-notifications-panel__loading">
-          <Spin size="small" />
+          <Loading size="small" />
         </div>
       ) : invitations.length === 0 && notifications.length === 0 ? (
         <p className="app-notifications-panel__empty">Нет уведомлений</p>

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { FieldLabel } from '@/components/ui/field-label';
 import { PhoneInput } from '@/shared/ui/PhoneInput';
 import { figmaDesignsFor } from '../figma';
 import { sizeControl } from '../sizeControl';
@@ -8,10 +9,13 @@ import { fieldBackgroundControl } from '../component-docs/fieldBackground';
 type PhoneArgs = React.ComponentProps<typeof PhoneInput> & { filled?: boolean };
 function PhoneExample({ filled, ...args }: PhoneArgs) {
   const id = useId();
-  return <div className="max-w-sm">
-    <label htmlFor={id}>Телефон</label>
-    <PhoneInput id={id} value={filled ? '+79000000000' : undefined} {...args} />
-  </div>;
+  return (
+    <div className="w-[280px] max-w-full">
+      <FieldLabel htmlFor={id} label="Телефон" size={args.size}>
+        <PhoneInput id={id} value={filled ? '+79000000000' : undefined} {...args} />
+      </FieldLabel>
+    </div>
+  );
 }
 
 const meta = {
@@ -22,7 +26,7 @@ const meta = {
   parameters: {
     design: figmaDesignsFor('form-phoneinput--default'),
     docs: { description: { component: 'Поле форматирует номер при вводе и поддерживает вставку из буфера обмена.' } },
-    sourceFiles: ['src/shared/ui/PhoneInput.tsx'],
+    sourceFiles: ['src/shared/ui/PhoneInput.tsx', 'src/components/ui/field-label.tsx'],
   },
   args: { size: 'middle', background: 'white', disabled: false },
   argTypes: {

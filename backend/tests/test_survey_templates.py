@@ -126,6 +126,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
         self.user = SimpleNamespace(id=uuid4())
         self.session = MagicMock()
         self.session.commit = AsyncMock()
+        self.session.execute = AsyncMock()
         self.payload = CreateSurveyFromTemplateRequest(template_id="nps", organization_id=str(self.org_id), name=" Новый опрос ", project_id=str(self.project.id))
 
     async def test_every_template_creates_draft_without_ai(self):
@@ -140,6 +141,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(await survey_template_service.create_from_template(self.session, self.user, payload), sentinel.detail)
                 survey = create.call_args.args[1]
                 self.assertEqual(survey.status, "draft")
+                self.assertEqual(survey.creation_method, 'template')
                 self.assertEqual(survey.name, "Новый опрос")
                 self.assertEqual(survey.created_by_user_id, self.user.id)
                 self.assertEqual(survey.organization_id, self.org_id)

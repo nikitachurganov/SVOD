@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { useTeamSwitch } from './useTeamSwitch';
 
 /** A full touch target per row, on the hover of the menus */
-const rowClass = 'flex h-12 w-full shrink-0 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-black/5 dark:hover:bg-white/10';
+const rowClass = 'flex h-12 w-full shrink-0 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-fill-hover';
 
 interface Props {
   open: boolean;
@@ -42,14 +42,14 @@ export const TeamSheet = ({ open, onOpenChange, onCreateOrg, children }: Props) 
       <div className="flex shrink-0 flex-col gap-1" role="group" aria-label="Рабочие пространства">
         {organizations.map((org) => {
           const selected = org.id === activeOrganization?.id;
-          return <UiButton variant="ghost" size="sm" key={org.id} type="button" aria-current={selected ? 'true' : undefined} onClick={() => { close(); switchTeam(org.id); }} className={cn(rowClass, selected && 'bg-orange-50 dark:bg-white/[.08]')}>
+          return <UiButton variant="ghost" size="sm" key={org.id} type="button" aria-current={selected ? 'true' : undefined} onClick={() => { close(); switchTeam(org.id); }} className={cn(rowClass, selected && 'bg-selected')}>
             <UserAvatar name={org.name} shape="rounded-square" />
             <span className="min-w-0 flex-1 truncate">{org.name}</span>
-            {selected && <Check className="h-5 w-5 shrink-0 text-[#fc8507] dark:text-[#ffa040]" aria-label="Текущая команда" />}
+            {selected && <Check className="h-5 w-5 shrink-0 text-[color:var(--semantic-icon-brand)]" aria-label="Текущая команда" />}
           </UiButton>;
         })}
       </div>
-      <div className="h-px shrink-0 bg-black/10 dark:bg-white/10" aria-hidden="true" />
+      <div className="h-px shrink-0 bg-border" aria-hidden="true" />
       <UiButton variant="ghost" size="sm" type="button" className={rowClass} onClick={() => { creating.current = true; close(); onCreateOrg(); }}>
         <span className="flex w-6 shrink-0 justify-center" aria-hidden="true"><Plus className="h-5 w-5 text-muted-foreground" /></span>
         Создать команду

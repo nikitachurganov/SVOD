@@ -68,6 +68,25 @@ class SurveyListTests(unittest.IsolatedAsyncioTestCase):
             items = await admin_survey_service.list_user_surveys(MagicMock(), uuid.uuid4())
 
         self.assertIsNone(items[0].last_response_at)
+        self.assertEqual(items[0].question_labels, ["Как вас зовут?", "Что понравилось?"])
+        self.assertEqual(items[0].questions_count, len(items[0].question_labels))
+
+    async def test_questions_follow_form_order_and_include_uploads_but_not_text_blocks(self):
+        fields = [
+            {"id": "intro", "type": "textBlock", "label": "Введение"},
+            {"id": "file", "type": "file_document", "label": "Приложите чек"},
+        ]
+        pages = [{"fields": [{"type": "group", "children": fields}]}, *PAGES]
+        row = SurveyOfAuthor(
+            survey(pages=pages), responses=0, locked=0, demo=0, identified=0, respondents=0, last_response_at=None
+        )
+        with patch.object(
+            admin_survey_service.admin_repository, "surveys_of_author", AsyncMock(return_value=[row])
+        ):
+            items = await admin_survey_service.list_user_surveys(MagicMock(), uuid.uuid4())
+
+        self.assertEqual(items[0].question_labels, ["Приложите чек", "Как вас зовут?", "Что понравилось?"])
+        self.assertEqual(items[0].questions_count, 3)
 
     async def test_the_query_is_valid_postgres_and_leaves_out_the_sample(self):
         session = MagicMock()

@@ -1,8 +1,19 @@
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class LandingFeedbackRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    email: EmailStr = Field(max_length=254)
+    message: str = Field(min_length=3, max_length=2000)
+    consent: Literal[True]
 
 
 class LandingDemoRequest(BaseModel):
     prompt: str = Field(..., min_length=3, max_length=1000)
+    reasoning_effort: Literal["low", "medium", "high"] | None = None
     # Sent by the landing for its own bookkeeping; the limits go by IP
     client_session_id: str | None = Field(default=None, max_length=100)
 

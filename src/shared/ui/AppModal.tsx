@@ -1,112 +1,91 @@
-import { useId, type ComponentProps } from 'react';
-import { Modal as AntModal, Drawer } from 'antd';
-import { SheetHandle } from '@/components/ui/bottom-sheet';
-import { IS_CLASSIC } from '../config/design';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { AppButton } from './AppButton';
+import { AppButton, type AppButtonProps } from './AppButton';
 import { confirmDialog } from './confirmDialog';
 
-/**
- * The dialog of the whole app. It takes antd's props, so a screen only changes its import.
- * The production design (IS_CLASSIC) keeps antd's dialog as is. In the new design the default
- * OK / Cancel footer is drawn with the shadcn buttons; a screen's own `footer` is left untouched.
- * A dialog with `phoneSheet` is a bottom drawer on a phone.
- */
-export type AppModalProps = ComponentProps<typeof AntModal> & {
-  /** On a phone (new design) the window comes up from the bottom, like the app's other sheets */
+export interface AppModalProps {
+  open?: boolean;
+  title: ReactNode;
+  children?: ReactNode;
+  width?: number;
   phoneSheet?: boolean;
-};
+  className?: string;
+  rootClassName?: string;
+  keyboard?: boolean;
+  closable?: boolean;
+  maskClosable?: boolean;
+  styles?: { container?: CSSProperties; body?: CSSProperties };
+  footer?: ReactNode;
+  okText?: ReactNode;
+  cancelText?: ReactNode;
+  okButtonProps?: AppButtonProps;
+  cancelButtonProps?: AppButtonProps;
+  confirmLoading?: boolean;
+  onOk?: () => void;
+  onCancel?: () => void;
+}
 
-const AppModalBase = ({ phoneSheet, ...props }: AppModalProps) => {
-  const isPhone = useMediaQuery('(max-width: 767px)');
-  const titleId = useId();
-  // antd's render-function footer is built around the dialog's own buttons, so such a dialog stays one
-  const sheet = !IS_CLASSIC && phoneSheet && isPhone && typeof props.footer !== 'function';
-  if (!sheet && (IS_CLASSIC || props.footer !== undefined)) return <AntModal {...props} />;
-
-  const {
-    okText = 'OK',
-    cancelText = 'Отмена',
-    okType = 'primary',
-    okButtonProps,
-    cancelButtonProps,
-    confirmLoading,
-    onOk,
-    onCancel,
-    ...rest
-  } = props;
-
-  const cancelButton = (
-    <AppButton {...cancelButtonProps} className={cancelButtonProps?.className} onClick={onCancel}>
-      {cancelText}
-    </AppButton>
-  );
-  const okButton = (
-    <AppButton
-      type={okType === 'danger' ? 'primary' : okType}
-      danger={okType === 'danger' || undefined}
-      loading={confirmLoading}
-      {...okButtonProps}
-      className={okButtonProps?.className}
-      onClick={onOk}
-    >
-      {okText}
-    </AppButton>
-  );
-
-  if (sheet) {
-    const { open, title, children, footer, closable, mask, rootClassName, maskClosable = true, destroyOnHidden, afterClose } = rest;
-    const dismiss = onCancel as (() => void) | undefined;
-    const ownFooter = typeof footer === 'function' ? null : footer;
-    return (
-      // The grabber, the title and the buttons stay in place; only what is between them scrolls
-      <Drawer
-        open={open}
-        onClose={dismiss}
-        placement="bottom"
-        rootClassName={rootClassName}
-        closable={false}
-        mask={mask ?? { closable: maskClosable }}
-        destroyOnHidden={destroyOnHidden}
-        afterOpenChange={(shown) => { if (!shown) afterClose?.(); }}
-        aria-labelledby={titleId}
-        styles={{
-          wrapper: { height: 'auto' },
-          section: { maxHeight: '92dvh', borderRadius: '24px 24px 0 0' },
-          body: { display: 'flex', flexDirection: 'column', padding: 0 },
-        }}
-      >
-        {/* A window that cannot be dismissed has nothing to pull */}
-        {closable === false
-          ? <div className="h-5 shrink-0" />
-          : <SheetHandle close={() => { if (confirmLoading || !dismiss) return false; dismiss(); return true; }} />}
-        <div id={titleId} className="shrink-0 px-4 text-base font-semibold">{title}</div>
-        <div className="min-h-0 overflow-y-auto px-4">{children}</div>
-        {/* Full width, one under another, the main action first */}
-        <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
-          {ownFooter !== undefined ? ownFooter : <>{okButton}{cancelButton}</>}
-        </div>
-      </Drawer>
-    );
-  }
-
-  const footer = (
-    <div className="flex flex-wrap justify-end gap-2">
-      {cancelButton}
-      {okButton}
+function AppModalBase({
+  open = false, title, children, width = 520, phoneSheet, footer, onCancel, onOk,
+  className = '', rootClassName = '', styles, closable = true, keyboard = true, maskClosable = true,
+  okText = 'OK', cancelText = 'Отмена', okButtonProps, cancelButtonProps, confirmLoading,
+}: AppModalProps) {
+  const phone = useMediaQuery('(max-width: 767px)');
+  const sheet = phoneSheet && phone;
+  const trigger = useRef<HTMLElement | null>(null);
+  const behavior = {
+    onOpenAutoFocus() {
+      trigger.current = document.activeElement as HTMLElement;
+    },
+    onCloseAutoFocus(event: Event) {
+      event.preventDefault();
+      trigger.current?.focus({ preventScroll: true });
+    },
+    onEscapeKeyDown(event: KeyboardEvent) {
+      if (!keyboard || document.querySelector('.sv-tour')) event.preventDefault();
+    },
+    onPointerDownOutside(event: CustomEvent<{ originalEvent: PointerEvent }>) {
+      const target = event.detail.originalEvent.target;
+      if (!maskClosable || (target instanceof Element && target.closest('.sv-tour'))) event.preventDefault();
+    },
+  };
+  const actions = footer === undefined ? (
+    <div className={sheet ? 'flex flex-col-reverse gap-2' : 'flex flex-wrap justify-end gap-2'}>
+      <AppButton {...cancelButtonProps} onClick={onCancel}>{cancelText}</AppButton>
+      <AppButton type="primary" loading={confirmLoading} {...okButtonProps} onClick={onOk}>{okText}</AppButton>
     </div>
+  ) : Array.isArray(footer) ? <div className="sv-actions">{footer}</div> : footer;
+  const heading = <DialogTitle className={title == null ? 'sr-only' : 'pr-8'}>{title ?? 'Предпросмотр'}</DialogTitle>;
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) onCancel?.(); }}>
+      {sheet ? (
+        <BottomSheetContent {...behavior} className={'sv-modal ' + rootClassName + ' ' + className} close={() => {
+          if (!closable || !onCancel || confirmLoading) return false;
+          onCancel();
+          return true;
+        }}>
+          {heading}
+          {children}
+          {actions}
+        </BottomSheetContent>
+      ) : (
+        <DialogContent
+          aria-describedby={undefined}
+          {...behavior}
+          header={title == null ? undefined : heading}
+          footer={actions}
+          showCloseButton={closable && !!onCancel}
+          className={'sv-modal sv-ui ' + rootClassName + ' ' + className + ' max-w-[min(var(--dialog-width),calc(100vw-2rem))] sm:max-w-[min(var(--dialog-width),calc(100vw-2rem))]'}
+          style={{ '--dialog-width': width + 'px', ...styles?.container } as CSSProperties}
+        >
+          {title == null && heading}
+          {styles?.body ? <div className="sv-modal-body" style={styles.body}>{children}</div> : children}
+        </DialogContent>
+      )}
+    </Dialog>
   );
+}
 
-  return <AntModal {...rest} onCancel={onCancel} footer={footer} />;
-};
-
-// Screens also call the static helpers: confirm follows the design, the others stay antd's
-export const AppModal = Object.assign(AppModalBase, {
-  confirm: confirmDialog,
-  info: AntModal.info,
-  success: AntModal.success,
-  error: AntModal.error,
-  warning: AntModal.warning,
-  useModal: AntModal.useModal,
-  destroyAll: AntModal.destroyAll,
-});
+export const AppModal = Object.assign(AppModalBase, { confirm: confirmDialog });

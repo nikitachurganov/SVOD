@@ -6,6 +6,7 @@ const meta = {
   title: 'Information/ResearchStatus',
   id: 'information-researchstatus',
   component: ResearchStatus,
+  render: args => <ResearchStatus {...args} />,
   tags: ['autodocs'],
   args: { status: 'open', responseCount: 0 },
   argTypes: {

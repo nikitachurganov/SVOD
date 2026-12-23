@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -36,18 +36,18 @@ const downloadBlob = (content: BlobPart, type: string, filename: string) => {
 const renderBlock = (block: MarkdownBlock, index: number) => {
   switch (block.type) {
     case 'h1':
-      return <h2 key={index} style={{ margin: '0 0 12px', fontSize: 18 }}>{block.text}</h2>;
+      return <h2 key={index} style={{ margin: '0 0 var(--space-12px)', fontSize: 18 }}>{block.text}</h2>;
     case 'h2':
-      return <h3 key={index} style={{ margin: '16px 0 8px', fontSize: 16 }}>{block.text}</h3>;
+      return <h3 key={index} style={{ margin: 'var(--space-16px) 0 var(--space-8px)', fontSize: 'var(--text-base)' }}>{block.text}</h3>;
     case 'h3':
-      return <h4 key={index} style={{ margin: '12px 0 6px', fontSize: 14 }}>{block.text}</h4>;
+      return <h4 key={index} style={{ margin: 'var(--space-12px) 0 var(--space-8px)', fontSize: 'var(--text-sm)' }}>{block.text}</h4>;
     case 'quote':
       return (
         <blockquote
           key={index}
           style={{
-            margin: '12px 0',
-            padding: '4px 12px',
+            margin: 'var(--space-12px) 0',
+            padding: 'var(--space-4px) var(--space-12px)',
             borderLeft: '3px solid var(--app-border)',
             color: 'var(--app-text-secondary)',
           }}
@@ -57,18 +57,18 @@ const renderBlock = (block: MarkdownBlock, index: number) => {
       );
     case 'ul':
       return (
-        <ul key={index} style={{ margin: '0 0 8px', paddingLeft: 20 }}>
+        <ul key={index} style={{ margin: '0 0 var(--space-8px)', paddingLeft: 'var(--space-20px)' }}>
           {block.items.map((item) => <li key={item}>{item}</li>)}
         </ul>
       );
     case 'ol':
       return (
-        <ol key={index} style={{ margin: '0 0 8px', paddingLeft: 20 }}>
-          {block.items.map((item) => <li key={item} style={{ marginBottom: 4 }}>{item}</li>)}
+        <ol key={index} style={{ margin: '0 0 var(--space-8px)', paddingLeft: 'var(--space-20px)' }}>
+          {block.items.map((item) => <li key={item} style={{ marginBottom: 'var(--space-4px)' }}>{item}</li>)}
         </ol>
       );
     default:
-      return <p key={index} style={{ margin: '0 0 8px', lineHeight: 1.6 }}>{block.text}</p>;
+      return <p key={index} style={{ margin: '0 0 var(--space-8px)', lineHeight: 1.6 }}>{block.text}</p>;
   }
 };
 
@@ -122,7 +122,7 @@ export const MethodologyReportModal = ({
       title="Обзор методологии"
       width={760}
       footer={
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-8px)', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <Button icon={<CopyOutlined />} onClick={handleCopy} disabled={!report}>
             Копировать
           </Button>
@@ -154,13 +154,13 @@ export const MethodologyReportModal = ({
       }
     >
       {loading && (
-        <div style={{ textAlign: 'center', padding: 32 }}>
-          <Spin />
+        <div style={{ textAlign: 'center', padding: 'var(--space-32px)' }}>
+          <Loading />
         </div>
       )}
       {error && <Alert type="error" message={error} showIcon />}
       {!loading && report && (
-        <div style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 8 }}>
+        <div style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 'var(--space-8px)' }}>
           <p style={{ color: 'var(--app-text-secondary)', fontSize: 13, marginTop: 0 }}>
             Текст можно вставить в раздел работы, посвящённый методологии опроса.
           </p>

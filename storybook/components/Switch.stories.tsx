@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Switch } from 'antd';
+import { Switch } from '@/components/ui/fields/choices';
 import { figmaDesignsFor } from '../figma';
 
 const meta = {
@@ -9,10 +9,11 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     docs: { description: { component: 'Переключает настройку между двумя состояниями.' } },
-    sourceFiles: [],
+    sourceFiles: ['src/components/ui/fields/choices.tsx', 'src/components/ui/switch.tsx'],
     design: figmaDesignsFor('form-switch--default'),
   },
-  args: { disabled: false },
+  args: { disabled: false, size: 'middle' },
+  argTypes: { size: { name: 'Размер', control: 'radio', options: ['small', 'middle'] } },
   render: (args) => (
     <Switch aria-label="Сбор ответов" {...args} />
   ),

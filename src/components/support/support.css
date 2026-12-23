@@ -10,7 +10,7 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
 .support-columns,
 .support-totals {
   display: grid;
-  gap: 16px;
+  gap: var(--space-16px);
   min-width: 0;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
@@ -20,7 +20,7 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8px);
   min-width: 0;
 }
 .support-stack label,
@@ -30,15 +30,14 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
   display: block;
   min-width: 0;
 }
-.support-stack .ant-checkbox-wrapper {
+.support-stack .sv-choice {
   display: inline-flex;
 }
-.support-stack .ant-select,
-.support-stack .ant-input-affix-wrapper {
+.support-stack .sv-box {
   width: 100%;
   min-width: 0;
 }
-.support-stack .ant-tag,
+.support-stack [data-slot="tag"],
 .support-stack button,
 .support-list button {
   white-space: normal;
@@ -47,15 +46,15 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
 }
 .support-stack [role='alert'],
 .support-stack[role='alert'] {
-  color: var(--app-text-error, #bf322d);
+  color: var(--app-text-error);
 }
 .support-card,
 .support-totals,
-.support-view header,
+.support-toolbar,
 .support-list {
-  border: 1px solid var(--app-border, #8884);
-  border-radius: 16px;
-  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md, 16px);
+  padding: var(--space-16px);
   background: var(--app-surface);
   overflow-wrap: anywhere;
 }
@@ -68,26 +67,26 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
   overflow-wrap: anywhere;
 }
 .support-note {
-  margin-block: 12px;
+  margin-block: var(--space-12px);
 }
 .support-totals {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   background: var(--app-bg);
 }
 .support-totals strong {
-  font-size: 20px;
+  font-size: var(--app-title-sm, 20px);
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
 }
 .support-filters {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   align-items: end;
-  gap: 12px;
+  gap: var(--space-12px);
   font-size: 13px;
 }
 .support-filters label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4px);
 }
 .support-list {
   gap: 0;
@@ -99,9 +98,9 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
 }
 .support-list article {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12px);
   grid-template-columns: 1fr 1.25fr 1.1fr 1fr 1fr auto;
-  padding: 16px;
+  padding: var(--space-16px);
   align-items: center;
 }
 .support-list article + article {
@@ -112,39 +111,55 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
 }
 .support-list article.support-late,
 .support-private {
-  background: #ffaf161a;
-  border-inline-start: 3px solid #ed9811;
+  background: var(--primitive-background-warning);
+  border-inline-start: 3px solid var(--semantic-surface-warning);
 }
 .support-columns {
   grid-template-columns: minmax(220px, 2fr) minmax(0, 3fr);
-  gap: 24px;
+  gap: var(--space-24px);
 }
 .support-event {
-  padding: 8px 12px;
-  border-left: 3px solid #8884;
+  padding: var(--space-8px) var(--space-12px);
+  border-left: 3px solid var(--app-border);
 }
 .support-event.support-private {
-  border-color: #ed9811;
+  border-color: var(--semantic-surface-warning);
 }
 .support-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
-  overflow: auto;
+  overflow: hidden;
   color: var(--app-text);
   background: var(--app-bg);
 }
-.support-view header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.support-view > .support-body {
+  overflow: auto;
+  max-height: 100%;
+  margin: 0 auto;
+  width: 100%;
+}
+.support-workspace {
+  min-width: 0;
+  overflow: hidden;
+  contain: layout;
+}
+.support-workspace .app-shell-grid {
+  /* The shell uses viewport units. Limit it to the grid row below the wrapping toolbar. */
+  max-height: 100%;
+}
+.support-toolbar {
   justify-content: center;
-  gap: 12px;
+  padding: var(--space-8px) var(--space-12px);
+  gap: var(--space-8px) var(--space-12px);
+  font-size: 13px;
   border-radius: 0;
-  background: #ffedc5;
-  color: #332713;
+  background: var(--semantic-layers-warning-low);
+  color: var(--app-text);
 }
 .support-body {
   max-width: 1056px;
-  padding: 24px;
+  padding: var(--space-24px);
   margin: auto;
 }
 .support-stack summary {
@@ -161,8 +176,8 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
     grid-template-columns: minmax(0, 1fr);
   }
   .support-body,
-  .support-view header {
-    padding: 12px;
+  .support-toolbar {
+    padding: var(--space-12px);
   }
   .support-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -171,6 +186,6 @@ html[data-theme='dark'] .support-stack :is(input[type='date'], input[type='datet
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .support-totals strong {
-    font-size: 16px;
+    font-size: var(--text-base);
   }
 }

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import delete, func, select, text, tuple_
 # Renamed: this module has its own ``update(session, survey)``
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +11,7 @@ from app.models.survey import Survey, SurveyProject, SurveyResponse
 
 # The sample project every personal workspace starts with (see welcome_seed_service)
 WELCOME_PROJECT_NAME = "Добро пожаловать"
+WELCOME_SURVEY_NAME = "Пример опроса: знакомство с СВОД"
 
 
 def _in_quota():
@@ -31,7 +32,7 @@ def _apply_filters(
     include_archived: bool = False,
     project_id: uuid.UUID | None = None,
 ):
-    stmt = stmt.where(Survey.organization_id == organization_id)
+    stmt = stmt.where(Survey.organization_id == organization_id, Survey.kind == "survey")
     if project_id is not None:
         stmt = stmt.where(Survey.project_id == project_id)
     if status is not None:
@@ -145,12 +146,12 @@ async def delete_project(session: AsyncSession, project: SurveyProject) -> None:
 async def survey_counts_by_project(
     session: AsyncSession, project_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, int]:
-    """Surveys per project, archived ones not counted (as in the project's table)."""
+    """Count every survey visible under the project's All filter, including archived ones."""
     if not project_ids:
         return {}
     result = await session.execute(
         select(Survey.project_id, func.count(Survey.id))
-        .where(Survey.project_id.in_(project_ids), Survey.status != "archived")
+        .where(Survey.project_id.in_(project_ids))
         .group_by(Survey.project_id)
     )
     return {pid: int(count) for pid, count in result.all()}
@@ -188,12 +189,12 @@ async def count_projects_for_owner(session: AsyncSession, owner_user_id: uuid.UU
 
 
 async def get_by_id(session: AsyncSession, survey_id: uuid.UUID) -> Survey | None:
-    result = await session.execute(select(Survey).where(Survey.id == survey_id))
+    result = await session.execute(select(Survey).where(Survey.id == survey_id, Survey.kind == "survey"))
     return result.scalar_one_or_none()
 
 
 async def get_by_token(session: AsyncSession, token: str) -> Survey | None:
-    result = await session.execute(select(Survey).where(Survey.public_token == token))
+    result = await session.execute(select(Survey).where(Survey.public_token == token, Survey.kind == "survey"))
     return result.scalar_one_or_none()
 
 
@@ -433,7 +434,12 @@ async def count_locked_for_owner(session: AsyncSession, owner_user_id: uuid.UUID
             SurveyResponse.survey_id.in_(_survey_ids_of_owner(owner_user_id)),
         )
     )
-    return int(result.scalar_one() or 0)
+    screen_count = await session.execute(text("""
+        SELECT count(*) FROM screen_runs r JOIN screen_versions v ON v.id=r.version_id
+        JOIN surveys s ON s.id=v.survey_id JOIN organizations o ON o.id=s.organization_id
+        WHERE r.locked AND o.owner_user_id=:owner
+    """).bindparams(owner=owner_user_id))
+    return int(result.scalar_one() or 0) + int(screen_count.scalar_one() or 0)
 
 
 async def unlock_responses_for_owner(session: AsyncSession, owner_user_id: uuid.UUID) -> int:
@@ -446,7 +452,13 @@ async def unlock_responses_for_owner(session: AsyncSession, owner_user_id: uuid.
         )
         .values(locked=False)
     )
-    return int(result.rowcount or 0)
+    unlocked = await session.execute(text("""
+        UPDATE screen_runs SET locked=false WHERE locked AND version_id IN (
+            SELECT v.id FROM screen_versions v JOIN surveys s ON s.id=v.survey_id
+            JOIN organizations o ON o.id=s.organization_id WHERE o.owner_user_id=:owner
+        )
+    """).bindparams(owner=owner_user_id))
+    return int(result.rowcount or 0) + int(unlocked.rowcount or 0)
 
 
 async def list_open_survey_ids_by_activity(
@@ -463,9 +475,33 @@ async def list_open_survey_ids_by_activity(
         .join(Organization, Organization.id == Survey.organization_id)
         .outerjoin(last_response, last_response.c.sid == Survey.id)
         .where(Organization.owner_user_id == owner_user_id, Survey.status == "open")
-        .order_by(func.coalesce(last_response.c.at, Survey.updated_at).desc(), Survey.id)
+        .order_by(func.coalesce(
+            last_response.c.at,
+            text("""(SELECT max(r.finished_at) FROM screen_versions v JOIN screen_runs r ON r.version_id=v.id
+                      WHERE v.survey_id=surveys.id AND r.state='completed')"""),
+            Survey.updated_at,
+        ).desc(), Survey.id)
     )
     return list(result.scalars().all())
+
+
+async def stop_screen_runs(session: AsyncSession, survey_ids: list[uuid.UUID]):
+    """Give active participants a single grace period, including on plan changes."""
+    result = await session.execute(text("""
+        WITH stopped AS (
+            UPDATE screen_studies SET revision=revision+CASE WHEN stopped_at IS NULL THEN 1 ELSE 0 END,
+                stopped_at=COALESCE(stopped_at,clock_timestamp())
+            WHERE survey_id=ANY(CAST(:ids AS uuid[]))
+            RETURNING survey_id, stopped_at + interval '30 minutes' AS deadline
+        ), grace AS (
+            UPDATE screen_runs r SET deadline_at=t.deadline
+            FROM screen_versions v JOIN stopped t ON t.survey_id=v.survey_id
+            WHERE r.version_id=v.id AND r.last_seen_at>now()-interval '30 minutes'
+                AND r.state='active' AND r.deadline_at IS NULL
+        )
+        SELECT survey_id, deadline FROM stopped
+    """).bindparams(ids=survey_ids))
+    return dict(result.all())
 
 
 async def close_surveys(session: AsyncSession, survey_ids: list[uuid.UUID]) -> int:
@@ -475,4 +511,5 @@ async def close_surveys(session: AsyncSession, survey_ids: list[uuid.UUID]) -> i
     result = await session.execute(
         sql_update(Survey).where(Survey.id.in_(survey_ids)).values(status="closed")
     )
+    await stop_screen_runs(session, survey_ids)
     return int(result.rowcount or 0)

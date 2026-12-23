@@ -31,7 +31,7 @@ export const ReturnedPaymentNotice = ({ onSettled = noop }: Props) => {
 
   if (!paymentId) return null;
   return (
-    <div style={{ marginBottom: 12 }}>
+    <div style={{ marginBottom: 'var(--space-12px)' }}>
       <PaymentReturnNotice
         paymentId={paymentId}
         onDismiss={dismiss}

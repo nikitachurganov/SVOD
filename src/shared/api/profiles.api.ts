@@ -23,6 +23,7 @@ interface MeResponse {
   avatarColor?: string | null;
   createdAt: string;
   role?: string;
+  isInternal?: boolean;
   emailVerified?: boolean;
   emailVerificationAvailable?: boolean;
   onboarding?: OnboardingState;
@@ -40,6 +41,7 @@ const toProfile = (data: MeResponse): UserProfile => ({
   createdAt: data.createdAt,
   role: data.role ?? 'user',
   // An older server does not report it: nobody is asked to confirm
+  isInternal: data.isInternal ?? false,
   emailVerified: data.emailVerified ?? true,
   emailVerificationAvailable: data.emailVerificationAvailable ?? false,
   onboarding: data.onboarding ?? NO_ONBOARDING,

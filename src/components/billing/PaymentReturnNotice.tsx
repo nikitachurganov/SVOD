@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Spin } from 'antd';
+import { Loading } from '@/shared/ui/Loading';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { Link } from 'react-router-dom';
 import { getPayment } from '../../shared/api/billing.api';
-import { trackPurchase } from '../../shared/analytics/goals';
 import { useSubscription } from '../../shared/hooks/subscription.hooks';
 import type { PaymentInfo, SubscriptionInfo, TeamBillingSummary } from '../../types/billing';
 import { formatCreditsWithWord, formatNumber } from './billingFormat';
@@ -142,8 +141,6 @@ export const PaymentReturnNotice = ({ paymentId, onDismiss, onSettled, currentPa
           return;
         }
         if (payment.status === 'succeeded') {
-          // Confirmed by the provider: counted once per payment, a reload of this page sends nothing more
-          trackPurchase(payment);
           setPaid(payment);
           setOutcome('succeeded');
           await refresh();
@@ -176,7 +173,7 @@ export const PaymentReturnNotice = ({ paymentId, onDismiss, onSettled, currentPa
       <Alert
         className="billing-alert"
         type="info"
-        icon={<Spin size="small" />}
+        icon={<Loading size="small" />}
         showIcon
         title="Проверяем оплату…"
         description="Это обычно занимает несколько секунд."

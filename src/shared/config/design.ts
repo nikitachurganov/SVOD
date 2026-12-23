@@ -1,5 +1,5 @@
 /**
- * Which design the interface is drawn in: `new` (the Gemini tokens, the shadcn sidebar, the research home)
+ * Which design the interface is drawn in: `new` (the Figma tokens, the shadcn sidebar, the research home)
  * or `classic` (the one in production before the redesign). Everybody gets `new`; anybody may go back to
  * `classic` from the account menu and return the same way.
  *

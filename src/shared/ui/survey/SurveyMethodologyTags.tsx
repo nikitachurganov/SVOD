@@ -119,7 +119,7 @@ export const SurveyMethodologyTags = ({ survey, onOpenReport, className }: Props
               {category?.goal && <p className="m-0">{category.goal}</p>}
               {!!summary?.goals.length && (
                 <section>
-                  <h3 className="mb-1.5 font-semibold">Цели теста</h3>
+                  <h3 className="mb-2 font-semibold">Цели теста</h3>
                   <ul className="m-0 list-disc space-y-1 pl-5">
                     {summary.goals.map((goal, index) => <li key={index}>{goal}</li>)}
                   </ul>
@@ -127,7 +127,7 @@ export const SurveyMethodologyTags = ({ survey, onOpenReport, className }: Props
               )}
               {summary?.standards_note && (
                 <section>
-                  <h3 className="mb-1.5 font-semibold">Стандарты</h3>
+                  <h3 className="mb-2 font-semibold">Стандарты</h3>
                   <p className="m-0 text-muted-foreground">{summary.standards_note}</p>
                 </section>
               )}
@@ -138,12 +138,12 @@ export const SurveyMethodologyTags = ({ survey, onOpenReport, className }: Props
               <p className="m-0">{method.summary}</p>
               {methodReference?.when_to_use && (
                 <section>
-                  <h3 className="mb-1.5 font-semibold">Когда применять</h3>
+                  <h3 className="mb-2 font-semibold">Когда применять</h3>
                   <p className="m-0 text-muted-foreground">{methodReference.when_to_use}</p>
                 </section>
               )}
               <section>
-                <h3 className="mb-1.5 font-semibold">В этом тесте</h3>
+                <h3 className="mb-2 font-semibold">В этом тесте</h3>
                 <p className="m-0 text-muted-foreground">
                   {method.survey_level ? 'Методика применяется ко всему опросу.' : `Вопросов по методике — ${method.questions_count}.`}
                 </p>

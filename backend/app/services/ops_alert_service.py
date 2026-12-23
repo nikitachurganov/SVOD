@@ -154,7 +154,7 @@ async def fetch_openrouter_balance() -> float:
 
 async def _balance_alerts(now: datetime) -> list[Alert]:
     global _balance_checked_at
-    if not settings.OPENROUTER_MANAGEMENT_KEY.strip():
+    if settings.AI_PROVIDER != "openrouter" or not settings.OPENROUTER_MANAGEMENT_KEY.strip():
         return []
     if _balance_checked_at is not None and now - _balance_checked_at < BALANCE_CHECK_EVERY:
         return []

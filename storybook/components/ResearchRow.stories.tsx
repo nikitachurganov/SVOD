@@ -8,7 +8,7 @@ import { figmaDesignsFor } from '../figma';
 type RowArgs = {
   name: string;
   status: React.ComponentProps<typeof ResearchRow>['status'];
-  state: 'default' | 'hover' | 'pressed';
+  state: 'default' | 'hover' | 'pressed' | 'focus' | 'action-focus';
   initials: string;
   responseCount: number;
 };
@@ -34,7 +34,7 @@ const meta = {
     initials: { name: 'Инициал автора', control: 'text' },
     responseCount: { name: 'Ответы', control: 'number' },
     status: { name: 'Статус', control: 'select', options: ['open', 'draft', 'closed', 'archived'] },
-    state: { name: 'Состояние', control: 'select', options: ['default', 'hover', 'pressed'] },
+    state: { name: 'Состояние', control: 'select', options: ['default', 'hover', 'pressed', 'focus', 'action-focus'] },
   },
   parameters: {
     docs: { description: { component: 'Плашка теста с названием, числом ответов, аватаром автора, статусом и меню действий.' } },
@@ -43,7 +43,7 @@ const meta = {
   },
   render: ({ state, name, initials, status, responseCount }) => (
     <MemoryRouter>
-      <ul className="component-docs__sample m-0 w-full min-w-0 list-none p-0" data-docs-state={state}>
+      <ul className="component-docs__row m-0 w-full min-w-0 list-none p-0" data-row-state={state}>
         <ResearchRow
           name={name}
           to={researchPath}
@@ -59,3 +59,25 @@ const meta = {
 
 export default meta;
 export const Default: StoryObj<typeof meta> = { name: 'ResearchRow' };
+
+export const Studies: StoryObj<typeof meta> = {
+  name: 'Тип теста и проект',
+  parameters: {
+    docs: { description: { story: 'На главной и в разделе «Тесты» используется одна карточка. Слева показана иконка типа теста, под названием теста — проект.' } },
+  },
+  render: () => (
+    <MemoryRouter>
+      <ul className="app-research-rows m-0 grid list-none p-0">
+        {([
+          { kind: 'survey', name: 'Обратная связь' },
+          { kind: 'screens', name: 'Первый клик на странице оформления заказа в мобильном приложении' },
+        ] as const).map(({ kind, name }) => (
+          <ResearchRow key={kind} kind={kind} to={researchPath} status="draft"
+            name={name}
+            showProject projectName="Клиентский опыт"
+            author={{ name: 'Ч', color: 'pink' }} actions={<ResearchActions name={name} />} />
+        ))}
+      </ul>
+    </MemoryRouter>
+  ),
+};

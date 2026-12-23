@@ -14,7 +14,6 @@ const meta = {
     sourceFiles: ['src/components/layout/SidebarLimits.tsx'],
     design: figmaDesignsFor('layout-sidebarlimits--default'),
   },
-  decorators: [(Story) => <TooltipProvider><Story /></TooltipProvider>],
   args: { plan: 'Бесплатный', usedPercent: 0, reset: 'Сброс 27 дек.', collapsed: false },
   argTypes: {
     plan: { name: 'Тариф' },
@@ -24,21 +23,23 @@ const meta = {
   },
   render: ({ plan, usedPercent, reset, collapsed }) => (
     <MemoryRouter>
-      <div className="w-fit rounded-xl bg-[var(--primitive-background-canvas)] p-3">
-        <SidebarLimitsCard
-          className={collapsed ? undefined : 'w-60'}
-          collapsed={collapsed}
-          plan={plan}
-          rows={[{
-            label: 'Токены ИИ',
-            monthly: true,
-            left: formatTokens(150_000 * (100 - usedPercent) / 100),
-            usedPercent,
-            reset: reset || null,
-            warn: usedPercent >= 80,
-          }]}
-        />
-      </div>
+      <TooltipProvider>
+        <div className="w-fit rounded-xl bg-[var(--app-bg)] p-3">
+          <SidebarLimitsCard
+            className={collapsed ? undefined : 'w-60'}
+            collapsed={collapsed}
+            plan={plan}
+            rows={[{
+              label: 'Токены ИИ',
+              monthly: true,
+              left: formatTokens(150_000 * (100 - usedPercent) / 100),
+              usedPercent,
+              reset: reset || null,
+              warn: usedPercent >= 80,
+            }]}
+          />
+        </div>
+      </TooltipProvider>
     </MemoryRouter>
   ),
 } satisfies Meta<{ plan: string; usedPercent: number; reset: string; collapsed: boolean }>;

@@ -1,4 +1,6 @@
-import { Switch, Tag, Tooltip } from 'antd';
+import { AppTooltip } from '@/shared/ui/AppTooltip';
+import { Tag } from '@/components/ui/tag';
+import { Switch } from '@/components/ui/fields/choices';
 import { useId } from 'react';
 import { IS_CLASSIC } from '@/shared/config/design';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
@@ -11,7 +13,7 @@ import {
   targetOptions,
   type LogicProblem,
 } from '../../survey-logic/surveyLogicEditor';
-import { CANVAS_CARD_BACKGROUND, CANVAS_CARD_BORDER } from './canvasStyle';
+import { canvasCardStyle, CANVAS_CARD_BORDER } from './canvasStyle';
 import { TransitionSelect } from './TransitionSelect';
 
 interface PageLogicBarProps {
@@ -30,31 +32,31 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
   const incoming = incomingJumps(pages, page.id);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)', marginBottom: IS_CLASSIC ? 12 : 'var(--space-20px)' }}>
       <div
         style={{
           display: ending && !IS_CLASSIC && incoming.length === 0 ? 'none' : 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
-          gap: '8px 16px',
-          padding: '10px 16px',
-          borderRadius: 'var(--app-radius-md)',
-          background: CANVAS_CARD_BACKGROUND,
-          border: `1px solid ${CANVAS_CARD_BORDER}`,
+          gap: 'var(--space-8px) var(--space-16px)',
+          padding: IS_CLASSIC ? '10px 16px' : 'var(--space-8px) var(--space-8px) var(--space-8px) var(--space-16px)',
+          ...canvasCardStyle,
+          border: IS_CLASSIC ? `1px solid ${CANVAS_CARD_BORDER}` : undefined,
           fontSize: 13,
         }}
       >
         {!ending && (
           <div
-            style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 260px', minWidth: 0 }}
+            style={{ display: 'flex', flexWrap: IS_CLASSIC ? 'nowrap' : 'wrap', alignItems: 'center', gap: 'var(--space-8px)', flex: '1 1 260px', minWidth: 0 }}
           >
-            <label htmlFor={nextId} style={{ whiteSpace: 'nowrap', color: 'var(--app-text-secondary)' }}>
+            <label htmlFor={nextId} style={{ whiteSpace: 'nowrap', color: IS_CLASSIC ? 'var(--app-text-secondary)' : 'var(--app-text)', lineHeight: 'var(--text-xs--line-height)' }}>
               После этой страницы
             </label>
             <TransitionSelect
               id={nextId}
-              size="middle"
-              flex={1}
+              size="small"
+              background="gray"
+              flex={IS_CLASSIC ? 1 : '1 1 180px'}
               targets={targetOptions(pages, pageIndex)}
               defaultLabel="Следующая по порядку"
               value={page.next}
@@ -63,8 +65,8 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
           </div>
         )}
         {IS_CLASSIC && (
-          <Tooltip title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <AppTooltip title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8px)' }}>
               <Switch
                 size="small"
                 checked={ending}
@@ -74,11 +76,11 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
               />
               Экран завершения
             </label>
-          </Tooltip>
+          </AppTooltip>
         )}
         {incoming.length > 0 && (
           <div
-            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, flexBasis: '100%' }}
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4px)', flexBasis: '100%' }}
           >
             <span style={{ color: 'var(--app-text-secondary)' }}>Сюда ведут:</span>
             {incoming.map((item, i) => (
@@ -90,7 +92,7 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
         )}
       </div>
       {ending && (
-        <span style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
           Добавьте сюда «Текст без вопроса»: заголовок и текст заменят стандартное «Спасибо за участие».
         </span>
       )}

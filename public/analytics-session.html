@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Проверка исключения из аналитики</title>
+</head><body><script>
+(async () => {
+  if (parent === window) return;
+  const token = localStorage.getItem('access_token');
+  let excluded = document.cookie.split('; ').includes('svod_internal=1');
+  if (token && !excluded) {
+    const response = await fetch('/api/auth/analytics-status', {
+      headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error'
+    });
+    if (response.ok) excluded = (await response.json()).excluded;
+    else if (response.status !== 401) return;
+  }
+  parent.postMessage({ type: 'svod-exclusion', excluded }, 'https://svodservice.ru');
+})().catch(() => { /* The landing page retries without blocking navigation. */ });
+</script></body></html>

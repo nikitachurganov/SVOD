@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, Empty, Result, Select } from 'antd';
+import { AppCard } from '@/shared/ui/AppCard';
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
+import { Empty, Result } from '@/components/ui/display';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import {
@@ -174,7 +176,7 @@ const ProjectSurveys = ({ projectId }: { projectId: string }) => {
 
   if (projectState === 'error') {
     return (
-      <div style={{ padding: 24 }}>
+      <div style={{ padding: 'var(--space-24px)' }}>
         <Alert
           type="error"
           showIcon
@@ -255,10 +257,9 @@ const ProjectSurveys = ({ projectId }: { projectId: string }) => {
 
       <div className="registry-page__content">
         {projectIsEmpty ? (
-          <Card className="registry-page__card">
+          <AppCard className="registry-page__card">
             <Empty
               className="registry-page__empty"
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={
                 <div>
                   <div style={{ fontWeight: 500, color: 'var(--app-text)' }}>
@@ -278,12 +279,12 @@ const ProjectSurveys = ({ projectId }: { projectId: string }) => {
                 </Button>
               )}
             </Empty>
-          </Card>
+          </AppCard>
         ) : (
           <>
             <div className="project-page__toolbar">
               <ResearchSearchField value={search} onChange={setSearch} className="project-page__search" clearable />
-              <Select
+              <OptionsSelect
                 value={statusFilter}
                 onChange={setStatusFilter}
                 aria-label="Фильтр по статусу"
@@ -293,7 +294,7 @@ const ProjectSurveys = ({ projectId }: { projectId: string }) => {
                   label: `${STATUS_FILTER_LABELS[key]} (${counts[key]})`,
                 }))}
               />
-              <Select
+              <OptionsSelect
                 value={sortKey}
                 onChange={setSortKey}
                 aria-label="Сортировка"

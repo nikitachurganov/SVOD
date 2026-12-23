@@ -1,10 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Alert as AntAlert } from 'antd';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { IS_CLASSIC } from '../config/design';
 
 const icons = { success: CircleCheck, info: Info, warning: TriangleAlert, error: CircleAlert };
 const variants = { success: 'success', info: 'info', warning: 'warning', error: 'destructive' } as const;
@@ -40,9 +38,6 @@ export function AppAlert({
 }: AppAlertProps) {
   const [dismissed, setDismissed] = useState(false);
   const heading = title ?? message;
-  if (IS_CLASSIC) {
-    return <AntAlert {...{ type, description, action, icon, showIcon, banner, closable, onClose, className, style }} title={heading} />;
-  }
   if (dismissed) return null;
 
   const kind = type ?? (banner ? 'warning' : 'info');

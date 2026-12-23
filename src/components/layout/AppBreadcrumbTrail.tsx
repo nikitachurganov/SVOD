@@ -1,4 +1,4 @@
-import { Breadcrumb } from 'antd';
+import { Breadcrumb } from '@/components/ui/display';
 import { Link } from 'react-router-dom';
 import type { AppBreadcrumbItem } from './appBreadcrumbs';
 import './app-breadcrumbs.css';

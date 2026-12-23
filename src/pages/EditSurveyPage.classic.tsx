@@ -101,11 +101,13 @@ export const EditSurveyPageClassic = () => {
     title: string,
     pages: FormPageInstance[],
     methodology?: MethodologyState,
+    aiHistory?: import('../shared/ui/form-builder/AiFormBuilderPanel').ChatEntry[],
   ) => {
     try {
       await updateSurvey(id, {
         name: title,
         description: survey.description,
+        creation_method: aiHistory?.some(entry => entry.generatedQuestions && entry.decision === 'applied') ? 'ai' : 'manual',
         pages: mapPagesToPayload(pages),
         methodology_meta: methodology?.meta ?? survey.methodology_meta,
         anonymous: survey.anonymous,
