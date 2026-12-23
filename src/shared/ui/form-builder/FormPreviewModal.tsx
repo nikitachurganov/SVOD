@@ -1,10 +1,15 @@
+import { FieldDescription } from '../form-fill/SurveyText';
 import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
 import { Tag } from '@/components/ui/tag';
 import { statusTone } from '@/shared/ui/statusTone';
 import { Radio } from '@/components/ui/fields/choices';
-import { Select } from '@/components/ui/fields/select';
+import { OptionsSelect as Select } from '@/shared/ui/OptionsSelect';
+import { InputNumber } from '@/components/ui/fields/text';
+import { isDivider, needsGroupDivider } from '../../types/form-builder.types';
+import { FormGroupTitle } from '../../formily/components/FormGroupTitle';
+import { FormTextBlock } from '../../formily/components/FormTextBlock';
 import { FileInput } from '@/components/ui/fields/upload';
 import { DatePicker, TimePicker } from '@/components/ui/pickers';
 import { toast } from 'sonner';
@@ -101,11 +106,7 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
       >
         <p style={{ margin: 0 }}>{getFileUploadPrompt(field.type)}</p>
       </FileInput>
-      {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      )}
+      <FieldDescription text={field.description} />
       {error && (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
@@ -115,60 +116,16 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
   );
 };
 
-// ─── YesNoRadioGroupField ─────────────────────────────────────────────────────
-
-interface YesNoRadioGroupFieldProps {
-  value?: string;
-  onChange?: (value: string) => void;
-}
-
-const YesNoRadioGroupField = ({ value, onChange }: YesNoRadioGroupFieldProps) => {
-  const select = (optValue: string) => {
-    if (optValue === value) return;
-    onChange?.(optValue);
-  };
-
-  const options = [
-    { label: 'Да', value: 'yes' },
-    { label: 'Нет', value: 'no' },
-  ];
-
-  return (
-    <div style={{ width: '100%', display: 'flex', gap: 'var(--space-12px)' }}>
-      {options.map((opt) => {
-        const checked = value === opt.value;
-        return (
-          <div
-            key={opt.value}
-            onClick={() => select(opt.value)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 12px',
-              border: `1px solid ${checked ? 'var(--app-primary)' : 'var(--app-border)'}`,
-              borderRadius: 8,
-              fontSize: 14,
-              background: checked ? 'var(--app-highlight)' : 'var(--app-surface)',
-              cursor: 'pointer',
-              userSelect: 'none',
-              transition: 'border-color 0.2s ease, background 0.2s ease',
-              flex: 1,
-              color: 'var(--app-text)',
-            }}
-          >
-            <span style={{ pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
-              <Radio checked={checked} value={opt.value} />
-            </span>
-            <span>{opt.label}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
-// ─── Single field renderer ────────────────────────────────────────────────────
+export const PreviewFields = ({ fields }: { fields: FormFieldInstance[] }) => (
+  <div className="app-response-fields">
+    {fields.map((field, index) => (
+      <div key={field.id}>
+        <PreviewField field={field} />
+        {needsGroupDivider(fields, index) && <FormTextBlock divider />}
+      </div>
+    ))}
+  </div>
+);
 
 interface PreviewFieldProps {
   field: FormFieldInstance;
@@ -179,46 +136,15 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
 
   // ── Group: titled section with nested fields ────────────────────────────
   if (field.type === 'group') {
-    const children = field.children ?? [];
-    const headingId = field.label ? `form-group-${field.id}` : undefined;
     return (
-      <section
-        className="app-form-field-group"
-        aria-labelledby={headingId}
-      >
-        {field.label && (
-          <div className="app-form-field-group__header">
-            <h3 id={headingId} className="app-form-field-group__title">
-              {field.label}
-            </h3>
-          </div>
-        )}
-        {field.description && (
-          <p className="app-form-field-group__description">{field.description}</p>
-        )}
-        {children.length > 0 ? (
-          <div className="app-form-field-group__body">
-            {children.map((child) => (
-              <PreviewField key={child.id} field={child} />
-            ))}
-          </div>
-        ) : (
-          <div className="app-form-field-group__body">
-            <p className="app-form-field-group__empty">В группе нет полей</p>
-          </div>
-        )}
+      <section>
+        <FormGroupTitle title={field.label} description={field.description} />
+        <PreviewFields fields={field.children ?? []} />
       </section>
     );
   }
-
-  // ── Text without a question ─────────────────────────────────────────────
   if (field.type === 'textBlock') {
-    return (
-      <section className="app-form-text-block">
-        {field.label && <h3 className="app-form-text-block__title">{field.label}</h3>}
-        {field.description && <p className="app-form-text-block__text">{field.description}</p>}
-      </section>
-    );
+    return <FormTextBlock title={field.label} text={field.description} divider={isDivider(field)} />;
   }
 
   // ── Address ─────────────────────────────────────────────────────────────
@@ -454,10 +380,9 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
                 }
                 setFieldValue(field.id, sel);
               }}
-              status={error ? 'error' : undefined}
+              aria-invalid={Boolean(error)}
               options={dropdownOptions.map((opt) => ({ label: opt.label, value: opt.id }))}
               style={{ width: '100%' }}
-              allowClear
             />
             {showOtherInput && (
               <Input
@@ -482,10 +407,12 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
       case 'yesNo':
         return (
           <>
-            <YesNoRadioGroupField
+            <Radio.Group className="app-yes-no" aria-label={field.label}
               value={value as string | undefined}
-              onChange={(v) => setFieldValue(field.id, v)}
-            />
+              onChange={event => setFieldValue(field.id, event.target.value)}>
+              <Radio value="yes">Да</Radio>
+              <Radio value="no">Нет</Radio>
+            </Radio.Group>
             {error && (
               <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
                 {error}
@@ -497,12 +424,11 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
       case 'number':
         return (
           <>
-            <Input
+            <InputNumber
               id={`field-${field.id}`}
-              type="number"
-              placeholder={'Введите число'}
-              value={(value as string) ?? ''}
-              onChange={(e) => setFieldValue(field.id, e.target.value)}
+              placeholder="Введите число"
+              value={String(value ?? '')}
+              onRawChange={text => setFieldValue(field.id, text)}
               aria-invalid={Boolean(error)}
             />
             {error && (
@@ -665,11 +591,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
         />
       )}
       {renderControl()}
-      {field.description && (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      )}
+      <FieldDescription text={field.description} />
       {error && !hasInlineError && (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
@@ -753,9 +675,7 @@ export const FormPreviewModal = ({
       {/* Fields */}
       {hasFields ? (
         <FormProvider store={store}>
-          {fields.map((field) => (
-            <PreviewField key={field.id} field={field} />
-          ))}
+          <PreviewFields fields={fields} />
 
           <hr style={{ border: 'none', borderTop: '1px solid var(--app-border)', marginTop: 'var(--space-8px)' }} />
 

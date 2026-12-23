@@ -116,7 +116,7 @@ function SinglePicker({ timeOnly = false, showTime, value, defaultValue, onChang
       </InputGroup>
     </PopoverAnchor>
     {invalid && <div role="alert" className="sv-form-error">{timeOnly ? 'Проверьте время' : 'Проверьте дату'}</div>}
-    <PopoverContent variant="field" id={popup} className="sv-picker-popup" align="start" sideOffset={8} collisionPadding={8}
+    <PopoverContent variant="field" id={popup} className="sv-picker-popup" align="start" sideOffset={4} collisionPadding={8}
       aria-label={timeOnly ? 'Время' : 'Календарь'} onOpenAutoFocus={e => e.preventDefault()}
       onCloseAutoFocus={e => e.preventDefault()}
       onInteractOutside={e => { if (input.current?.parentElement?.contains(e.target as Node)) e.preventDefault(); }}>
@@ -165,7 +165,7 @@ export function DateRangePicker({ value, defaultValue, onChange, format = 'DD.MM
         </div>)}
       </InputGroup>
     </PopoverAnchor>
-    <PopoverContent variant="field" className="sv-picker-popup" aria-label="Выбор периода" align="start" sideOffset={8} collisionPadding={8}
+    <PopoverContent variant="field" className="sv-picker-popup" aria-label="Выбор периода" align="start" sideOffset={4} collisionPadding={8}
       onInteractOutside={event => { if (anchor.current?.contains(event.target as Node)) event.preventDefault(); }}>
       <Calendar value={start ?? end} start={start} end={end} minDate={minDate} maxDate={maxDate} onPick={date => {
         if (!start && !end || start && end) { change([date, null]); return; }

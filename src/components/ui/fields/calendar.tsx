@@ -1,3 +1,4 @@
+import { OptionsSelect } from '@/shared/ui/OptionsSelect';
 import { IconButton } from '../icon-button';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -21,7 +22,7 @@ export function Calendar({ value, start, end, minDate, maxDate, onPick }: {
   const to = end ?? hover;
   const move = (date: Dayjs, focus = false) => {
     setCursor(within(date).locale('ru').startOf('day'));
-    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus());
+    if (focus) requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('.sv-days [tabindex="0"]')?.focus());
   };
   const keys = (e: KeyboardEvent) => {
     const offsets: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 };
@@ -32,12 +33,15 @@ export function Calendar({ value, start, end, minDate, maxDate, onPick }: {
   };
   return <div className="sv-calendar" ref={root}>
     <header>
-      <select aria-label="Месяц" value={cursor.month()} onChange={e => move(cursor.month(Number(e.target.value)))}>
-        {Array.from({ length: 12 }, (_, i) => <option value={i} key={i}>{cursor.month(i).format('MMMM')}</option>)}
-      </select>
-      <select aria-label="Год" value={cursor.year()} onChange={e => move(cursor.year(Number(e.target.value)))}>
-        {Array.from({ length: 201 }, (_, i) => cursor.year() + i - 100).map(y => <option key={y}>{y}</option>)}
-      </select>
+      <OptionsSelect size="small" className="sv-calendar-month px-2 gap-1" aria-label="Месяц" value={cursor.month()}
+        options={Array.from({ length: 12 }, (_, i) => ({ value: i, label: cursor.month(i).format('MMMM') }))}
+        onChange={month => move(cursor.month(month))} />
+      <OptionsSelect size="small" className="sv-calendar-year w-[84px] px-2 gap-1" aria-label="Год" value={cursor.year()}
+        options={Array.from({ length: 201 }, (_, i) => {
+          const year = cursor.year() + i - 100;
+          return { value: year, label: year };
+        })}
+        onChange={year => move(cursor.year(year))} />
       <IconButton variant="ghost" size="sm" aria-label="Предыдущий месяц" disabled={minDate && !cursor.isAfter(minDate, 'month')}
         onClick={() => move(cursor.subtract(1, 'month'))}><ChevronLeft /></IconButton>
       <IconButton variant="ghost" size="sm" aria-label="Следующий месяц" disabled={maxDate && !cursor.isBefore(maxDate, 'month')}

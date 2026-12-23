@@ -11,6 +11,7 @@ import { FieldPreview } from './FieldPreview';
 import { FieldTypeSettings } from './FieldTypeSettings';
 import { FieldMoveControls } from './FieldMoveControls';
 import { FieldJumpsEditor } from './FieldJumpsEditor';
+import { isDivider } from '../../types/form-builder.types';
 import type { FieldOption, FormFieldInstance } from '../../types/form-builder.types';
 import { canvasCardStyle, CANVAS_CARD_BORDER } from './canvasStyle';
 
@@ -77,20 +78,25 @@ export const FieldBlock = ({
       }} />
 
       <div style={{ padding: '0px var(--space-16px) var(--space-12px)' }}>
-        <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-1">
-          <FieldTextInputs
-            title={field.label}
-            description={field.description}
-            isTextBlock={isTextBlock}
-            onTitleChange={(label) => onChange({ label })}
-            onDescriptionChange={(description) => onChange({ description })}
-          />
-          {!IS_CLASSIC && requiredControl}
-        </div>
+        {isDivider(field) ? (
+          <span className="text-sm text-muted-foreground">Разделитель</span>
+        ) : (
+          <>
+            <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-1">
+              <FieldTextInputs
+                title={field.label}
+                description={field.description}
+                isTextBlock={isTextBlock}
+                onTitleChange={(label) => onChange({ label })}
+                onDescriptionChange={(description) => onChange({ description })}
+              />
+              {!IS_CLASSIC && requiredControl}
+            </div>
 
-        <FieldPreview field={field} onOptionsChange={handleOptionsChange} />
-        <FieldTypeSettings field={field} onChange={onChange} />
-
+            <FieldPreview field={field} onOptionsChange={handleOptionsChange} />
+            <FieldTypeSettings field={field} onChange={onChange} />
+          </>
+        )}
         <hr
           style={{
             border: 'none',

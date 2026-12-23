@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 import { LEGAL } from '../../config/legal';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { InfoCircleOutlined } from '../materialIcons';
+import { Info } from 'lucide-react';
 
 /**
  * The note about the platform and the complaint link, tucked behind an «i» button:
@@ -39,7 +39,7 @@ export const PublicFormInfo = () => {
       aria-expanded={open}
       onClick={phone ? () => setOpen((value) => !value) : undefined}
     >
-      <InfoCircleOutlined />
+      <Info aria-hidden />
     </UiButton>
   );
 

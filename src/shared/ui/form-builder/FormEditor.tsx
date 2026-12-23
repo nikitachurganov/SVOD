@@ -49,6 +49,7 @@ import {
 import {
   FIELD_TYPES_WITH_OPTIONS,
   PANEL_KEY_TO_FIELD_TYPE,
+  isDivider,
   isGroupCanvas,
   groupIdFromCanvas,
   type DragData,
@@ -282,7 +283,7 @@ const createDefaultOptions = (): FieldOption[] => [
   { id: crypto.randomUUID(), label: 'Вариант 2' },
 ];
 
-const createField = (type: FormFieldType): FormFieldInstance => ({
+const createField = (type: FormFieldType, fieldKey: string): FormFieldInstance => ({
   id: crypto.randomUUID(),
   type,
   label: '',
@@ -290,7 +291,7 @@ const createField = (type: FormFieldType): FormFieldInstance => ({
   required: false,
   options: needsOptions(type) ? createDefaultOptions() : undefined,
   children: type === 'group' ? [] : undefined,
-  config: getDefaultFieldConfig(type),
+  config: fieldKey === 'divider' ? { variant: 'divider' } : getDefaultFieldConfig(type),
 });
 
 // ─── Inline preview panel (multi-page) ───────────────────────────────────────
@@ -413,7 +414,7 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
         <div style={{ maxWidth: 560, margin: '48px auto', textAlign: 'center' }}>
           {endingBlocks.length > 0 ? (
             endingBlocks.map((block) => (
-              <FormTextBlock key={block.id} title={block.label} text={block.description} />
+              <FormTextBlock key={block.id} divider={isDivider(block)} title={block.label} text={block.description} />
             ))
           ) : (
             <h3>Спасибо за участие!</h3>
@@ -463,27 +464,27 @@ const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps
               }}
             >
               {!isFirst && (
-                <Button size="large" onClick={handleBack}>
+                <Button size="middle" onClick={handleBack}>
                   Назад
                 </Button>
               )}
               {!isLast && (
                 <Button
-                  size="large"
+                  size="middle"
                   type="primary"
                   onClick={handleNext}
-                  style={{ marginLeft: 'auto', minWidth: 140 }}
+                  style={{ marginLeft: 'auto' }}
                 >
                   Далее
                 </Button>
               )}
               {isLast && (
                 <Button
-                  size="large"
+                  size="middle"
                   type="primary"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  style={{ marginLeft: 'auto', minWidth: 140 }}
+                  style={{ marginLeft: 'auto' }}
                 >
                   {isSubmitting ? 'Отправка...' : 'Отправить'}
                 </Button>
@@ -846,7 +847,7 @@ export const FormEditor = ({
     (fieldKey: string) => {
       const fieldType = PANEL_KEY_TO_FIELD_TYPE[fieldKey];
       if (!fieldType) return;
-      const newField = createField(fieldType);
+      const newField = createField(fieldType, fieldKey);
       if (isMobile && toolboxGroupId) {
         if (fieldType === 'group') return; // groups do not nest
         setActivePageFields((prev) =>
@@ -898,7 +899,7 @@ export const FormEditor = ({
             source: 'panel',
             label: data.label,
             // Dragged as the same card a field moved on the canvas shows
-            field: panelFieldType ? createField(panelFieldType) : null,
+            field: panelFieldType ? createField(panelFieldType, data.fieldKey) : null,
           }
         : { source: 'canvas', fieldId: String(event.active.id) },
     );
@@ -930,7 +931,7 @@ export const FormEditor = ({
       const fieldType = PANEL_KEY_TO_FIELD_TYPE[data.fieldKey];
       if (!fieldType) return;
 
-      const newField = createField(fieldType);
+      const newField = createField(fieldType, data.fieldKey);
 
       if (isGroupCanvas(overId)) {
         if (fieldType === 'group') return;
@@ -1048,7 +1049,8 @@ export const FormEditor = ({
 
     const totalFields = pages.reduce((count, page) => {
       return count + page.fields.reduce((c, field) => {
-        if (field.type === 'group') return c + (field.children?.length ?? 0);
+        if (isDivider(field)) return c;
+        if (field.type === 'group') return c + (field.children?.filter(child => !isDivider(child)).length ?? 0);
         return c + 1;
       }, 0);
     }, 0);

@@ -151,7 +151,8 @@ async function checkFieldSizes(page, open) {
       const icon = root.querySelector('svg').getBoundingClientRect()
       const box = field.getBoundingClientRect()
       const style = getComputedStyle(field)
-      return [box.height, parseFloat(style.fontSize), box.left + field.clientLeft + parseFloat(style.paddingLeft) - icon.right]
+      // Chromium can include the padding in clientLeft/clientTop on text inputs.
+      return [box.height, parseFloat(style.fontSize), box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) - icon.right]
     })
     assert.deepEqual(search, [height, size === 'small' ? 14 : 16, size === 'small' ? 4 : 8])
     for (const name of ['textarea', 'datepicker', 'timepicker', 'daterangepicker']) {
@@ -178,7 +179,8 @@ async function checkFieldSizes(page, open) {
         assert(await input.evaluate(async el => {
           const label = el.labels[0]
           await Promise.all(label.getAnimations().map(anim => anim.finished))
-          return el.getBoundingClientRect().top + el.clientTop + parseFloat(getComputedStyle(el).paddingTop)
+          const style = getComputedStyle(el)
+          return el.getBoundingClientRect().top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)
             >= label.getBoundingClientRect().bottom
         }), name + ' label overlaps the value')
       }
@@ -233,7 +235,7 @@ async function checkFocusIndicators(page, theme, open) {
       const label = input.labels[0]
       await Promise.all(label.getAnimations().map(animation => animation.finished))
       const style = getComputedStyle(input)
-      const valueTop = input.getBoundingClientRect().top + input.clientTop + parseFloat(style.paddingTop)
+      const valueTop = input.getBoundingClientRect().top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)
       return { height: input.offsetHeight, gap: valueTop - label.getBoundingClientRect().bottom }
     })
     assert.equal(metrics.height, 64)

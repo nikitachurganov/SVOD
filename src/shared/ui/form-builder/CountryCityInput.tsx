@@ -1,3 +1,4 @@
+import { FieldDescription } from '../form-fill/SurveyText';
 import { useEffect, useMemo, useState } from 'react';
 import { Loading } from '@/shared/ui/Loading';
 import { Select } from '@/components/ui/fields/select';
@@ -213,11 +214,7 @@ export const CountryCityInput = ({
         </div>
       </div>
 
-      {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      ) : null}
+      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

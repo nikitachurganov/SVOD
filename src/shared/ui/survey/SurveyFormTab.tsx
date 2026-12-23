@@ -1,3 +1,4 @@
+import { isDivider } from '../../types/form-builder.types';
 import { useMemo, useState } from 'react';
 import { AppCard } from '@/shared/ui/AppCard';
 import { Empty } from '@/components/ui/display';
@@ -94,6 +95,7 @@ const OutlineRows = ({ items }: { items: OutlineItem[] }) => (
         );
       }
       if (item.kind === 'text') {
+        if (isDivider(item.field)) return <li key={key}><hr className="app-form-divider" aria-label="Разделитель" /></li>;
         return (
           <li key={key} className="survey-form-outline__row survey-form-outline__row--text">
             <span className="survey-form-outline__num" aria-hidden="true" />

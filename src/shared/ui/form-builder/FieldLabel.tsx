@@ -1,3 +1,4 @@
+import { SurveyText } from '../form-fill/SurveyText';
 interface FieldLabelProps {
   label: string;
   required?: boolean;
@@ -15,7 +16,7 @@ export const FieldLabel = ({ label, required, htmlFor, question }: FieldLabelPro
   const className = question ? 'app-field-label app-field-label--question' : 'app-field-label';
   const inner = (
     <>
-      <span>{label}</span>
+      <span><SurveyText>{label}</SurveyText></span>
       {required && (
         <span className="app-field-label__required" aria-hidden>
           *

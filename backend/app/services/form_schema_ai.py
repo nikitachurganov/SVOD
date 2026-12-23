@@ -78,6 +78,8 @@ def _compact_field(raw: Any) -> dict[str, Any] | None:
     config = raw.get("config")
     if raw.get("type") in ("rating", "location") and isinstance(config, dict):
         out["config"] = config
+    if raw.get("type") == "textBlock" and isinstance(config, dict) and config.get("variant") == "divider":
+        out["config"] = {"variant": "divider"}
     children = raw.get("children")
     if isinstance(children, list) and children:
         out["children"] = [c for c in (_compact_field(ch) for ch in children) if c]
@@ -185,7 +187,9 @@ def _sanitize_field(
     if field_type == "textBlock":
         text = _str(raw.get("description") or raw.get("placeholder"), _MAX_TEXT_BLOCK)
         title = _clean_label(raw.get("label"))
-        if not (title or text):
+        config = raw.get("config")
+        divider = isinstance(config, dict) and config.get("variant") == "divider"
+        if not (title or text or divider):
             return None
         block: dict[str, Any] = {
             "type": "textBlock",
@@ -193,6 +197,8 @@ def _sanitize_field(
             "placeholder": text or None,
             "required": False,
         }
+        if divider:
+            block.update(label="", placeholder=None, config={"variant": "divider"})
         raw_id = raw.get("id")
         if isinstance(raw_id, str) and raw_id in known_ids and raw_id not in used_ids:
             block["id"] = raw_id

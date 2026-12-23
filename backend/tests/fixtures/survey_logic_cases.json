@@ -215,6 +215,21 @@
       "shown": ["q1", "q4"]
     },
     {
+      "name": "a divider alone does not keep a conditional page visible",
+      "pages": [
+        {"id": "p1", "fields": [{"id": "a", "type": "yesNo"}]},
+        {"id": "p2", "fields": [
+          {"id": "line", "type": "textBlock", "config": {"variant": "divider"}},
+          {"id": "detail", "type": "shortText", "config": {"logic": {"show": [{"conditions": [{"fieldId": "a", "operator": "eq", "value": "yes"}]}]}}}
+        ]},
+        {"id": "p3", "fields": [{"id": "b", "type": "shortText"}]}
+      ],
+      "answers": {"a": "no"},
+      "path": ["p1", "p3"],
+      "ending": null,
+      "shown": ["a", "line", "b"]
+    },
+    {
       "name": "checkbox jumps are not used",
       "pages": [
         {"id": "p1", "fields": [{"id": "c", "type": "checkbox", "options": [{"id": "a", "label": "A"}], "config": {"jumps": {"a": "end"}}}]},

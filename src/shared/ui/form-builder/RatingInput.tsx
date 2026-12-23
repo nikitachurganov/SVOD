@@ -1,3 +1,4 @@
+import { FieldDescription } from '../form-fill/SurveyText';
 import { useEffect } from 'react';
 import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
 import { AppButton as Button } from '@/shared/ui/AppButton';
@@ -108,29 +109,29 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
       case 'numeric_scale':
         return (
           <div>
-            <Radio.Group
-              value={current?.value}
-              disabled={config.disabled}
-              onChange={(event) => handleChange(Number(event.target.value))}
-            >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-8px)' }}>
-                {config.leftLabel ? (
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
-                    {config.leftLabel}
-                  </span>
-                ) : null}
-                {numericOptions.map((option) => (
-                  <Radio.Button key={option} value={option} className="app-rating-button">
-                    {option}
-                  </Radio.Button>
-                ))}
-                {config.rightLabel ? (
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
-                    {config.rightLabel}
-                  </span>
-                ) : null}
+            <div className="app-rating-scroll">
+              <div className="app-rating-scale">
+                <Radio.Group
+                  aria-label={field.label || 'Оценка по шкале'}
+                  orientation="horizontal"
+                  value={current?.value}
+                  disabled={config.disabled}
+                  onChange={(event) => handleChange(Number(event.target.value))}
+                >
+                  {numericOptions.map(option => (
+                    <Radio.Button key={option} value={option} className="app-rating-button">
+                      {option}
+                    </Radio.Button>
+                  ))}
+                </Radio.Group>
+                {(config.leftLabel || config.rightLabel) && (
+                  <div className="app-rating-labels">
+                    <span>{config.leftLabel}</span>
+                    <span>{config.rightLabel}</span>
+                  </div>
+                )}
               </div>
-            </Radio.Group>
+            </div>
             {config.showValue && current ? (
               <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginTop: 'var(--space-8px)' }}>
                 Выбрано: {current.value}
@@ -164,11 +165,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
         />
       )}
       {renderControl()}
-      {field.description && !hideMeta ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      ) : null}
+      {!hideMeta && <FieldDescription text={field.description} />}
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

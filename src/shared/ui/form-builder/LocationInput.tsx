@@ -1,3 +1,4 @@
+import { FieldDescription } from '../form-fill/SurveyText';
 import { useMemo, useState } from 'react';
 import { AutoComplete, Select } from '@/components/ui/fields/select';
 import type { FormFieldInstance } from '../../types/form-builder.types';
@@ -245,11 +246,7 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
         <div>{renderCityControl()}</div>
       ) : null}
 
-      {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      ) : null}
+      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

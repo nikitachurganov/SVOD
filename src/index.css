@@ -835,53 +835,6 @@ html:where([data-keyboard]) .workspace-switcher:has(:focus-visible) {
   margin-left: 0.125rem;
 }
 
-.app-form-field-group {
-  margin-bottom: var(--app-space-6, 1.5rem);
-  border: 1px solid var(--app-border);
-  border-radius: var(--radius-xs);
-  background: var(--app-surface);
-  overflow: hidden;
-}
-
-.app-form-field-group__header {
-  padding: var(--app-space-4, 0.75rem) var(--app-space-5, 1rem);
-  border-bottom: 1px solid var(--app-border);
-  background: var(--app-surface-elevated);
-}
-
-.app-form-field-group__title {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.29;
-  letter-spacing: 0.16px;
-  color: var(--app-text);
-}
-
-.app-form-field-group__description {
-  margin: 0;
-  padding: var(--app-space-3, 0.5rem) var(--app-space-5, 1rem) var(--app-space-4, 0.75rem);
-  font-size: 0.875rem;
-  line-height: 1.43;
-  color: var(--app-text-secondary);
-  border-bottom: 1px solid var(--app-border);
-}
-
-.app-form-field-group__body {
-  padding: var(--app-space-5, 1rem);
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-5, 1rem);
-}
-
-.app-form-field-group__empty {
-  margin: 0;
-  font-size: 0.75rem;
-  font-style: italic;
-  color: var(--app-text-secondary);
-}
-
-/* Text without a question: greeting, instruction, section note */
 .app-form-text-block {
   margin-bottom: var(--app-space-6, 1.5rem);
 }
@@ -2376,20 +2329,6 @@ html:where([data-keyboard]) button.survey-type-tag:focus-visible {
   padding: var(--space-24px);
 }
 
-.app-form-fill__progress {
-  margin-bottom: var(--space-16px);
-}
-
-.app-form-fill__progress-label {
-  margin: 0 0 var(--space-8px);
-  color: var(--app-text-secondary);
-  font-size: 0.75rem;
-}
-
-.app-form-fill__steps {
-  margin-top: var(--space-4px);
-}
-
 .app-form-fill__actions {
   position: sticky;
   bottom: 0;
@@ -2458,7 +2397,7 @@ html:where([data-keyboard]) button.survey-type-tag:focus-visible {
   text-decoration: underline;
 }
 
-/* Top bar of the public form: the service logo, and the page number and title next to it */
+/* Top bar of the public form */
 .app-form-fill__header {
   flex-shrink: 0;
   background: var(--app-surface);
@@ -2487,18 +2426,6 @@ html[data-theme='dark'] .app-form-fill__logo {
   content: url('./assets/logo-dark.svg');
 }
 
-.app-form-fill__header-page {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--app-text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Field titles while filling in: one size up from the base label and in the main text colour */
 .app-form-fill .app-field-label {
   color: var(--app-text);
@@ -2518,24 +2445,8 @@ html[data-theme='dark'] .app-form-fill__logo {
     padding-right: var(--space-16px);
   }
 
-  /* On a phone the bar takes two lines: the logo, then the page number and title under it */
-  .app-form-fill__header-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: var(--space-4px);
-    padding-top: var(--space-12px);
-    padding-bottom: var(--space-12px);
-  }
-
-  .app-form-fill__header-page {
-    max-width: 100%;
-    text-align: left;
-  }
-
-  .app-form-fill__actions-inner [data-slot="button"] {
-    flex: 1;
-    min-width: 120px;
+  .public-form-flow__submit-bar [data-slot="button"] {
+    flex: 1 0 auto;
   }
 }
 
@@ -2602,7 +2513,7 @@ html[data-theme='dark'] .app-form-fill__logo {
   align-items: center;
 }
 
-/* «Назад» on the left, the main action on the right — also when «Назад» is absent */
+.public-form-flow__submit-bar > :last-child { margin-inline-start: auto; }
 
 .public-form-flow--fill .app-form-fill__actions {
   position: sticky;
@@ -2647,7 +2558,7 @@ html[data-theme='dark'] .app-form-fill__logo {
 
 .app-choice-field__card {
   background: var(--app-surface);
-  border: 1px solid var(--app-border-secondary);
+  border: 0;
   border-radius: var(--radius-sm);
   min-height: 38px;
   padding: var(--space-8px) var(--space-12px);
@@ -2665,8 +2576,11 @@ html[data-theme='dark'] .app-form-fill__logo {
 }
 
 /* In the form being filled in, the option cards sit on the page itself */
-.app-form-fill .app-choice-field__card {
-  background: var(--app-bg);
+.app-response-fields .app-choice-field__card {
+  background: var(--app-input-bg);
+}
+.app-response-fields .app-choice-field__card--selected {
+  background: var(--app-surface-selected);
 }
 
 .app-choice-field__row {
@@ -2703,7 +2617,8 @@ html[data-theme='dark'] .app-form-fill__logo {
   font-size: var(--text-sm);
   line-height: 22px;
   color: var(--app-text);
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .app-choice-field .sv-choice.app-rating-button,

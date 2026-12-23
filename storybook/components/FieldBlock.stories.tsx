@@ -83,6 +83,13 @@ export const FirstQuestion: StoryObj<typeof meta> = {
   render: () => <QuestionExample initial={firstQuestion} />,
 };
 
+export const Divider: StoryObj<typeof meta> = {
+  name: 'Разделитель',
+  render: () => <QuestionExample initial={{
+    id: 'section-line', type: 'textBlock', label: '', description: '', required: false, config: { variant: 'divider' },
+  }} />,
+};
+
 export const DropdownOptions: StoryObj<typeof meta> = {
   name: 'Редактирование вариантов выпадающего списка',
   render: () => <QuestionExample initial={{

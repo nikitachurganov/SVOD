@@ -9,6 +9,7 @@ import { createForm, onFormValuesChange } from '@formily/core';
 
 import type { FormStoreInstance } from '../../hooks/formStore.types';
 import type { FormFieldInstance, FormPageInstance } from '../../types/form-builder.types';
+import { isDivider } from '../../types/form-builder.types';
 import { collectFieldIds } from '../../formily/collectFieldIds';
 import { LazyFormilyFormRenderer } from '../../formily/lazyFormilyFormRenderer';
 import { pageToFormilySchema } from '../../formily/schemaMapper';
@@ -36,7 +37,7 @@ function visibleFields(fields: FormFieldInstance[], shown: Set<string>): FormFie
   for (const field of fields) {
     if (field.type === 'group') {
       const children = visibleFields(field.children ?? [], shown);
-      if (children.length) visible.push({ ...field, children });
+      if (children.some(child => !isDivider(child))) visible.push({ ...field, children });
     } else if (shown.has(field.id)) {
       visible.push(field);
     }

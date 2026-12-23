@@ -1,7 +1,9 @@
+import { InputNumber } from '@/components/ui/fields/text';
+import { RatingInput } from './RatingInput';
 import { Input } from '@/components/ui/input';
 import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
 import { OptionsSelect } from '@/shared/ui/OptionsSelect';
-import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
+import { Radio } from '@/components/ui/fields/choices';
 import { FileInput } from '@/components/ui/fields/upload';
 import { DatePicker, TimePicker } from '@/components/ui/pickers';
 import { FieldOptionsEditor } from './FieldOptionsEditor';
@@ -80,22 +82,14 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
 
     case 'yesNo':
       return (
-        <Radio.Group name={`${prefix}-yesno`} disabled value="">
+        <Radio.Group className="app-yes-no" name={`${prefix}-yesno`} disabled value="">
           <Radio value="yes">Да</Radio>
           <Radio value="no">Нет</Radio>
         </Radio.Group>
       );
 
     case 'number':
-      return (
-        <Input
-          id={`${prefix}-number`}
-          disabled
-          type="number"
-          placeholder="Число"
-          value=""
-        />
-      );
+      return <InputNumber disabled placeholder="Число" />;
 
     case 'fullName':
       return (
@@ -194,11 +188,7 @@ export const FieldPreview = ({ field, onOptionsChange }: FieldPreviewProps) => {
       );
 
     case 'rating':
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
-          <Rate disabled count={5} />
-          <Slider disabled min={1} max={5} />
-        </div>
-      );
+      return <RatingInput hideMeta field={{ ...field, config: { ...field.config, disabled: true } }}
+        value={undefined} onChange={() => {}} />;
   }
 };

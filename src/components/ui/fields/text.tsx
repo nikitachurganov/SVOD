@@ -93,7 +93,9 @@ export const Input = Object.assign(TextField, {
 });
 
 type NumericProps = Omit<ComponentProps<'input'>, 'size' | 'value' | 'onChange' | 'min' | 'max'> & {
-  value?: number | null;
+  value?: number | string | null;
+  /** Keep exact digits for survey answers, including values beyond Number.MAX_SAFE_INTEGER. */
+  onRawChange?: (text: string) => void;
   min?: number;
   max?: number;
   size?: FieldSize;
@@ -105,7 +107,7 @@ type NumericProps = Omit<ComponentProps<'input'>, 'size' | 'value' | 'onChange' 
   onPressEnter?: () => void;
 };
 
-export function InputNumber({ value, onChange, min, max, size, controls = true, suffix, precision, onInvalidDraft, onPressEnter, className, style, ...props }: NumericProps) {
+export function InputNumber({ value, onChange, onRawChange, min, max, size, controls = true, suffix, precision, onInvalidDraft, onPressEnter, className, style, ...props }: NumericProps) {
   const [draft, setDraft] = useState<string>();
   const normalize = (raw: string) => {
     if (!raw) return null;
@@ -119,6 +121,7 @@ export function InputNumber({ value, onChange, min, max, size, controls = true, 
       onChange={event => {
         const raw = event.currentTarget.value;
         setDraft(raw);
+        onRawChange?.(raw);
         if (!event.currentTarget.validity.badInput) onChange?.(normalize(raw));
       }}
       onBlur={event => {

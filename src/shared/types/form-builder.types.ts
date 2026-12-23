@@ -91,7 +91,18 @@ export const PANEL_KEY_TO_FIELD_TYPE: Readonly<Partial<Record<string, FormFieldT
   location: 'location',
   rating: 'rating',
   textBlock: 'textBlock',
+  divider: 'textBlock',
 } as const;
+
+/** Separators are static blocks, never questions or submitted answers. */
+export const isDivider = (field?: { type: string; config?: Record<string, unknown> }) =>
+  field?.type === 'textBlock' && field.config?.variant === 'divider';
+
+export const needsGroupDivider = (fields: FormFieldInstance[], index: number) => {
+  const group = fields[index];
+  return group.type === 'group' && Boolean(group.children?.length) && index < fields.length - 1
+    && !isDivider(group.children?.at(-1)) && !isDivider(fields[index + 1]);
+};
 
 /** Human-readable labels for each field type */
 export const FIELD_TYPE_LABELS: Readonly<Record<FormFieldType, string>> = {

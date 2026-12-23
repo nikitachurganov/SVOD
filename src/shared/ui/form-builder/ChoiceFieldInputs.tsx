@@ -1,3 +1,4 @@
+import { SurveyText } from '../form-fill/SurveyText';
 import { Input } from '@/components/ui/input';
 import { Checkbox, Radio } from '@/components/ui/fields/choices';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -90,7 +91,7 @@ const ChoiceOptionCard = ({
           {control}
         </span>
 
-        <span className="app-choice-field__label">{label}</span>
+        <span className="app-choice-field__label"><SurveyText>{label}</SurveyText></span>
       </div>
 
       {showInlineOtherInput ? (

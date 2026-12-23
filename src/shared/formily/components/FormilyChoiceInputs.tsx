@@ -1,6 +1,7 @@
+import { FieldDescription } from '../../ui/form-fill/SurveyText';
 import { useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/fields/select';
+import { OptionsSelect as Select } from '@/shared/ui/OptionsSelect';
 import { useField } from '@formily/react';
 import type { Field } from '@formily/core';
 import type { FormFieldInstance } from '../../types/form-builder.types';
@@ -40,11 +41,7 @@ export const FormilyRadioChoice = ({ fieldMeta }: FormilyRadioChoiceProps) => {
         error={error === 'Укажите свой вариант' ? undefined : error}
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
-      {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {fieldMeta.description}
-        </div>
-      ) : null}
+      <FieldDescription text={fieldMeta.description} />
     </div>
   );
 };
@@ -73,11 +70,7 @@ export const FormilyCheckboxChoice = ({ fieldMeta }: FormilyCheckboxChoiceProps)
         error={error === 'Укажите свой вариант' ? undefined : error}
         otherError={error === 'Укажите свой вариант' ? error : undefined}
       />
-      {fieldMeta.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {fieldMeta.description}
-        </div>
-      ) : null}
+      <FieldDescription text={fieldMeta.description} />
     </div>
   );
 };
@@ -119,7 +112,8 @@ export const FormilyDropdownChoice = ({ fieldMeta }: FormilyDropdownChoiceProps)
         }}
         options={options.map((opt) => ({ label: opt.label, value: opt.id }))}
         style={{ width: '100%' }}
-        allowClear
+        aria-label={fieldMeta.label}
+        aria-invalid={Boolean(error)}
       />
       {showOtherInput && (
         <Input
@@ -131,6 +125,7 @@ export const FormilyDropdownChoice = ({ fieldMeta }: FormilyDropdownChoiceProps)
           style={{ marginTop: 'var(--space-8px)' }}
         />
       )}
+      <FieldDescription text={fieldMeta.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

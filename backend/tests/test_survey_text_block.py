@@ -43,6 +43,14 @@ class SanitizerTests(unittest.TestCase):
         self.assertEqual(field["placeholder"], "Первый абзац.\n\nВторой.")
         self.assertFalse(field["required"])
 
+    def test_divider_survives_survey_edit_without_becoming_a_question(self):
+        divider = {"id": "line", "type": "textBlock", "config": {"variant": "divider"}}
+        result = _sanitize(forms_ai._compact_field(divider), known={"line"})
+        self.assertEqual(result["config"], divider["config"])
+        self.assertEqual(result["id"], "line")
+        self.assertFalse(result["required"])
+        self.assertEqual(survey_methodology_service.count_questions([{"fields": [result]}]), 0)
+
     def test_empty_text_block_is_dropped(self):
         self.assertIsNone(_sanitize({"type": "textBlock", "label": "", "description": " "}))
 

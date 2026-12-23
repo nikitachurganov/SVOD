@@ -250,7 +250,8 @@ export function surveyPath(pages: LogicPage[], answers: Answers): SurveyPath {
     for (const field of leafFields(page.fields)) {
       const logic = questionLogic(field);
       if (logic.show.length && !logic.show.some(matches)) continue;
-      visible = true;
+      // A decorative separator alone must not create an empty step.
+      if (field.type !== 'textBlock' || field.config?.variant !== 'divider') visible = true;
       if (!field.id) continue;
       path.shown.add(field.id);
       sources.set(field.id, field);

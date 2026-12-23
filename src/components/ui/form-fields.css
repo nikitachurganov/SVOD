@@ -48,7 +48,7 @@ html[data-design='new'] {
     }
 
     > textarea.sv-field {
-      padding-block-end: calc(var(--input-lg-height) - var(--space-20px) - var(--space-8px) - var(--text-base--line-height) - 2 * var(--size-1)) !important;
+      padding-block-end: calc(var(--input-lg-height) - var(--space-20px) - var(--space-8px) - var(--text-base--line-height)) !important;
     }
 
     &:not(:focus-within):not(:has([data-open=true])):has(:placeholder-shown, .app-phone-input--placeholder, [data-placeholder]:not([data-state='open'])) {
@@ -94,14 +94,13 @@ html[data-design='new'] {
 }
 
 html .sv-field {
-  border: var(--size-1) solid var(--app-border);
+  border: 0;
   background: var(--field-background, var(--app-input-bg));
   color: var(--app-text);
   box-shadow: none;
-  transition: background-color .15s, border-color .15s;
+  transition: background-color .15s;
 
   &[data-field-background=gray] {
-    border-color: var(--field-background);
     --field-background-hover: var(--surface-02-pressed);
   }
   &::placeholder, &[data-placeholder] [data-slot=select-value], input::placeholder, [data-placeholder=true] {
@@ -110,25 +109,19 @@ html .sv-field {
   }
   &:hover {
     background-color: var(--field-background-hover, var(--app-field-hover-bg));
-    border-color: var(--app-border-strong);
   }
   &:is(:focus-within, [data-state=open], [data-open=true]) {
-    border-color: var(--app-border);
     background-color: var(--app-input-bg);
     outline: none;
   }
-  &:is([aria-invalid=true], :has(input[aria-invalid=true])) { border-color: var(--semantic-border-danger); }
+  &:is([aria-invalid=true], :has(input[aria-invalid=true])) { box-shadow: inset 0 0 0 var(--size-1) var(--semantic-border-danger); }
   &:is(:disabled, :has(input:disabled), :has(> div > button:first-child:disabled)) {
     background: var(--surface-disabled);
     color: var(--app-text-disabled);
-    border-color: var(--app-border-secondary);
     cursor: not-allowed;
   }
 }
 
-html[data-keyboard] .sv-field:focus-within:not([aria-invalid=true], :has(input[aria-invalid=true])) {
-  border-color: var(--app-field-focus-border);
-}
 html[data-keyboard] .sv-field:focus-within, .sv-choice:has(.sv-choice-icon:focus-visible), .sv-choice:focus-visible, .sv-switch:focus-visible {
   outline: var(--size-2) solid var(--app-field-focus-border);
   outline-offset: var(--size-2);
@@ -188,12 +181,13 @@ textarea.sv-textarea[data-slot] {
 .sv-combo[data-open=true] .sv-chevron { transform: rotate(180deg); }
 .sv-field-popup {
   max-width: calc(100vw - 16px);
-  max-height: min(60vh, var(--radix-popover-content-available-height));
+  max-height: min(60vh, var(--radix-popover-content-available-height, var(--radix-select-content-available-height, 60vh)));
   overflow: auto;
+  &[data-slot=select-content] { overflow: hidden; }
   border: var(--size-1) solid var(--app-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--input-md-radius);
   padding: var(--size-4);
-  box-shadow: var(--app-menu-shadow);
+  box-shadow: var(--app-elevation-1);
   font-size: var(--text-sm);
   outline: none;
   overscroll-behavior: contain;
@@ -226,18 +220,15 @@ textarea.sv-textarea[data-slot] {
 .sv-calendar {
   width: min(280px, calc(100vw - 44px));
   & header { display: flex; gap: var(--size-4); margin-bottom: var(--size-8); }
-  & header button { width: var(--size-36); }
-  & select {
-    background: var(--app-input-bg);
-    border: var(--size-1) solid var(--app-border);
-    border-radius: var(--radius-sm);
-    color: inherit;
+  & header button:not(.sv-field) { width: var(--size-36); }
+  & header .sv-field {
     min-width: 0;
-    flex: auto;
-    padding: var(--size-4);
-    height: var(--size-36);
-    text-transform: capitalize;
+    justify-content: space-between;
+    font-size: var(--text-sm);
+    background-color: var(--surface-02-default);
   }
+  & .sv-calendar-month { flex: 1; text-transform: capitalize; }
+  & .sv-calendar-year { flex: 0 0 84px; }
 }
 .sv-days {
   display: grid;
@@ -259,8 +250,9 @@ textarea.sv-textarea[data-slot] {
   border-radius: var(--radius-sm);
   &:enabled:hover { background: var(--app-field-hover-bg); }
   &[aria-pressed=true]:enabled {
-    background: var(--primitive-background-brand);
-    color: var(--semantic-icon-always-light-primary);
+    background: var(--app-surface-selected);
+    color: var(--app-primary);
+    font-weight: 600;
   }
 }
 .sv-box.sv-period {
@@ -380,5 +372,84 @@ textarea.sv-textarea[data-slot] {
 .sv-file { display: flex; justify-content: space-between; padding-block: var(--size-8); overflow-wrap: anywhere; }
 .sv-form-item { margin-bottom: var(--size-20); min-width: 0; }
 .sv-form-item-label { margin-bottom: var(--size-8); color: var(--app-text); font-size: var(--text-sm); }
-.sv-form-error, .sv-form-extra { font-size: var(--text-sm); margin-top: var(--size-4); color: var(--app-text-secondary); }
+.sv-form-error, .sv-form-extra { line-height: 1.3; font-size: var(--text-sm); margin-top: var(--size-4); color: var(--app-text-secondary); }
 .sv-form-error, .sv-form-item-label [aria-hidden] { color: var(--app-text-error); }
+
+/* Respondent controls are shared by the public form and both editors. */
+.sv-select-clearable [data-slot=select-value] { padding-inline-end: var(--size-24); }
+.app-response-fields, .app-form-fill__inner {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: manual;
+}
+.app-response-fields .app-field-label > span:first-child { min-width: 0; }
+.app-question-group {
+  margin-bottom: var(--size-16);
+  & h3 { margin: 0; font-size: var(--text-lg); line-height: 1.3; font-weight: 600; color: var(--app-text); }
+  & p { margin-bottom: 0; white-space: pre-line; }
+}
+.app-form-divider {
+  border: none;
+  border-top: var(--size-1) solid var(--app-border);
+  margin: var(--size-24) 0;
+}
+.sv-choice-group.app-yes-no {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--size-8);
+  & .sv-choice {
+    min-height: var(--input-md-height);
+    padding-inline: var(--input-md-padding);
+    border-radius: var(--input-md-radius);
+    background-color: var(--app-input-bg);
+  }
+  & .sv-choice:hover { background-color: var(--app-field-hover-bg); }
+  & .sv-choice:has([data-state=checked]) { background-color: var(--app-surface-selected); }
+}
+.app-rating-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
+  padding: var(--size-4);
+  margin-inline: calc(-1 * var(--size-4));
+  box-sizing: content-box;
+}
+.app-rating-scale {
+  width: max-content;
+  & .sv-choice-group {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--size-8);
+  }
+  & .app-rating-button { flex: none; padding-inline: var(--size-8); }
+}
+.app-rating-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--size-8);
+  width: 0;
+  min-width: 100%;
+  margin-top: var(--size-8);
+  color: var(--app-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  & span { min-width: 0; overflow-wrap: anywhere; }
+  & span:last-child { text-align: end; }
+}
+
+.app-long-word {
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: manual;
+  vertical-align: top;
+}
+.app-response-fields .sv-form-extra {
+  margin-top: var(--size-4);
+  line-height: 1.3;
+  color: var(--app-text-secondary);
+  white-space: pre-line;
+}

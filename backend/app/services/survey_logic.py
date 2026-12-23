@@ -173,7 +173,9 @@ def _evaluate(pages: Any, answers: dict[str, Any]) -> tuple[list[int], int | Non
             show = _rules(logic, "show")
             if show and not any(map(matches, show)):
                 continue
-            visible = True
+            config = field.get("config")
+            if not (field.get("type") == "textBlock" and isinstance(config, dict) and config.get("variant") == "divider"):
+                visible = True
             fid = field.get("id")
             if not isinstance(fid, str):
                 continue

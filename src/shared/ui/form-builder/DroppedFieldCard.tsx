@@ -11,6 +11,7 @@ import { FieldRenderer } from './FieldRenderer';
 import { GroupBlock } from './GroupBlock';
 import {
   FIELD_TYPE_LABELS,
+  isDivider,
   type CanvasDragData,
   type FormFieldInstance,
 } from '../../types/form-builder.types';
@@ -190,14 +191,14 @@ export const CanvasDragPreview = ({ children }: { children: ReactNode }) => {
 export const CanvasFieldOverlay = ({ field }: CanvasFieldOverlayProps) => {
   return (
     <CanvasDragPreview>
-      <div>
+      {isDivider(field) ? <span>Разделитель</span> : <div>
         <span style={{ fontWeight: 600, fontSize: '1rem', display: 'block' }}>
           {field.label || 'Поле'}
         </span>
         <span style={{ color: 'var(--app-text-secondary)', fontSize: '0.75rem' }}>
           {FIELD_TYPE_LABELS[field.type]}
         </span>
-      </div>
+      </div>}
       <FieldRenderer field={field} />
     </CanvasDragPreview>
   );

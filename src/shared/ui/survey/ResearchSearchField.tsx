@@ -28,7 +28,7 @@ export const ResearchSearchField = ({
   return (
     <div className={cn('sv-search relative min-w-0', controlSizes[fieldSize], className)} role="search" aria-label={label ?? 'Поиск тестов'}>
       <Search
-        className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground start-[calc(var(--app-field-padding)+1px)]"
+        className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground start-[var(--app-field-padding)]"
         aria-hidden="true"
       />
       <Input

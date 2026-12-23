@@ -1,3 +1,4 @@
+import { FieldDescription } from '../form-fill/SurveyText';
 import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import type { FormFieldInstance } from '../../types/form-builder.types';
@@ -50,11 +51,7 @@ export const AddressSuggestInput = ({ field, value, onChange, error }: AddressSu
         placeholder={config.placeholder ?? 'Введите адрес'}
         aria-invalid={Boolean(error)}
       />
-      {field.description ? (
-        <div style={{ color: 'var(--app-text-helper)', fontSize: '0.75rem', marginTop: 'var(--space-8px)' }}>
-          {field.description}
-        </div>
-      ) : null}
+      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

@@ -19,7 +19,7 @@ export const FormilyFormRenderer = ({
 
   return (
     <FormProvider form={form}>
-      <form className="sv-form" noValidate onSubmit={event => event.preventDefault()}>
+      <form className="sv-form app-response-fields" noValidate onSubmit={event => event.preventDefault()}>
         <SchemaField schema={schema} />
       </form>
     </FormProvider>

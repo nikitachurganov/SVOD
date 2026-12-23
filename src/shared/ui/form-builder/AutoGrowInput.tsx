@@ -46,7 +46,7 @@ export const AutoGrowInput = ({
   return (
     <textarea
       {...rest}
-      className={background ? cn('sv-field min-h-[var(--app-field-height)] px-[var(--app-field-padding)] py-[max(0px,calc((var(--app-field-height)-1lh-2px)/2))]', controlSizes[size], className) : className}
+      className={background ? cn('sv-field min-h-[var(--app-field-height)] px-[var(--app-field-padding)] py-[max(0px,calc((var(--app-field-height)-1lh)/2))]', controlSizes[size], className) : className}
       data-size={background ? size : undefined}
       data-field-background={background}
       ref={setElement}

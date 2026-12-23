@@ -1,3 +1,5 @@
+import { SurveyText } from '../shared/ui/form-fill/SurveyText';
+import { isDivider } from '../shared/types/form-builder.types';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tag } from '@/components/ui/tag';
 import { statusTone } from '@/shared/ui/statusTone';
@@ -108,13 +110,6 @@ export const PublicSurveyPage = ({
   const pages = useMemo(() => (survey ? pagesPayloadToInstances(survey.pages) : []), [survey]);
   const nav = useSurveyNavigation(pages);
   const hasQuestions = nav.current >= 0;
-
-  // A first page made only of text blocks is the greeting: it is not numbered in the progress line
-  const firstShown = surveyPath(pages, {}).pages[0];
-  const hasWelcomePage =
-    firstShown !== undefined &&
-    pages[firstShown].fields.every((field) => field.type === 'textBlock');
-  const welcomeOffset = hasWelcomePage ? 1 : 0;
 
   const currentPage = hasQuestions ? pages[nav.current] : undefined;
   const isFirst = nav.isFirst;
@@ -249,7 +244,7 @@ export const PublicSurveyPage = ({
           <div style={{ maxWidth: 560, width: '100%', padding: '0 var(--space-16px)', textAlign: 'center' }}>
             <CheckCircleFilled style={{ color: 'var(--app-success)', fontSize: 56, marginBottom: 'var(--space-16px)' }} />
             {endingBlocks.map((block) => (
-              <FormTextBlock key={block.id} title={block.label} text={block.description} />
+              <FormTextBlock key={block.id} divider={isDivider(block)} title={block.label} text={block.description} />
             ))}
             {preview && (
               <p style={{ color: 'var(--app-text-secondary)', fontSize: 13, marginTop: 'var(--space-16px)' }}>
@@ -298,16 +293,16 @@ export const PublicSurveyPage = ({
   const actions = (
     <div className="public-form-flow__submit-bar">
       {!isFirst && (
-        <Button size="large" onClick={handlePrev}>
+        <Button size="middle" onClick={handlePrev}>
           Назад
         </Button>
       )}
       {isLast ? (
-        <Button size="large" type="primary" onClick={() => void handleSubmit()} loading={submitting}>
+        <Button size="middle" type="primary" onClick={() => void handleSubmit()} loading={submitting}>
           {submitting ? 'Отправка…' : 'Отправить ответы'}
         </Button>
       ) : (
-        <Button size="large" type="primary" onClick={() => void handleNext()}>
+        <Button size="middle" type="primary" onClick={() => void handleNext()}>
           Далее
         </Button>
       )}
@@ -320,9 +315,6 @@ export const PublicSurveyPage = ({
       <div className="public-form-flow__fill-main">
         <FormFillWizardLayout
           contentRef={contentRef}
-          pageIndex={nav.position - welcomeOffset}
-          pageCount={nav.total - welcomeOffset}
-          pageTitle={currentPage?.title}
           notification={
             submitError ? (
               <Alert
@@ -339,9 +331,9 @@ export const PublicSurveyPage = ({
           branded={!onClose}
           info={onClose ? undefined : <PublicFormInfo />}
         >
-          <h1 className="public-form-flow__form-title">{survey?.name}</h1>
+          <h1 className="public-form-flow__form-title"><SurveyText>{survey?.name ?? ''}</SurveyText></h1>
           {isFirst && survey?.description && (
-            <p style={{ color: 'var(--app-text-secondary)' }}>{survey.description}</p>
+            <p style={{ color: 'var(--app-text-secondary)' }}><SurveyText>{survey.description}</SurveyText></p>
           )}
           {isFirst && survey?.organization_name && (
             <p style={{ color: 'var(--app-text-secondary)', fontSize: 13 }}>

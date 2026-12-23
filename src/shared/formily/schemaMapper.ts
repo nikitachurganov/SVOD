@@ -1,3 +1,4 @@
+import { isDivider, needsGroupDivider } from '../types/form-builder.types';
 import type { ISchema } from '@formily/json-schema';
 import type {
   FieldOption,
@@ -165,6 +166,7 @@ const fieldToSchemaProperty = (field: FormFieldInstance): ISchema | null => {
         ...base,
         ...optionsEnumSchema(YES_NO_OPTIONS),
         'x-component': 'Radio.Group',
+        'x-component-props': { className: 'app-yes-no' },
         'x-validator': fieldValidator(validateYesNoValue, field.required),
       } as ISchema;
 
@@ -268,7 +270,7 @@ const appendFieldsToProperties = (
   fields: FormFieldInstance[],
   properties: Record<string, ISchema>,
 ): void => {
-  for (const field of fields) {
+  for (const [index, field] of fields.entries()) {
     if (field.type === 'group') {
       properties[`__group_${field.id}`] = {
         type: 'void',
@@ -279,6 +281,11 @@ const appendFieldsToProperties = (
         },
       };
       appendFieldsToProperties(field.children ?? [], properties);
+      if (needsGroupDivider(fields, index)) {
+        properties[`__text_after_${field.id}`] = {
+          type: 'void', 'x-component': 'FormTextBlock', 'x-component-props': { divider: true },
+        };
+      }
       continue;
     }
 
@@ -290,6 +297,7 @@ const appendFieldsToProperties = (
         'x-component-props': {
           title: field.label || undefined,
           text: field.description || undefined,
+          divider: isDivider(field),
         },
       };
       continue;

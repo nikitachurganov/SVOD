@@ -50,9 +50,9 @@ function SelectTrigger({
       data-field-background={background}
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between py-2 text-sm whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between py-2 text-sm whitespace-nowrap transition-colors select-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         IS_CLASSIC
-          ? "gap-1.5 rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+          ? "outline-none gap-1.5 rounded-lg border border-input bg-transparent pr-2 pl-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
           : ["sv-field *:data-[slot=select-value]:truncate", controlBox, controlSizes[size === "sm" ? "small" : size === "default" ? "middle" : size]],
         IS_CLASSIC && (size === "sm" || size === "default" ? TRIGGER_SIZES : classicFieldSizes[size]),
         className
@@ -81,10 +81,10 @@ function SelectContent({
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}
         className={cn(
-          "relative z-[1100] max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) text-popover-foreground",
+          "relative z-[1510] max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) text-popover-foreground",
           IS_CLASSIC
             ? "min-w-36 overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 shadow-md backdrop-blur-xl backdrop-saturate-150 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
-            : "min-w-[max(9rem,var(--radix-select-trigger-width,0px))] max-w-(--radix-select-content-available-width) overflow-hidden rounded-[var(--app-field-radius)] border border-border bg-popover p-1",
+            : "sv-field-popup min-w-[max(9rem,var(--radix-select-trigger-width,0px))] max-w-(--radix-select-content-available-width) overflow-hidden bg-popover",
           className
         )}
         position={position}

@@ -1,10 +1,12 @@
+import { InputNumber } from '@/components/ui/fields/text';
+import { RatingInput } from './RatingInput';
 import { Input } from '@/components/ui/input';
 import { AutoGrowInput } from '@/shared/ui/form-builder/AutoGrowInput';
 import { OptionsSelect } from '@/shared/ui/OptionsSelect';
-import { Radio, Checkbox, Rate, Slider } from '@/components/ui/fields/choices';
+import { Radio, Checkbox } from '@/components/ui/fields/choices';
 import { FileInput } from '@/components/ui/fields/upload';
 import { DatePicker, TimePicker } from '@/components/ui/pickers';
-import { FIELD_TYPE_LABELS, type FormFieldInstance } from '../../types/form-builder.types';
+import { isDivider, FIELD_TYPE_LABELS, type FormFieldInstance } from '../../types/form-builder.types';
 
 
 interface FieldRendererProps {
@@ -81,22 +83,14 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
 
     case 'yesNo':
       return (
-        <Radio.Group name={`${prefix}-yesno`} disabled value="">
+        <Radio.Group className="app-yes-no" name={`${prefix}-yesno`} disabled value="">
           <Radio value="yes">Да</Radio>
           <Radio value="no">Нет</Radio>
         </Radio.Group>
       );
 
     case 'number':
-      return (
-        <Input
-          id={`${prefix}-number`}
-          disabled
-          type="number"
-          placeholder={FIELD_TYPE_LABELS.number}
-          value=""
-        />
-      );
+      return <InputNumber disabled placeholder="Число" />;
 
     case 'fullName':
       return (
@@ -181,6 +175,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
       );
 
     case 'textBlock':
+      if (isDivider(field)) return <hr className="app-form-divider" />;
       return (
         <div style={{ color: 'var(--app-text-secondary)', fontSize: '0.75rem', whiteSpace: 'pre-line' }}>
           {field.description || FIELD_TYPE_LABELS.textBlock}
@@ -227,11 +222,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
       );
 
     case 'rating':
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8px)' }}>
-          <Rate disabled count={5} />
-          <Slider disabled min={1} max={5} />
-        </div>
-      );
+      return <RatingInput hideMeta field={{ ...field, config: { ...field.config, disabled: true } }}
+        value={undefined} onChange={() => {}} />;
   }
 };

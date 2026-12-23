@@ -17,6 +17,7 @@ const bindings: Record<string, Binding> = {
   'actions-iconbutton--floating': ['IconButton', 'variant="floating" size="sm"'],
   'actions-aibutton': ['AiButton', 'size, loading, disabled, aria-pressed'],
   'actions-link': ['AppButton', 'type="link", href, size'],
+  'form-inputnumber': ['InputNumber', 'size, value, min, max, precision, controls, suffix. Для точного ввода чисел в опросах используйте onRawChange.'],
   'form-input': ['Input', 'size, background, placeholder, disabled, aria-invalid. Подпись через FieldLabel и htmlFor.'],
   'form-phoneinput': ['PhoneInput', 'size, background, value, onChange, status="error"'],
   'form-textarea': ['AutoGrowInput', 'multiline, background, size, value, onChange. Для фиксированного числа строк задайте fixedRows.'],
