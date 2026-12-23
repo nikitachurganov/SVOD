@@ -143,18 +143,20 @@ export const CountryCityInput = ({
       : 'Выберите город');
 
   return (
-    <div style={{ marginBottom: 'var(--space-24px)' }}>
+    <div style={{ marginBottom: 'var(--respondent-question-margin, var(--space-24px))' }}>
       <FieldLabel
+        question
         label={field.label || 'Страна и город'}
         required={field.required}
         htmlFor={`field-${field.id}-country`}
       />
+      <FieldDescription text={field.description} />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12px)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--respondent-composite-gap, var(--space-12px))' }}>
         <div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginBottom: 'var(--space-4px)' }}>
+          <label className="app-response-field-caption" htmlFor={`field-${field.id}-country`}>
             Страна
-          </div>
+          </label>
           <Select
             id={`field-${field.id}-country`}
             showSearch
@@ -175,9 +177,9 @@ export const CountryCityInput = ({
         </div>
 
         <div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginBottom: 'var(--space-4px)' }}>
+          <label className="app-response-field-caption" htmlFor={`field-${field.id}-city`}>
             Город
-          </div>
+          </label>
           <Select
             id={`field-${field.id}-city`}
             showSearch
@@ -214,7 +216,6 @@ export const CountryCityInput = ({
         </div>
       </div>
 
-      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

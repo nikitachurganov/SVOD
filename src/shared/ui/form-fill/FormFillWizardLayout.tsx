@@ -1,14 +1,14 @@
 import type { ReactNode, RefObject } from 'react';
 
 import logoUrl from '../../../assets/logo.svg';
+import './form-fill.css';
 
 export interface FormFillWizardLayoutProps {
   contentRef?: RefObject<HTMLDivElement | null>;
   notification?: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
-  /** A small control at the right end of the button row (the «about the platform» button) */
-  info?: ReactNode;
+  headerActions?: ReactNode;
   branded?: boolean;
 }
 
@@ -17,7 +17,7 @@ export const FormFillWizardLayout = ({
   notification,
   children,
   actions,
-  info,
+  headerActions,
   branded = false,
 }: FormFillWizardLayoutProps) => {
   return (
@@ -26,6 +26,7 @@ export const FormFillWizardLayout = ({
         <header className="app-form-fill__header">
           <div className="app-form-fill__header-inner">
             <img src={logoUrl} alt="СВОД" className="app-form-fill__logo" />
+            {headerActions}
           </div>
         </header>
       )}
@@ -35,11 +36,10 @@ export const FormFillWizardLayout = ({
           {children}
         </div>
       </div>
-      {actions || info ? (
+      {actions ? (
         <div className="app-form-fill__actions">
           <div className="app-form-fill__actions-inner">
             {actions}
-            {info ? <div className="app-form-fill__info">{info}</div> : null}
           </div>
         </div>
       ) : null}

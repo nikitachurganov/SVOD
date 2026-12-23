@@ -1,6 +1,6 @@
 import { SurveyText } from '../shared/ui/form-fill/SurveyText';
 import { isDivider } from '../shared/types/form-builder.types';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Tag } from '@/components/ui/tag';
 import { statusTone } from '@/shared/ui/statusTone';
 import { Result } from '@/components/ui/display';
@@ -24,6 +24,7 @@ import {
   type FormFillRendererHandle,
 } from '../shared/ui/form-fill/FormFillRenderer';
 import { FormFillWizardLayout } from '../shared/ui/form-fill/FormFillWizardLayout';
+import { PublicFormConsent } from '../shared/ui/form-fill/PublicFormConsent';
 import { PublicFormInfo } from '../shared/ui/form-fill/PublicFormInfo';
 import { useFormStore } from '../shared/hooks/useFormStore';
 import { FormTextBlock } from '../shared/formily/components/FormTextBlock';
@@ -47,13 +48,15 @@ interface PublicSurveyPageProps {
   onClose?: () => void;
 }
 
-export const PublicSurveyPage = ({
-  preview = false,
-  surveyId: surveyIdProp,
-  onClose,
-}: PublicSurveyPageProps) => {
+export const PublicSurveyPage = ({ preview = false, surveyId: surveyIdProp, onClose }: PublicSurveyPageProps) => {
   const { token, id: routeSurveyId } = useParams<{ token: string; id: string }>();
   const surveyId = surveyIdProp ?? routeSurveyId;
+  const source = preview ? surveyId : token;
+  return <PublicSurveyFill key={`${preview ? 'preview' : 'public'}:${source ?? ''}`}
+    preview={preview} surveyId={surveyId} token={token} onClose={onClose} />;
+};
+
+const PublicSurveyFill = ({ preview, surveyId, token, onClose }: PublicSurveyPageProps & { token?: string }) => {
   const navigate = useNavigate();
   const goBack = () => (onClose ? onClose() : navigate(`/surveys/${surveyId}/form`));
   const source = preview ? surveyId : token;
@@ -61,6 +64,11 @@ export const PublicSurveyPage = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+  const consentId = useId();
+  const requiresConsent = !preview && !onClose;
+  const submittingRef = useRef(false);
   /** Ending screen chosen by a jump; null shows the default thanks */
   const [endingIndex, setEndingIndex] = useState<number | null>(null);
 
@@ -109,6 +117,11 @@ export const PublicSurveyPage = ({
   // passes empty pages through and shows ending screens only after sending
   const pages = useMemo(() => (survey ? pagesPayloadToInstances(survey.pages) : []), [survey]);
   const nav = useSurveyNavigation(pages);
+  const { onValuesChange: updateNavigationValues } = nav;
+  const handleValuesChange = useCallback((values: Record<string, unknown>) => {
+    updateNavigationValues(values);
+    setConsentError(false);
+  }, [updateNavigationValues]);
   const hasQuestions = nav.current >= 0;
 
   const currentPage = hasQuestions ? pages[nav.current] : undefined;
@@ -119,12 +132,16 @@ export const PublicSurveyPage = ({
     if (survey && !onClose) document.title = survey.name;
   }, [survey, onClose]);
 
+  useEffect(() => {
+    if (consentError && !submitting) document.getElementById(consentId)?.focus();
+  }, [consentError, consentId, submitting]);
+
   const scrollToTop = () => {
     contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNext = async () => {
-    if (!currentPage) return;
+    if (!currentPage || submittingRef.current) return;
     try {
       // The author only looks through the pages: nothing has to be filled in to go on
       if (!preview) await fillRef.current?.validateFields(collectFieldIds(currentPage.fields).filter((id) => nav.shown.has(id)));
@@ -138,18 +155,21 @@ export const PublicSurveyPage = ({
       void handleSubmit();
       return;
     }
+    setConsentError(false);
     scrollToTop();
   };
 
   const handlePrev = () => {
     setSubmitError(null);
+    setConsentError(false);
     nav.goBack();
     scrollToTop();
   };
 
   const handleSubmit = useCallback(async () => {
-    if (!token && !preview) return;
+    if ((!token && !preview) || submittingRef.current) return;
     setSubmitError(null);
+    setConsentError(false);
     const raw = fillRef.current?.getFieldsValue() ?? {};
     const path = surveyPath(pages, raw);
     if (preview) {
@@ -158,20 +178,26 @@ export const PublicSurveyPage = ({
       setSubmitted(true);
       return;
     }
-    try {
-      // Only the pages on the respondent's path: required questions of other branches stay empty
-      await fillRef.current?.validateFields(
-        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)).filter((id) => path.shown.has(id)),
-      );
-    } catch {
-      scrollToTop();
-      return;
-    }
-
     if (!token) return;
-
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      try {
+        // Only the pages on the respondent's path: required questions of other branches stay empty
+        await fillRef.current?.validateFields(
+          path.pages.flatMap((index) => collectFieldIds(pages[index].fields)).filter((id) => path.shown.has(id)),
+        );
+      } catch {
+        scrollToTop();
+        return;
+      }
+
+      if (!fillRef.current) return;
+      if (requiresConsent && !cookieConsent) {
+        setConsentError(true);
+        return;
+      }
+
       const leaves = pages.flatMap((page) => collectLeafFields(page.fields));
       // Answers left on a branch the respondent turned away from are not sent
       const answers = pruneAnswers(pages, raw, serializeFormValuesWithFields(raw, leaves));
@@ -190,9 +216,10 @@ export const PublicSurveyPage = ({
         err instanceof PublicSurveyError ? err.message : 'Не удалось отправить ответы.',
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [token, preview, pages]);
+  }, [token, preview, pages, requiresConsent, cookieConsent]);
 
   const previewBar = preview && onClose ? (
     <div className="survey-preview-bar" role="status">
@@ -293,7 +320,7 @@ export const PublicSurveyPage = ({
   const actions = (
     <div className="public-form-flow__submit-bar">
       {!isFirst && (
-        <Button size="middle" onClick={handlePrev}>
+        <Button size="middle" onClick={handlePrev} disabled={submitting}>
           Назад
         </Button>
       )}
@@ -302,7 +329,7 @@ export const PublicSurveyPage = ({
           {submitting ? 'Отправка…' : 'Отправить ответы'}
         </Button>
       ) : (
-        <Button size="middle" type="primary" onClick={() => void handleNext()}>
+        <Button size="middle" type="primary" onClick={() => void handleNext()} disabled={submitting}>
           Далее
         </Button>
       )}
@@ -329,7 +356,7 @@ export const PublicSurveyPage = ({
           }
           actions={hasQuestions ? actions : undefined}
           branded={!onClose}
-          info={onClose ? undefined : <PublicFormInfo />}
+          headerActions={onClose ? undefined : <PublicFormInfo />}
         >
           <h1 className="public-form-flow__form-title"><SurveyText>{survey?.name ?? ''}</SurveyText></h1>
           {isFirst && survey?.description && (
@@ -348,21 +375,23 @@ export const PublicSurveyPage = ({
               pageIndex={nav.current}
               shown={nav.shown}
               legacyStore={formStore}
-              onValuesChange={nav.onValuesChange}
+              onValuesChange={handleValuesChange}
             />
           ) : (
             <p style={{ color: 'var(--app-text-secondary)' }}>В этом опросе пока нет вопросов.</p>
           )}
-          {hasQuestions && isLast && !onClose && (
-            <p className="public-form-flow__privacy-note">
-              Отправляя ответы, вы соглашаетесь, что мы сохраним в вашем браузере анонимный
-              идентификатор (cookie). Он нужен, чтобы отличать повторные ответы с одного устройства от
-              ответов разных людей. Имя, почту и IP-адрес мы не сохраняем. Подробнее — в{' '}
-              <a href="/legal#privacy" target="_blank" rel="noreferrer">
-                политике конфиденциальности
-              </a>
-              .
-            </p>
+          {hasQuestions && !onClose && isLast && (
+            <PublicFormConsent
+              id={consentId}
+              checked={cookieConsent}
+              required={requiresConsent}
+              invalid={consentError}
+              disabled={submitting}
+              onChange={(checked) => {
+                setCookieConsent(checked);
+                if (checked) setConsentError(false);
+              }}
+            />
           )}
         </FormFillWizardLayout>
       </div>

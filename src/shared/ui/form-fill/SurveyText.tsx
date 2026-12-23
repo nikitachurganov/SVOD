@@ -25,5 +25,5 @@ export function SurveyText({ children }: { children: string }) {
 }
 
 export function FieldDescription({ text }: { text?: string }) {
-  return text ? <div className="sv-form-extra"><SurveyText>{text}</SurveyText></div> : null;
+  return text?.trim() ? <div className="sv-form-extra app-field-description"><SurveyText>{text}</SurveyText></div> : null;
 }

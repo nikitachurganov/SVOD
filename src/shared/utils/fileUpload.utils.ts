@@ -16,11 +16,11 @@ export const getFileAccept = (type: FormFieldType): string[] => {
 export const getFileUploadPrompt = (type: FormFieldType): string => {
   switch (type) {
     case 'file_vector':
-      return 'Нажмите или перетащите векторный файл для загрузки';
+      return 'Загрузить векторный файл';
     case 'file_image':
-      return 'Нажмите или перетащите изображение для загрузки';
+      return 'Загрузить изображение';
     case 'file_document':
     default:
-      return 'Нажмите или перетащите документ для загрузки';
+      return 'Загрузить документ';
   }
 };

@@ -245,15 +245,13 @@ const fieldToSchemaProperty = (field: FormFieldInstance): ISchema | null => {
     case 'file_image':
     case 'file_document':
       return {
+        ...base,
         type: 'array',
-        title: field.label,
-        required: field.required || undefined,
-        'x-decorator': 'FormItem',
-        'x-decorator-props': { asterisk: field.required, labelWrap: true, wrapperWrap: true, colon: false },
         'x-component': 'FormilyFileUpload',
         'x-component-props': {
           fieldType: field.type,
           label: field.label,
+          description: field.description,
           required: field.required,
         },
       };

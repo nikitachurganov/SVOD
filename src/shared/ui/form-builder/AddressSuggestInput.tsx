@@ -37,12 +37,14 @@ export const AddressSuggestInput = ({ field, value, onChange, error }: AddressSu
   };
 
   return (
-    <div style={{ marginBottom: 'var(--space-24px)' }}>
+    <div style={{ marginBottom: 'var(--respondent-question-margin, var(--space-24px))' }}>
       <FieldLabel
+        question
         label={field.label || 'Адрес'}
         required={field.required}
         htmlFor={`field-${field.id}`}
       />
+      <FieldDescription text={field.description} />
       <Input
         value={query}
         disabled={config.disabled}
@@ -51,7 +53,6 @@ export const AddressSuggestInput = ({ field, value, onChange, error }: AddressSu
         placeholder={config.placeholder ?? 'Введите адрес'}
         aria-invalid={Boolean(error)}
       />
-      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

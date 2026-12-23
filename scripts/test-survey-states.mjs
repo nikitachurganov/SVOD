@@ -215,6 +215,8 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   const show = locator => locator.waitFor({ state: 'visible' });
   const dialog = page.getByRole('dialog');
   const submit = button('Отправить ответы');
+  const consent = page.getByRole('checkbox', { name: /согласен на сохранение/ });
+  const consentError = page.getByText('Подтвердите согласие, чтобы отправить ответы.', { exact: true });
   const submissions = [];
   let publicPages = survey.pages;
   let status = 200;
@@ -230,6 +232,7 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   await page.goto(base);
   await button('Предпросмотр').click();
   await show(dialog);
+  assert.equal(await consent.count(), 0);
   await submit.click();
   await show(page.getByText('Так выглядит завершение опроса'));
   assert.equal(submissions.length, 0);
@@ -325,6 +328,14 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   await screenshot('public-required');
   assert.equal(submissions.length, 0);
   await choice.click();
+  assert.equal(await consent.isChecked(), false);
+  await submit.press('Enter');
+  await show(consentError);
+  assert.equal(submissions.length, 0);
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true');
+  await page.keyboard.press('Space');
+  assert.equal(await consent.isChecked(), true);
+  await consentError.waitFor({ state: 'hidden' });
   await submit.click();
   await show(page.getByText(/Не удалось выполнить запрос/));
   assert.equal(await page.locator('.app-choice-field__card--selected').innerText(), 'Да');
@@ -333,7 +344,8 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   await show(page.getByText('Спасибо за участие!', { exact: true }));
   assert.equal(submissions.length, 2);
   assert.deepEqual(submissions[0].answers, submissions[1].answers);
-  assert.ok(submissions[1].answers['q-one']);
+  assert.deepEqual(Object.keys(submissions[1].answers), ['q-one']);
+  assert.deepEqual(Object.keys(submissions[1]).sort(), ['answers', 'duration_seconds']);
   await screenshot('public-success');
   console.log('PASS respondent: unavailable, closed, rate limit, server error, required question, retry and success');
 
@@ -347,19 +359,25 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
   const next = button('Далее');
   await next.click();
   await show(page.getByText('Выберите вариант ответа', { exact: true }));
+  assert.equal(await consent.count(), 0);
   await choice.click();
   await next.click();
+  assert.equal(await consent.isChecked(), false);
   await submit.click();
   await show(page.getByText('Выберите хотя бы один вариант', { exact: true }));
   assert.equal(submissions.length, 2);
   await button('Курьером').click();
   await button('Самовывоз').click();
+  await page.getByText(/Я согласен на сохранение/).click();
+  assert.equal(await consent.isChecked(), true);
   await button('Назад').click();
+  assert.equal(await consent.count(), 0);
   await show(choice);
   const selected = page.locator('.app-choice-field__card--selected');
   assert.equal(await selected.innerText(), 'Да');
   await next.click();
   await show(button('Курьером'));
+  assert.equal(await consent.isChecked(), true);
   assert.deepEqual(await selected.allInnerTexts(), ['Курьером', 'Самовывоз']);
   await submit.click();
   await show(page.getByText('Спасибо за участие!', { exact: true }));

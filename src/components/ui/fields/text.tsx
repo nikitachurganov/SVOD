@@ -1,6 +1,7 @@
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { IconButton } from '@/components/ui/icon-button';
 import { useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, X } from 'lucide-react';
 import { Input as PlainInput } from '../input';
 import { cn } from '@/lib/utils';
 import type { FieldSize } from '@/shared/ui/fieldSize';
@@ -99,7 +100,7 @@ type NumericProps = Omit<ComponentProps<'input'>, 'size' | 'value' | 'onChange' 
   min?: number;
   max?: number;
   size?: FieldSize;
-  controls?: boolean;
+  controls?: boolean | 'buttons';
   precision?: number;
   suffix?: ReactNode;
   onChange?: (next: number | null) => void;
@@ -109,21 +110,42 @@ type NumericProps = Omit<ComponentProps<'input'>, 'size' | 'value' | 'onChange' 
 
 export function InputNumber({ value, onChange, onRawChange, min, max, size, controls = true, suffix, precision, onInvalidDraft, onPressEnter, className, style, ...props }: NumericProps) {
   const [draft, setDraft] = useState<string>();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const step = props.step ?? (precision === 0 ? 1 : 'any');
   const normalize = (raw: string) => {
     if (!raw) return null;
     const n = Number(raw);
     return Math.max(min ?? -Infinity, Math.min(max ?? Infinity, precision === undefined ? n : Number(n.toFixed(precision))));
   };
+  const updateDraft = (raw: string, badInput = false) => {
+    setDraft(raw);
+    onRawChange?.(raw);
+    if (!badInput) onChange?.(normalize(raw));
+  };
+  const stepBy = (direction: 1 | -1) => {
+    const input = inputRef.current;
+    if (!input || input.disabled || input.readOnly) return;
+    const before = input.value;
+    // Let the browser compute the next value without changing the controlled input.
+    const stepper = input.cloneNode() as HTMLInputElement;
+    stepper.value = before;
+    if (step === 'any') {
+      stepper.step = '1';
+      // Use the current value as the step base so a fractional answer keeps its fraction.
+      if (before) {
+        stepper.defaultValue = before;
+        stepper.removeAttribute('min');
+      }
+    }
+    stepper.stepUp(direction);
+    const next = stepper.value;
+    if (next !== before && (min === undefined || stepper.valueAsNumber >= min)) updateDraft(next);
+  };
   return <InputGroup data-size={size} className={className} style={style}>
-    <InputGroupInput {...props} type="number" min={min} max={max} step={props.step ?? (precision === 0 ? 1 : 'any')}
-      className={controls ? undefined : 'sv-no-stepper'}
+    <InputGroupInput {...props} ref={inputRef} type="number" min={min} max={max} step={step}
+      className={controls === true ? undefined : 'sv-no-stepper'}
       value={draft ?? value ?? ''}
-      onChange={event => {
-        const raw = event.currentTarget.value;
-        setDraft(raw);
-        onRawChange?.(raw);
-        if (!event.currentTarget.validity.badInput) onChange?.(normalize(raw));
-      }}
+      onChange={event => updateDraft(event.currentTarget.value, event.currentTarget.validity.badInput)}
       onBlur={event => {
         setDraft(undefined);
         if (event.currentTarget.validity.badInput) onInvalidDraft?.();
@@ -141,6 +163,18 @@ export function InputNumber({ value, onChange, onRawChange, min, max, size, cont
         }
       }} />
     {suffix && <span className="sv-field-unit">{suffix}</span>}
+    {controls === 'buttons' && (
+      <span className="sv-number-stepper">
+        <IconButton variant="ghost" aria-label="Увеличить значение" disabled={props.disabled || props.readOnly}
+          onMouseDown={event => event.preventDefault()} onClick={() => stepBy(1)}>
+          <ChevronUp className="size-4" aria-hidden />
+        </IconButton>
+        <IconButton variant="ghost" aria-label="Уменьшить значение" disabled={props.disabled || props.readOnly}
+          onMouseDown={event => event.preventDefault()} onClick={() => stepBy(-1)}>
+          <ChevronDown className="size-4" aria-hidden />
+        </IconButton>
+      </span>
+    )}
   </InputGroup>;
 }
 

@@ -89,8 +89,9 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
   const error = errors[field.id];
 
   return (
-    <div style={{ marginBottom: 'var(--space-24px)' }}>
-      {field.label && <FieldLabel label={field.label} required={field.required} />}
+    <div style={{ marginBottom: 'var(--respondent-question-margin, var(--space-24px))' }}>
+      {field.label && <FieldLabel label={field.label} required={field.required} question />}
+      <FieldDescription text={field.description} />
       <FileInput
         accept={getFileAccept(field.type).join(',')}
         files={files}
@@ -104,9 +105,8 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
         }}
         onRemove={index => setFieldValue(field.id, files.filter((_, i) => i !== index))}
       >
-        <p style={{ margin: 0 }}>{getFileUploadPrompt(field.type)}</p>
+        <span>{getFileUploadPrompt(field.type)}</span>
       </FileInput>
-      <FieldDescription text={field.description} />
       {error && (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}
@@ -119,7 +119,7 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
 export const PreviewFields = ({ fields }: { fields: FormFieldInstance[] }) => (
   <div className="app-response-fields">
     {fields.map((field, index) => (
-      <div key={field.id}>
+      <div key={field.id} className="app-response-field-entry">
         <PreviewField field={field} />
         {needsGroupDivider(fields, index) && <FormTextBlock divider />}
       </div>
@@ -137,7 +137,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
   // ── Group: titled section with nested fields ────────────────────────────
   if (field.type === 'group') {
     return (
-      <section>
+      <section className="app-response-field-group">
         <FormGroupTitle title={field.label} description={field.description} />
         <PreviewFields fields={field.children ?? []} />
       </section>
@@ -426,6 +426,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
           <>
             <InputNumber
               id={`field-${field.id}`}
+              controls="buttons"
               placeholder="Введите число"
               value={String(value ?? '')}
               onRawChange={text => setFieldValue(field.id, text)}
@@ -582,16 +583,17 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
   const labelAssociatesControl = hasLabelledControl;
 
   return (
-    <div style={{ marginBottom: 'var(--space-24px)' }}>
+    <div style={{ marginBottom: 'var(--respondent-question-margin, var(--space-24px))' }}>
       {field.label && (
         <FieldLabel
+          question
           label={field.label}
           required={field.required}
           htmlFor={labelAssociatesControl ? controlId : undefined}
         />
       )}
-      {renderControl()}
       <FieldDescription text={field.description} />
+      {renderControl()}
       {error && !hasInlineError && (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

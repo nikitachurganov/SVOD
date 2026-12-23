@@ -1,5 +1,6 @@
 import { useId, useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { InputNumber } from '@/components/ui/fields/text';
 import { FieldLabel } from '@/components/ui/field-label';
 import { sizeControl } from '../sizeControl';
@@ -33,3 +34,19 @@ export const Default: Story = { name: 'Число' };
 export const Filled: Story = { name: 'Заполнено', args: { value: 3 } };
 export const Invalid: Story = { name: 'Ошибка', args: { 'aria-invalid': true } };
 export const Disabled: Story = { name: 'Недоступно', args: { disabled: true, value: 2 } };
+export const Buttons: Story = {
+  name: 'Кнопки изменения числа',
+  args: { controls: 'buttons', value: 1, step: 2, min: 1, max: 3 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('spinbutton');
+    const increment = canvas.getByRole('button', { name: 'Увеличить значение' });
+    const decrement = canvas.getByRole('button', { name: 'Уменьшить значение' });
+    await userEvent.click(increment);
+    await userEvent.click(increment);
+    await expect(input).toHaveValue(3);
+    await userEvent.click(decrement);
+    await userEvent.click(decrement);
+    await expect(input).toHaveValue(1);
+  },
+};

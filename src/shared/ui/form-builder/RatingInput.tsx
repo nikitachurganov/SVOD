@@ -1,5 +1,5 @@
 import { FieldDescription } from '../form-fill/SurveyText';
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { FormFieldInstance } from '../../types/form-builder.types';
@@ -87,10 +87,14 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
             onChange={(next) => handleChange(next)}
           />
         );
-      case 'slider':
+      case 'slider': {
+        const range = config.max - config.min;
+        const offset = (current?.value ?? config.min) - config.min;
+        const fraction = range > 0 ? Math.max(0, Math.min(1, offset / range)) : 0;
         return (
-          <div>
+          <div className="app-rating-slider" style={{ '--app-rating-slider-fraction': fraction } as CSSProperties}>
             <Slider
+              ariaLabelForHandle={field.label || undefined}
               min={config.min}
               max={config.max}
               step={config.step}
@@ -99,12 +103,14 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
               onChange={(next) => handleChange(next)}
             />
             {config.showValue ? (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)' }}>
-                Значение: {current?.value ?? '—'}
+              <div className="app-rating-slider__value">
+                <span className="app-rating-slider__caption">Значение: </span>
+                {current?.value ?? '—'}
               </div>
             ) : null}
           </div>
         );
+      }
       case 'nps':
       case 'numeric_scale':
         return (
@@ -156,16 +162,17 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
   };
 
   return (
-    <div style={{ marginBottom: hideMeta ? 0 : 24 }}>
+    <div style={{ marginBottom: hideMeta ? 0 : 'var(--respondent-question-margin, var(--space-24px))' }}>
       {hideMeta ? null : (
         <FieldLabel
+          question
           label={field.label || 'Оценка по шкале'}
           required={field.required}
           htmlFor={`field-${field.id}`}
         />
       )}
-      {renderControl()}
       {!hideMeta && <FieldDescription text={field.description} />}
+      {renderControl()}
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

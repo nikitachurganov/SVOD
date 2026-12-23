@@ -110,6 +110,8 @@ export const figmaNodes: Readonly<Record<string, readonly FigmaNode[]>> = {
   'form-daterangepicker--disabled': [['388:3073', 'DateRangePicker · Disabled']],
   'form-input--default': [['1:5167', 'Input · State, Background, Size'], ['37:1091', 'Input · компоненты и спецификация'], ['20:448', 'DNS · Input field · Gray · M', dnsFile]],
   'form-phoneinput--default': [['1:5200', 'PhoneInput · State, Background, Size'], ['37:1132', 'PhoneInput · компоненты и спецификация']],
+  'form-formfillrenderer--respondent': [['406:57', 'Элемент формы · варианты'], ['410:274', 'Элемент формы · примеры и интервалы']],
+  'form-formfillrenderer--rating-slider': [['409:483', 'Элемент формы · слайдер оценки']],
   'form-radiobutton--default': [['1:5381', 'RadioButton · Value, State, Size'], ['37:1167', 'RadioButton · компоненты и спецификация']],
   'form-select--default': [['1:5271', 'Select · State, Background, Size'], ['37:1239', 'Select · компоненты и спецификация']],
   'form-select--open': [['60:292', 'Select · Open · Gray']],

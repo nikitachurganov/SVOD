@@ -1,4 +1,4 @@
-import { Button as UiButton } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { useState } from 'react';
 import { Dialog, DialogTitle } from '@/components/ui/dialog';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
@@ -32,7 +32,7 @@ export const PublicFormInfo = () => {
   );
 
   const button = (
-    <UiButton variant="ghost" size="icon-sm"
+    <IconButton variant="ghost" size="md"
       type="button"
       className="public-form-info__button"
       aria-label="О платформе"
@@ -40,7 +40,7 @@ export const PublicFormInfo = () => {
       onClick={phone ? () => setOpen((value) => !value) : undefined}
     >
       <Info aria-hidden />
-    </UiButton>
+    </IconButton>
   );
 
   if (phone) {
@@ -60,7 +60,7 @@ export const PublicFormInfo = () => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
-      <PopoverContent side="top" align="end">{content}</PopoverContent>
+      <PopoverContent side="bottom" align="end">{content}</PopoverContent>
     </Popover>
   );
 };

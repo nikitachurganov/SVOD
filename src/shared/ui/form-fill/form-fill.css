@@ -1,0 +1,339 @@
+.app-form-fill {
+  --respondent-control-height: var(--input-md-height);
+}
+
+html[data-design="classic"] .app-form-fill {
+  --input-md-height: var(--size-44);
+  --input-md-radius: var(--space-12px);
+  --input-md-padding: var(--space-12px);
+  --input-md-gap: var(--space-8px);
+}
+
+/* The respondent scale also applies in classic, where the design's type tokens differ. */
+html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
+  --respondent-text-lg: var(--size-20);
+  --respondent-text-lg-line: var(--size-28);
+  --respondent-text-xl: var(--size-24);
+  --respondent-text-xl-line: var(--size-32);
+  --respondent-text-2xl: var(--size-28);
+  --respondent-text-2xl-line: var(--size-36);
+}
+
+.app-form-fill .app-form-fill__inner .public-form-flow__form-title {
+  font-size: var(--respondent-text-2xl, var(--text-2xl));
+  line-height: var(--respondent-text-2xl-line, var(--text-2xl--line-height));
+  font-weight: var(--font-semibold, 600);
+}
+
+.app-form-fill .app-question-group > h3 {
+  font-size: var(--respondent-text-xl, var(--text-xl));
+  line-height: var(--respondent-text-xl-line, var(--text-xl--line-height));
+  font-weight: var(--font-semibold, 600);
+}
+
+.app-form-fill .app-question-group > .sv-form-extra {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-medium, 500);
+}
+
+:is(.public-form-flow, .app-form-fill) .app-form-text-block > .app-form-text-block__title {
+  font-size: var(--respondent-text-lg, var(--text-lg));
+  line-height: var(--respondent-text-lg-line, var(--text-lg--line-height));
+  font-weight: var(--font-semibold, 600);
+}
+
+:is(.public-form-flow, .app-form-fill) .app-form-text-block > .app-form-text-block__text {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-regular, 400);
+}
+
+.app-form-fill .app-response-fields {
+  --respondent-question-margin: 0px;
+  --respondent-composite-gap: var(--space-8px);
+  display: flex;
+  flex-direction: column;
+}
+
+.app-form-fill .app-response-fields > * + * {
+  margin-block-start: var(--space-16px);
+}
+
+.app-form-fill .app-response-fields > .app-question-group + * {
+  margin-block-start: var(--space-12px);
+}
+
+.app-form-fill .app-response-fields :is(.sv-form-item, .app-question-group, .app-form-text-block, .app-form-divider) {
+  margin-block-end: 0;
+}
+
+.app-form-fill .app-response-fields :where(.app-form-divider) {
+  margin-block-start: 0;
+}
+
+.app-form-fill .app-response-field-entry,
+.app-form-fill .app-response-field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-form-fill .app-response-field-entry {
+  gap: var(--space-16px);
+}
+
+.app-form-fill .app-response-field-group {
+  gap: var(--space-12px);
+}
+
+.app-form-fill .app-response-fields .app-form-text-block__title {
+  margin-block-end: 0;
+}
+
+.app-form-fill .app-response-fields .app-form-text-block__title + .app-form-text-block__text {
+  margin-block-start: var(--space-4px);
+}
+
+.app-form-fill .app-response-fields .app-field-label {
+  margin-block-end: var(--space-12px);
+  color: var(--app-text);
+  font-size: var(--respondent-text-lg, var(--text-lg));
+  line-height: var(--respondent-text-lg-line, var(--text-lg--line-height));
+  font-weight: var(--font-medium, 500);
+  letter-spacing: normal;
+}
+
+.app-form-fill .app-response-fields .app-field-label:has(+ .app-field-description) {
+  margin-block-end: var(--space-4px);
+}
+
+.app-form-fill .app-response-fields .app-field-description {
+  margin-block-end: var(--space-12px);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-regular, 400);
+}
+
+/* Match the size and typography utilities on both versions of the base controls. */
+@layer utilities {
+  .app-form-fill :is(
+    .app-form-fill__actions-inner [data-slot="button"],
+    .public-form-info__button,
+    .app-response-fields [data-slot="input"],
+    .app-response-fields [data-slot="select-trigger"],
+    .app-response-fields .app-phone-input,
+    .app-response-fields .sv-slider
+  ) {
+    height: var(--respondent-control-height) !important;
+  }
+
+  .app-form-fill .public-form-info__button {
+    width: var(--respondent-control-height) !important;
+  }
+
+  .app-form-fill :is(
+    .app-form-fill__actions-inner [data-slot="button"],
+    .app-response-fields [data-slot="input"],
+    .app-response-fields [data-slot="select-trigger"],
+    .app-response-fields .app-yes-no .sv-choice,
+    .app-response-fields [data-variant="link"][data-slot="button"]
+  ) {
+    font-size: var(--text-base) !important;
+    line-height: var(--text-base--line-height) !important;
+  }
+}
+
+.app-form-fill .app-response-fields :is(
+  .app-phone-input__field,
+  .app-phone-input__mirror,
+  .app-choice-field__label,
+  .app-rating-button,
+  .sv-upload > button
+) {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+
+.app-form-fill .app-phone-input__field {
+  height: 100%;
+}
+
+.app-form-fill .app-response-fields textarea {
+  width: 100%;
+  max-width: 100%;
+}
+
+.app-form-fill .app-response-fields .app-choice-field__card {
+  padding: 0;
+  border: 0;
+  border-radius: var(--input-md-radius);
+  background: var(--app-input-bg);
+}
+
+.app-form-fill .app-response-fields .app-choice-field__row {
+  min-height: var(--respondent-control-height);
+  padding: var(--size-8) var(--input-md-padding);
+  border-radius: inherit;
+}
+
+.app-form-fill .app-response-fields .app-choice-field__row:focus-visible {
+  outline: var(--size-2) solid var(--app-field-focus-border, var(--app-primary));
+  outline-offset: var(--size-2);
+}
+
+.app-form-fill .app-yes-no .sv-choice:has([data-state="checked"]) {
+  background: var(--app-input-bg);
+}
+
+.app-form-fill .app-yes-no .sv-choice:hover {
+  background: var(--app-field-hover-bg);
+}
+
+.app-form-fill .app-response-fields :is(.app-rating-button, .sv-stars > button) {
+  min-width: var(--respondent-control-height);
+  min-height: var(--respondent-control-height);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-form-fill .app-response-fields .app-rating-button:enabled:not([data-state="checked"]):hover {
+    background-color: var(--app-bg-hover);
+    border-color: var(--app-border-strong);
+  }
+}
+
+.app-form-fill .app-response-fields .app-rating-button:focus-visible {
+  outline: var(--size-2) solid var(--app-field-focus-border, var(--app-primary));
+  outline-offset: var(--size-2);
+}
+
+.app-form-fill .app-response-fields .sv-upload > button {
+  display: flex;
+  justify-content: center;
+  min-height: var(--respondent-control-height);
+  padding: var(--size-8) var(--input-md-padding);
+}
+
+.app-form-fill .sv-upload > button > svg {
+  width: var(--size-20);
+  height: var(--size-20);
+  flex-shrink: 0;
+}
+
+.public-form-flow__privacy-consent {
+  margin-block-start: var(--space-24px);
+}
+
+.public-form-flow__privacy-consent .sv-choice {
+  align-items: flex-start;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+
+.public-form-flow__privacy-consent .sv-choice-icon {
+  margin-block-start: var(--size-4);
+}
+
+.public-form-flow__privacy-consent .sv-choice:has(.sv-choice-icon:focus-visible) {
+  outline: var(--size-2) solid var(--app-field-focus-border, var(--app-primary));
+  outline-offset: var(--size-2);
+}
+
+.public-form-flow__privacy-consent [aria-invalid="true"] {
+  border-color: var(--app-text-error);
+}
+
+.public-form-flow__privacy-consent :is(.public-form-flow__privacy-note, .public-form-flow__privacy-error) {
+  margin: var(--space-8px) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.public-form-flow__privacy-note {
+  color: var(--app-text-secondary);
+}
+
+.public-form-flow__privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.public-form-flow__privacy-error {
+  color: var(--app-text-error);
+}
+
+.app-form-fill .app-rating-slider {
+  --app-rating-slider-fraction: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--space-12px);
+}
+
+.app-form-fill .app-rating-slider__value {
+  flex: none;
+  color: var(--app-text);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-form-fill .app-rating-slider__caption {
+  display: none;
+}
+
+.app-form-fill .app-rating-slider .sv-slider {
+  --respondent-slider-thumb-size: var(--size-16);
+  --respondent-slider-track-height: var(--size-4);
+  --respondent-slider-fill: calc(var(--app-rating-slider-fraction) * (100% - var(--respondent-slider-thumb-size)) + var(--respondent-slider-thumb-size) / 2);
+  --respondent-slider-track: linear-gradient(to right,
+    var(--primitive-background-brand) var(--respondent-slider-fill),
+    var(--app-border) var(--respondent-slider-fill));
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-form-fill .app-rating-slider .sv-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.app-form-fill .app-rating-slider .sv-slider:focus-visible {
+  outline: var(--size-2) solid var(--app-field-focus-border, var(--app-primary));
+  outline-offset: var(--size-2);
+  border-radius: var(--input-md-radius);
+}
+
+.app-form-fill .app-rating-slider .sv-slider::-webkit-slider-runnable-track {
+  height: var(--respondent-slider-track-height);
+  border-radius: var(--app-radius-pill, var(--size-16));
+  background: var(--respondent-slider-track);
+}
+
+.app-form-fill .app-rating-slider .sv-slider::-moz-range-track {
+  height: var(--respondent-slider-track-height);
+  border-radius: var(--app-radius-pill, var(--size-16));
+  background: var(--respondent-slider-track);
+}
+
+.app-form-fill .app-rating-slider .sv-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--respondent-slider-thumb-size);
+  height: var(--respondent-slider-thumb-size);
+  margin-top: calc((var(--respondent-slider-track-height) - var(--respondent-slider-thumb-size)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--primitive-background-brand);
+}
+
+.app-form-fill .app-rating-slider .sv-slider::-moz-range-thumb {
+  width: var(--respondent-slider-thumb-size);
+  height: var(--respondent-slider-thumb-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--primitive-background-brand);
+}

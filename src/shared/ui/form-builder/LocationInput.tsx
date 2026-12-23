@@ -233,12 +233,14 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
   };
 
   return (
-    <div style={{ marginBottom: 'var(--space-24px)' }}>
+    <div style={{ marginBottom: 'var(--respondent-question-margin, var(--space-24px))' }}>
       <FieldLabel
+        question
         label={field.label || 'Страна и город'}
         required={field.required}
         htmlFor={`field-${field.id}`}
       />
+      <FieldDescription text={field.description} />
 
       {config.mode === 'country_only' ? renderCountryControl() : null}
 
@@ -246,7 +248,6 @@ export const LocationInput = ({ field, value, onChange, error }: LocationInputPr
         <div>{renderCityControl()}</div>
       ) : null}
 
-      <FieldDescription text={field.description} />
       {error ? (
         <div style={{ color: 'var(--app-text-error)', fontSize: '0.75rem', marginTop: 'var(--space-4px)' }}>
           {error}

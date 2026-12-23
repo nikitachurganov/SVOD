@@ -34,16 +34,16 @@ export const FormItem = observer(({ children }: { children?: ReactNode }) => {
   }
   return <div className="sv-form-item">
     {field.title && <FieldLabel question label={String(field.title)} required={field.required} htmlFor={props.id} />}
+    {typeof field.description === 'string' && <FieldDescription text={field.description} />}
     {children}
     {field.selfErrors[0] && <div role="alert" id={props.id + '-error'} className="sv-form-error">{field.selfErrors[0]}</div>}
-    {typeof field.description === 'string' && <FieldDescription text={field.description} />}
   </div>;
 });
 
 const ShortText = observer(({ type, placeholder }: ComponentProps<typeof Text>) => {
   const { field, props } = useBinding();
   if (type === 'number') {
-    return <InputNumber {...props} placeholder={placeholder} value={field.value ?? ''}
+    return <InputNumber {...props} controls="buttons" placeholder={placeholder} value={field.value ?? ''}
       onRawChange={text => field.onInput(text)} onBlur={() => field.onBlur()} />;
   }
   return <Text {...props} type={type} placeholder={placeholder} value={field.value ?? ''}
