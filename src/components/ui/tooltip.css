@@ -1,3 +1,8 @@
+/* The portal wrapper can still intercept the wheel while a non-interactive hint fades out. */
+[data-radix-popper-content-wrapper]:has(> [data-slot="tooltip-content"][data-pass-through]) {
+  pointer-events: none;
+}
+
 body [data-slot="tooltip-content"] {
   --tooltip-surface: var(--app-surface-elevated);
   max-width: min(320px, calc(100vw - 24px));

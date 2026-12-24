@@ -25,7 +25,7 @@ export function FieldJumpsEditor({ field, onChange }: FieldJumpsEditorProps) {
   const configured = !!(logic.show.length || logic.branches.length || logic.fallback);
   return (
     <>
-      <AppTooltip title="Условия">
+      <AppTooltip title="Условия" disableHoverableContent>
         <IconButton
           aria-label="Условия"
           aria-haspopup="dialog"

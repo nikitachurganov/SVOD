@@ -33,6 +33,9 @@ export const Default: Story = {
   name: 'Поля формы',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.queryByText('Группа полей')).not.toBeInTheDocument();
+    await expect(canvas.getByText('Текст без вопроса')).toBeInTheDocument();
+    await expect(canvas.queryByText('Разделитель')).not.toBeInTheDocument();
     await expect(canvas.getByText('Страна и город')).toBeInTheDocument();
     await expect(canvas.queryByText('Адрес')).not.toBeInTheDocument();
     const search = canvas.getByRole('textbox', { name: 'Поиск по полям формы' });

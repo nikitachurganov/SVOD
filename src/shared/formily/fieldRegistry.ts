@@ -1,5 +1,7 @@
 import { createSchemaField, observer } from '@formily/react';
+import { registerValidateLocale, setValidateLanguage } from '@formily/core';
 import { Schema } from '@formily/json-schema';
+import { REQUIRED_CHOICE_MESSAGE, REQUIRED_FIELD_MESSAGE } from '../constants/formValidation';
 import {
   Checkbox,
   DatePicker,
@@ -10,7 +12,7 @@ import {
   TimePicker,
 } from './components/Fields';
 
-import { FormGroupTitle } from './components/FormGroupTitle';
+import { FormGroup, FormGroupTitle } from './components/FormGroupTitle';
 import { FormTextBlock } from './components/FormTextBlock';
 import { FormilyAddressInput } from './components/FormilyAddressInput';
 import { FormilyCountryCityInput } from './components/FormilyCountryCityInput';
@@ -25,6 +27,17 @@ import { FormilyPhoneInput } from './components/FormilyPhoneInput';
 // code in a respondent's browser. Our schemas never use expressions: keep such text as plain text.
 Schema.registerCompiler((expression: string) => `{{${expression}}}`);
 
+// Formily falls back to the English pattern message for unknown browser locales.
+registerValidateLocale({
+  ru: {
+    required: REQUIRED_FIELD_MESSAGE,
+    pattern: 'Проверьте значение поля',
+    invalid: 'Проверьте значение поля',
+    enum: REQUIRED_CHOICE_MESSAGE,
+  },
+});
+setValidateLanguage('ru');
+
 /** Shared SchemaField registry for Formily runtime */
 export const SchemaField = createSchemaField({
   components: {
@@ -36,6 +49,7 @@ export const SchemaField = createSchemaField({
     Checkbox,
     Radio,
     FormGroupTitle,
+    FormGroup,
     FormTextBlock,
     // Custom fields read selfErrors through useField. Validation can change
     // the errors without changing the value or the props passed by SchemaField.

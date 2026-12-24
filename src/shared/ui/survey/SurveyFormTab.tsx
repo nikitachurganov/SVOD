@@ -64,7 +64,7 @@ type OutlineItem =
  * not a question, and «Текст без вопроса» is content: neither takes a number.
  */
 const buildOutline = (fields: CreateFormFieldPayload[], counter: { n: number }): OutlineItem[] =>
-  fields.map((field) => {
+  fields.filter(field => !isDivider(field)).map((field) => {
     if (field.children?.length) {
       return { kind: 'group', field, children: buildOutline(field.children, counter) };
     }
@@ -95,7 +95,6 @@ const OutlineRows = ({ items }: { items: OutlineItem[] }) => (
         );
       }
       if (item.kind === 'text') {
-        if (isDivider(item.field)) return <li key={key}><hr className="app-form-divider" aria-label="Разделитель" /></li>;
         return (
           <li key={key} className="survey-form-outline__row survey-form-outline__row--text">
             <span className="survey-form-outline__num" aria-hidden="true" />

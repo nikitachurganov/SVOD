@@ -1,4 +1,3 @@
-import { Minus } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Input } from '@/components/ui/fields/text';
 import { SearchOutlined } from '@/shared/ui/materialIcons';
@@ -95,9 +94,7 @@ export interface FieldTypeItem {
 }
 
 const ALL_FIELDS: FieldTypeItem[] = [
-  { key: 'group', label: 'Группа полей', iconName: 'material-symbols:folder-open-rounded', category: 'Структура' },
   { key: 'textBlock', label: 'Текст без вопроса', iconName: 'material-symbols:subject-rounded', category: 'Структура' },
-  { key: 'divider', label: 'Разделитель', iconName: Minus, category: 'Структура' },
   { key: 'input', label: 'Короткий текст', iconName: 'material-symbols:text-fields-rounded', category: 'Основные поля' },
   { key: 'textarea', label: 'Длинный текст', iconName: 'material-symbols:notes-rounded', category: 'Основные поля' },
   { key: 'select', label: 'Выпадающий список', iconName: 'material-symbols:arrow-drop-down-rounded', category: 'Основные поля' },
@@ -155,7 +152,7 @@ export const ToolPanel = ({
       const fields = items.filter(
         (f) =>
           f.category === category &&
-          (allowTextBlock || (f.key !== 'textBlock' && f.key !== 'divider')) &&
+          (allowTextBlock || f.key !== 'textBlock') &&
           f.label.toLowerCase().includes(query),
       );
       if (fields.length > 0) {

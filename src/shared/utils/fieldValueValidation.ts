@@ -13,6 +13,7 @@ import {
   isRatingFieldValue,
 } from '../types/field-values.types';
 import { extractNationalPhoneDigits } from './phoneMask';
+import { REQUIRED_CHOICE_MESSAGE } from '../constants/formValidation';
 
 export const validateCountryCityValue = (
   value: unknown,
@@ -197,7 +198,7 @@ export const validateRadioChoiceValue = (
 ): string | null => {
   const { selected, otherText } = parseRadioValue(value);
   if (!selected) {
-    return required ? 'Выберите вариант ответа' : null;
+    return required ? REQUIRED_CHOICE_MESSAGE : null;
   }
 
   return validateChoiceOtherText(options, selected, otherText, required);

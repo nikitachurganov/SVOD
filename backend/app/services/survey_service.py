@@ -56,6 +56,7 @@ from app.services import (
     billing_service,
     survey_ai_analysis_service,
     survey_answers,
+    survey_fields,
     survey_methodology_service,
     survey_quality,
     survey_results,
@@ -397,9 +398,10 @@ async def create_survey(
 ) -> SurveyDetail:
     org_id = _parse_uuid(payload.organization_id, "Organization not found")
     await _ensure_member(session, org_id, user, edit=True)
-    await billing_guard.ensure_questions_within_limit(session, user, payload.pages)
+    pages = survey_fields.expand_new_groups(payload.pages)
+    await billing_guard.ensure_questions_within_limit(session, user, pages)
     project = await _resolve_project_for_new_survey(session, user, org_id, payload.project_id)
-    has_questions = survey_methodology_service.count_questions(payload.pages) > 0
+    has_questions = survey_methodology_service.count_questions(pages) > 0
     survey = Survey(
         creation_method=method or (payload.creation_method if has_questions else None),
         organization_id=org_id,
@@ -407,7 +409,7 @@ async def create_survey(
         created_by_user_id=user.id,
         name=payload.name.strip(),
         description=payload.description,
-        pages=payload.pages,
+        pages=pages,
         methodology_meta=payload.methodology_meta,
         status="draft",
         public_token=secrets.token_urlsafe(24),
@@ -425,12 +427,13 @@ async def update_survey(
     session: AsyncSession, user: User, survey_id: str, payload: UpdateSurveyRequest
 ) -> SurveyDetail:
     survey = await _get_for_member(session, survey_id, user, edit=True)
+    pages = survey_fields.expand_new_groups(payload.pages, survey_fields.saved_groups(survey.pages))
     await billing_guard.ensure_questions_within_limit(
-        session, user, payload.pages, previous_pages=survey.pages
+        session, user, pages, previous_pages=survey.pages
     )
     # Locked responses are answers to the current form as well: the structure stays fixed for them
     if await survey_repository.count_responses(session, survey.id, include_locked=True) > 0:
-        problems = survey_answers.structure_conflicts(survey.pages, payload.pages)
+        problems = survey_answers.structure_conflicts(survey.pages, pages)
         if problems:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -438,12 +441,12 @@ async def update_survey(
             )
     first_content = (not getattr(survey, 'is_welcome', False)
                      and not survey_methodology_service.count_questions(survey.pages)
-                     and survey_methodology_service.count_questions(payload.pages) > 0)
+                     and survey_methodology_service.count_questions(pages) > 0)
     if first_content and not survey.creation_method:
         survey.creation_method = payload.creation_method
     survey.name = payload.name.strip()
     survey.description = payload.description
-    survey.pages = payload.pages
+    survey.pages = pages
     survey.methodology_meta = payload.methodology_meta
     survey.anonymous = payload.anonymous
     survey.closes_at = payload.closes_at

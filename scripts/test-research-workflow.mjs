@@ -267,6 +267,38 @@ try {
     await assertOrder(['Моя группа', 'Второе внутри', 'Первое внутри', 'Отдельное поле']);
     assert(errors.length === 0, errors.join('; '));
     console.log('PASS: field and group reordering, nested fields and group boundaries');
+
+    survey.pages[0].fields = [{
+      id: 'group', type: 'group', label: 'Оценка', required: false,
+      children: Array.from({ length: 8 }, (_, i) => ({
+        id: 'rating-' + i, type: 'radio', label: 'Оценка ' + i, required: true,
+        options: ['Хорошо', 'Средне', 'Плохо'],
+      })),
+    }];
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    const viewport = page.getByRole('region', { name: 'Холст конструктора' });
+    const conditions = viewport.getByRole('button', { name: 'Условия', exact: true }).nth(1);
+    await visible(conditions);
+    const scrollAt = async (x, y) => {
+      const top = await viewport.evaluate(el => el.scrollTop);
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, 120);
+      await page.waitForFunction(before => document.querySelector('.form-builder-canvas__viewport').scrollTop > before,
+        top, { timeout: 3000 });
+    };
+    const bounds = await canvas.boundingBox();
+    await scrollAt(bounds.x + 8, bounds.y + bounds.height / 2);
+    await scrollAt(bounds.x + bounds.width / 2, bounds.y + bounds.height - 8);
+    await conditions.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await conditions.hover();
+    const hint = page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'Условия' });
+    await visible(hint);
+    const box = await hint.boundingBox();
+    await scrollAt(box.x + box.width / 2, box.y + box.height / 2);
+    await hint.waitFor({ state: 'hidden' });
+    assert(errors.length === 0, errors.join('; '));
+    console.log('PASS: wheel scroll over canvas gutters and the conditions tooltip without a click');
   } else if (process.env.RESEARCH_TEST_RESPONSES === '1') {
     const { checkResponses } = await import('./test-survey-states.mjs');
     await checkResponses({ page, origin, survey, errors, screenshot, setSurvey: next => { survey = next; } });

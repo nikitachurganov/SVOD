@@ -2507,9 +2507,6 @@ html[data-theme='dark'] .app-form-fill__logo {
   background: var(--app-surface);
   border: 0;
   border-radius: var(--radius-sm);
-  min-height: 38px;
-  padding: var(--space-8px) var(--space-12px);
-  cursor: default;
   user-select: none;
   transition: border-color 0.2s ease;
 }
@@ -2530,7 +2527,9 @@ html[data-theme='dark'] .app-form-fill__logo {
   display: flex;
   align-items: center;
   gap: var(--space-8px);
-  min-height: 22px;
+  min-height: 38px;
+  padding: var(--space-8px) var(--space-12px);
+  border-radius: inherit;
   cursor: pointer;
 }
 
@@ -3530,32 +3529,6 @@ html:where([data-keyboard]) .recent-surveys__name:focus-visible::after {
     flex: 1 1 100%;
     max-width: none;
   }
-}
-
-/* Preview of the form in a modal: the page fills the modal, not the window */
-.survey-preview-modal .sv-modal-body {
-  height: calc(100vh - 120px);
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.survey-preview-modal .public-form-flow,
-.survey-preview-modal .public-form-flow--fill {
-  height: 100%;
-  min-height: 0;
-}
-
-.survey-preview-modal .sv-modal-body {
-  padding: 0 !important;
-}
-
-/* The buttons belong to the modal, not to the 720px column of the form */
-.survey-preview-modal .app-form-fill__actions-inner {
-  max-width: none;
-}
-.survey-preview-modal.sv-modal {
-  padding: 0 !important;
-  max-width: calc(100vw - 32px);
 }
 
 /* Survey → «Форма»: the questions of the form, page by page */

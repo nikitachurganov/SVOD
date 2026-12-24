@@ -8,8 +8,7 @@ import {
 import { createForm, onFormValuesChange } from '@formily/core';
 
 import type { FormStoreInstance } from '../../hooks/formStore.types';
-import type { FormFieldInstance, FormPageInstance } from '../../types/form-builder.types';
-import { isDivider } from '../../types/form-builder.types';
+import { visibleFormFields, type FormPageInstance } from '../../types/form-builder.types';
 import { collectFieldIds } from '../../formily/collectFieldIds';
 import { LazyFormilyFormRenderer } from '../../formily/lazyFormilyFormRenderer';
 import { pageToFormilySchema } from '../../formily/schemaMapper';
@@ -32,19 +31,6 @@ export interface FormFillRendererProps {
   onValuesChange?: (values: Record<string, unknown>) => void;
 }
 
-function visibleFields(fields: FormFieldInstance[], shown: Set<string>): FormFieldInstance[] {
-  const visible: FormFieldInstance[] = [];
-  for (const field of fields) {
-    if (field.type === 'group') {
-      const children = visibleFields(field.children ?? [], shown);
-      if (children.some(child => !isDivider(child))) visible.push({ ...field, children });
-    } else if (shown.has(field.id)) {
-      visible.push(field);
-    }
-  }
-  return visible;
-}
-
 const buildPagesIdentity = (pages: FormPageInstance[]): string =>
   pages
     .map((page) => `${page.id}:${collectFieldIds(page.fields).join(',')}`)
@@ -55,7 +41,7 @@ export const FormFillRenderer = forwardRef<FormFillRendererHandle, FormFillRende
     const useFormily = shouldUseFormilyRuntime(pages);
     const currentPage = useMemo(() => {
       const page = pages[pageIndex];
-      return page && shown ? { ...page, fields: visibleFields(page.fields, shown) } : page;
+      return page && { ...page, fields: visibleFormFields(page.fields, shown) };
     }, [pages, pageIndex, shown]);
     const currentFields = useMemo(
       () => currentPage?.fields ?? [],

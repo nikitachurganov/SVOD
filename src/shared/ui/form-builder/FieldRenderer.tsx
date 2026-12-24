@@ -175,7 +175,7 @@ export const FieldRenderer = ({ field }: FieldRendererProps) => {
       );
 
     case 'textBlock':
-      if (isDivider(field)) return <hr className="app-form-divider" />;
+      if (isDivider(field)) return null;
       return (
         <div style={{ color: 'var(--app-text-secondary)', fontSize: '0.75rem', whiteSpace: 'pre-line' }}>
           {field.description || FIELD_TYPE_LABELS.textBlock}

@@ -65,7 +65,7 @@ export const PageLogicBar = ({ pages, pageIndex, problems, onChange }: PageLogic
           </div>
         )}
         {IS_CLASSIC && (
-          <AppTooltip title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
+          <AppTooltip disableHoverableContent title="Страница с текстом, которую увидят после отправки ответов. На неё попадают только по переходу: при обычном порядке она пропускается.">
             <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8px)' }}>
               <Switch
                 size="small"

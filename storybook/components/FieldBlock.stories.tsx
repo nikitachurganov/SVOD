@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { useState } from 'react';
 import type { FormFieldInstance, FormPageInstance } from '@/shared/types/form-builder.types';
 import { AppButton } from '@/shared/ui/AppButton';
@@ -76,18 +77,18 @@ export default meta;
 export const AnswerTransitions: StoryObj<typeof meta> = {
   name: 'Условия показа вопроса и перехода на страницу',
   parameters: { design: figmaDesignsFor('form-fieldblock--answer-transitions') },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'Условия' });
+    await userEvent.hover(trigger);
+    const tip = await within(canvasElement.ownerDocument.body).findByRole('tooltip', { name: 'Условия' });
+    await expect(getComputedStyle(tip).pointerEvents).toBe('none');
+    await userEvent.unhover(trigger);
+  },
 };
 export const FirstQuestion: StoryObj<typeof meta> = {
   name: 'Логический переход · добавление перехода для первого вопроса',
   parameters: { design: figmaDesignsFor('form-fieldblock--first-question') },
   render: () => <QuestionExample initial={firstQuestion} />,
-};
-
-export const Divider: StoryObj<typeof meta> = {
-  name: 'Разделитель',
-  render: () => <QuestionExample initial={{
-    id: 'section-line', type: 'textBlock', label: '', description: '', required: false, config: { variant: 'divider' },
-  }} />,
 };
 
 export const DropdownOptions: StoryObj<typeof meta> = {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { SurveyText } from '../../ui/form-fill/SurveyText';
 
 interface FormGroupTitleProps {
@@ -15,3 +16,10 @@ export const FormGroupTitle = ({ title, description }: FormGroupTitleProps) => {
     </header>
   );
 };
+
+export const FormGroup = ({ children, ...heading }: FormGroupTitleProps & { children?: ReactNode }) => (
+  <section className="app-response-field-group">
+    <FormGroupTitle {...heading} />
+    <div className="app-response-fields">{children}</div>
+  </section>
+);

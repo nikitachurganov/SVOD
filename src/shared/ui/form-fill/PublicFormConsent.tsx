@@ -10,32 +10,30 @@ interface PublicFormConsentProps {
 }
 
 export const PublicFormConsent = ({ id, checked, onChange, required, invalid, disabled }: PublicFormConsentProps) => {
-  const noteId = `${id}-note`;
   const errorId = `${id}-error`;
 
   return (
     <div className="public-form-flow__privacy-consent">
       <Checkbox
         id={id}
+        size="large"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         disabled={disabled}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? `${errorId} ${noteId}` : noteId}
+        aria-describedby={invalid ? errorId : undefined}
       >
-        Я согласен на сохранение в моём браузере анонимного идентификатора (cookie).
+        <span>Я согласен на сохранение в моём браузере анонимного идентификатора (cookie).</span>{' '}
+        Идентификатор помогает отличать повторные ответы с одного устройства от ответов разных людей.
+        С ним не связываются имя, почта и IP-адрес. Подробнее — в{' '}
+        <a href="/legal#privacy" target="_blank" rel="noreferrer">политике конфиденциальности</a>.
       </Checkbox>
       {invalid && (
         <p id={errorId} className="public-form-flow__privacy-error" role="alert">
           Подтвердите согласие, чтобы отправить ответы.
         </p>
       )}
-      <p id={noteId} className="public-form-flow__privacy-note">
-        Идентификатор помогает отличать повторные ответы с одного устройства от ответов разных людей.
-        С ним не связываются имя, почта и IP-адрес. Подробнее — в{' '}
-        <a href="/legal#privacy" target="_blank" rel="noreferrer">политике конфиденциальности</a>.
-      </p>
     </div>
   );
 };

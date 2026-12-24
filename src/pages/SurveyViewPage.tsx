@@ -1,7 +1,7 @@
 import { isSupportView } from '@/shared/lib/diagnosticAccess';
 import { SurveyBuilderHeader } from '@/shared/ui/form-builder/SurveyBuilderHeader';
 import { ContentBlock, ContentBlockHeader, ContentBlockBody } from '@/components/ui/content-block';
-import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import { lazy, memo, startTransition, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import { Loading } from '@/shared/ui/Loading';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { Switch } from '@/components/ui/fields/choices';
@@ -42,6 +42,7 @@ import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportModal';
+import { SurveyPreviewDialog } from '../shared/ui/form-fill/SurveyPreviewDialog';
 import { ShareSurveyModal } from '../shared/ui/survey/ShareSurveyModal';
 import { SurveyAiChatPanel } from '../shared/ui/survey/SurveyAiChatPanel';
 import { SurveyAnalyticsTab } from '../shared/ui/survey/SurveyAnalyticsTab';
@@ -52,7 +53,7 @@ import { SurveyOverviewTab } from '../shared/ui/survey/SurveyOverviewTab';
 import { SurveyResponsesTab } from '../shared/ui/survey/SurveyResponsesTab';
 import { SurveyPublicationTab } from '../shared/ui/survey/SurveyPublicationTab';
 import { researchReturnDestination, researchRoute, researchViewPath, surveyHasQuestions, surveyHeaderPreview, type ResearchLocationState, type ResearchView } from '../shared/utils/researchNavigation';
-import { PublicFormSkeleton, SurveyTabSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
+import { SurveyTabSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 import { SurveyEmptyState } from '../shared/ui/survey/SurveyEmptyState';
 import { useElementWidth } from '../shared/hooks/useElementWidth';
 import { SurveyStatusTag } from '../shared/ui/survey/ResearchNavigation';
@@ -723,20 +724,9 @@ const SurveyViewContent = () => {
         unavailableNote={aiUnavailableNote}
       />}
 
-      <Modal
-        open={previewOpen}
-        footer={null}
-        width={1000}
-        className="survey-preview-modal"
-        title={null}
-        closable={false}
-        styles={{ container: { padding: 0, overflow: 'hidden' }, body: { padding: 0 } }}
-        onCancel={() => setPreviewOpen(false)}
-      >
-        <Suspense fallback={<PublicFormSkeleton embedded />}>
-          <PublicSurveyPage preview surveyId={survey.id} onClose={() => setPreviewOpen(false)} />
-        </Suspense>
-      </Modal>
+      <SurveyPreviewDialog open={previewOpen} onClose={() => setPreviewOpen(false)}>
+        <PublicSurveyPage preview surveyId={survey.id} onClose={() => setPreviewOpen(false)} />
+      </SurveyPreviewDialog>
       <ShareSurveyModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}

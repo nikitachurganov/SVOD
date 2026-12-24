@@ -3,12 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { figmaDesignsFor } from '../figma';
 import { useFormStore } from '@/shared/hooks/useFormStore';
-import type { FormPageInstance } from '@/shared/types/form-builder.types';
+import type { FormFieldInstance, FormPageInstance } from '@/shared/types/form-builder.types';
 import { AppButton } from '@/shared/ui/AppButton';
 import { FormFillRenderer, type FormFillRendererHandle } from '@/shared/ui/form-fill/FormFillRenderer';
 import { FormFillWizardLayout } from '@/shared/ui/form-fill/FormFillWizardLayout';
 import { PublicFormConsent } from '@/shared/ui/form-fill/PublicFormConsent';
 import { PublicFormInfo } from '@/shared/ui/form-fill/PublicFormInfo';
+import { SurveyFill } from '@/shared/ui/form-fill/SurveyFill';
+import { SurveyPreviewDialog } from '@/shared/ui/form-fill/SurveyPreviewDialog';
 
 const pages: FormPageInstance[] = [{
   id: 'delivery', title: 'Доставка',
@@ -39,6 +41,9 @@ const meta = {
     layout: 'padded',
     sourceFiles: [
       'src/shared/ui/form-fill/FormFillRenderer.tsx',
+      'src/shared/ui/form-fill/SurveyFill.tsx',
+      'src/shared/ui/form-fill/SurveyPreviewDialog.tsx',
+      'src/shared/ui/form-builder/ChoiceFieldInputs.tsx',
       'src/shared/formily/FormilyFormRenderer.tsx',
       'src/shared/formily/components/FormilyChoiceInputs.tsx',
       'src/shared/formily/components/Fields.tsx',
@@ -80,7 +85,7 @@ const visit: FormPageInstance[] = [{
     { id: 'receipt', type: 'file_document', label: 'Чек о покупке', description: 'Прикрепите электронную копию чека.', required: false },
     { id: 'divider', type: 'textBlock', label: '', description: '', required: false, config: { variant: 'divider' } },
     { id: 'score', type: 'rating', label: 'Порекомендуете ли вы нас друзьям?', description: '', required: false,
-      config: { ratingVariant: 'nps', leftLabel: 'Точно нет', rightLabel: 'Обязательно', showValue: false } },
+      config: { ratingVariant: 'nps', leftLabel: 'Точно нет', rightLabel: 'Обязательно', showValue: true, allowClear: true } },
   ],
 }];
 
@@ -126,8 +131,10 @@ export const Respondent: StoryObj<typeof meta> = {
       const { fontSize, lineHeight, fontWeight } = getComputedStyle(element);
       await expect([fontSize, lineHeight, fontWeight]).toEqual([size, line, weight]);
     }
-    await expect(canvas.getAllByRole('separator')).toHaveLength(2);
-    await expect(within(canvas.getByRole('banner')).getByRole('button', { name: 'О платформе' })).toBeVisible();
+    await expect(canvas.queryByRole('separator')).toBeNull();
+    const info = canvas.getByRole('button', { name: 'О платформе' });
+    await expect(info).toBeVisible();
+    await expect(info.closest('header')).toHaveClass('app-form-fill__header');
     const number = canvas.getByRole('spinbutton', { name: 'Сколько вас было?' });
     await expectQuestionOrder(
       canvas.getByRole('heading', { name: 'Ваш визит' }),
@@ -175,19 +182,106 @@ export const Respondent: StoryObj<typeof meta> = {
     const rating = within(canvas.getByRole('radiogroup', { name: 'Порекомендуете ли вы нас друзьям?' }));
     const score = rating.getByRole('radio', { name: /^4$/ });
     await expect(score.getBoundingClientRect().height).toBe(44);
+    await expect(getComputedStyle(score).borderRadius).toBe(getComputedStyle(name).borderRadius);
+    await expect(getComputedStyle(score).borderWidth).toBe('0px');
     await userEvent.click(score);
     await expect(score).toBeChecked();
+    await expect(canvas.queryByText(/^Выбрано:/)).toBeNull();
+    await expect(canvas.queryByRole('button', { name: 'Сбросить' })).toBeNull();
+    await expect(getComputedStyle(score).borderWidth).toBe('0px');
     await userEvent.hover(rating.getByRole('radio', { name: /^5$/ }));
     await expect(score).toBeChecked();
-    await userEvent.click(canvas.getByRole('radio', { name: 'Да' }));
-    await expect(canvas.getByRole('radio', { name: 'Да' })).toBeChecked();
+    const yes = canvas.getByRole('radio', { name: 'Да' });
+    const row = yes.closest('.sv-choice')!;
+    const rowBackground = getComputedStyle(row).backgroundColor;
+    const iconBackground = getComputedStyle(yes).backgroundColor;
+    await userEvent.click(yes);
+    await expect(yes).toBeChecked();
+    await expect(getComputedStyle(yes).backgroundColor).not.toBe(iconBackground);
+    await expect(getComputedStyle(row).backgroundColor).toBe(rowBackground);
     for (const [label, role] of [['В кофейне', 'radio'], ['Обслуживание', 'checkbox']]) {
       const option = canvas.getByRole('button', { name: label });
       const card = option.closest('.app-choice-field__card')!;
+      await expect(option.getBoundingClientRect().height).toBe(card.getBoundingClientRect().height);
+      await expect(option.getBoundingClientRect().width).toBe(card.getBoundingClientRect().width);
       const before = getComputedStyle(card).backgroundColor;
       await userEvent.click(option);
       await expect(card.querySelector(`[role="${role}"]`)).toHaveAttribute('data-state', 'checked');
       await expect(getComputedStyle(card).backgroundColor).toBe(before);
+    }
+  },
+};
+
+const question = (id: string, type: FormFieldInstance['type'], config?: FormFieldInstance['config']): FormFieldInstance =>
+  ({ id, type, label: 'Заголовок', description: 'Описание', required: false, config });
+const sliderQuestion = (id: string) => question(id, 'rating', {
+  ratingVariant: 'slider', min: 0, max: 10, defaultValue: 5,
+});
+const savedGroup = (id: string) => ({
+  ...question(id, 'group'), children: [sliderQuestion(id + '-score')],
+});
+const cardPages: FormPageInstance[] = [{
+  id: 'cards', title: 'Вопросы',
+  fields: [
+    question('intro', 'textBlock'),
+    question('stars', 'rating', { ratingVariant: 'stars' }),
+    question('short', 'shortText'),
+    question('long', 'longText'),
+    { ...question('select', 'dropdown'), options: [{ id: 'one', label: 'Первый' }, { id: 'two', label: 'Второй' }] },
+    question('scale', 'rating', { ratingVariant: 'numeric_scale', min: 1, max: 5, showValue: false }),
+    question('nps', 'rating', { ratingVariant: 'nps', showValue: false }),
+    sliderQuestion('slider'),
+    savedGroup('first'),
+    question('section', 'textBlock'),
+    savedGroup('second'),
+    savedGroup('third'),
+  ],
+}];
+
+function QuestionCardsExample() {
+  const store = useFormStore();
+  return <div className="h-dvh">
+    <Suspense fallback="Загружаем вопросы…">
+      <FormFillWizardLayout>
+        <h1 className="public-form-flow__form-title">Заголовок</h1>
+        <FormFillRenderer pages={cardPages} pageIndex={0} legacyStore={store} />
+      </FormFillWizardLayout>
+    </Suspense>
+  </div>;
+}
+
+export const QuestionCards: StoryObj<typeof meta> = {
+  name: 'Карточки вопросов и разделы',
+  parameters: { layout: 'fullscreen', design: figmaDesignsFor('form-formfillrenderer--question-cards') },
+  render: () => <QuestionCardsExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const short = await canvas.findByPlaceholderText('Введите ответ');
+    const long = canvas.getByPlaceholderText('Напишите ваш ответ');
+    const select = canvas.getByRole('combobox');
+    for (const control of [short, long, select]) {
+      await expect(control).toHaveAttribute('data-field-background', 'white');
+      const style = getComputedStyle(control);
+      await expect(style.getPropertyValue('--field-background')).toBe(style.getPropertyValue('--app-input-bg'));
+      await expect(style.borderWidth).toBe('0px');
+      await expect(style.boxShadow).toBe('none');
+      const card = control.closest('.app-response-fields > *')!;
+      await expect(style.backgroundColor).not.toBe(getComputedStyle(card).backgroundColor);
+    }
+    const list = canvasElement.querySelector('.app-form-fill__inner > .app-response-fields')!;
+    await expect(list.children).toHaveLength(12);
+    await expect(getComputedStyle(list).rowGap).toBe('8px');
+    for (const card of list.querySelectorAll(':scope > :not(.app-form-text-block)')) {
+      await expect(getComputedStyle(card).borderRadius).toBe('24px');
+    }
+    await expect(canvas.queryByRole('separator')).toBeNull();
+    await expect(canvas.getAllByRole('slider')).toHaveLength(4);
+    for (const button of list.querySelectorAll('.app-rating-button')) {
+      await expect(getComputedStyle(button).borderWidth).toBe('0px');
+    }
+    if (list.clientWidth === 692) {
+      await expect(Array.from(list.children, node => node.getBoundingClientRect().height))
+        .toEqual([76, 148, 148, 196, 148, 148, 148, 148, 220, 84, 220, 220]);
     }
   },
 };
@@ -214,20 +308,33 @@ export const PrivacyConsent: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const checkbox = canvas.getByRole('checkbox', { name: /согласен на сохранение/ });
+    await expect(canvas.getAllByRole('checkbox')).toHaveLength(1);
+    await expect(checkbox).toHaveAccessibleName(/Идентификатор помогает отличать/);
     await expect(checkbox).not.toBeChecked();
-    await expect(canvas.getByRole('link')).toHaveAttribute('href', '/legal#privacy');
+    const label = checkbox.closest('label')!;
+    const icon = checkbox.getBoundingClientRect();
+    await expect([icon.width, icon.height]).toEqual([24, 24]);
+    const firstLineCenter = label.getBoundingClientRect().top + parseFloat(getComputedStyle(label).lineHeight) / 2;
+    await expect(Math.abs(icon.top + icon.height / 2 - firstLineCenter)).toBeLessThan(0.5);
+    const policy = canvas.getByRole('link', { name: 'политике конфиденциальности' });
+    await expect(policy).toHaveAttribute('href', '/legal#privacy');
+    await expect(policy).toHaveAttribute('target', '_blank');
     await userEvent.click(canvas.getByRole('button', { name: 'Отправить ответы' }));
     await expect(checkbox).toHaveAttribute('aria-invalid', 'true');
     await expect(checkbox).toHaveAccessibleDescription(/Подтвердите согласие/);
     await userEvent.click(canvas.getByText(/Я согласен на сохранение/));
     await expect(checkbox).toBeChecked();
     await expect(canvas.queryByRole('alert')).toBeNull();
+    await userEvent.click(canvas.getByText(/Идентификатор помогает отличать/));
+    await expect(checkbox).not.toBeChecked();
   },
 };
 
 const sliders: FormPageInstance[] = [{
   id: 'sliders', title: 'Оценка',
   fields: [
+    { id: 'rating-slider-empty', type: 'rating', label: 'Насколько удобно было отвечать на вопросы?', description: '', required: false,
+      config: { ratingVariant: 'slider', min: 1, max: 5, step: 0.5 } },
     { id: 'rating-slider', type: 'rating', label: 'Как вы оцените сервис?', description: 'Передвиньте ползунок.', required: false,
       config: { ratingVariant: 'slider', min: 0, max: 10, step: 2, defaultValue: 4 } },
     { id: 'rating-slider-disabled', type: 'rating', label: 'Недоступная оценка', description: '', required: false,
@@ -244,6 +351,11 @@ export const RatingSlider: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const slider = await canvas.findByRole('slider', { name: 'Как вы оцените сервис?' });
+    const empty = canvas.getByRole('slider', { name: 'Насколько удобно было отвечать на вопросы?' });
+    const emptyValue = empty.parentElement!.querySelector('.app-rating-slider__value')!;
+    await expect(emptyValue).toHaveTextContent('Значение: 0');
+    await expect(empty).toHaveAttribute('aria-valuetext', 'Оценка не выбрана');
+    await expect(empty).toHaveAttribute('min', '1');
     const row = slider.parentElement!;
     const value = row.querySelector('.app-rating-slider__value')!;
     await expect(slider).toHaveValue('4');
@@ -276,5 +388,45 @@ export const RequiredChoice: StoryObj<typeof meta> = {
     );
     await userEvent.click(canvas.getByRole('button', { name: 'Проверить ответ' }));
     await expect(await canvas.findByText('Выберите вариант ответа')).toBeVisible();
+  },
+};
+
+const draftPages: FormPageInstance[] = [{
+  id: 'region', title: 'Регион',
+  fields: [{
+    id: 'district', type: 'dropdown', label: 'В каком округе находится компания?', description: '', required: true,
+    options: [{ id: 'central', label: 'Центральный' }, { id: 'south', label: 'Южный' }],
+  }, ...pages[0].fields],
+}, {
+  id: 'delivery', title: 'Доставка',
+  fields: [{
+    id: 'method', type: 'checkbox', label: 'Как вы получаете заказ?', description: '', required: true,
+    options: [{ id: 'courier', label: 'Курьером' }, { id: 'other', label: 'Другое', isOther: true }],
+  }],
+}];
+
+function DraftPreviewExample() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return <>
+    <AppButton onClick={() => setOpen(true)}>Предпросмотр</AppButton>
+    <SurveyPreviewDialog open={open} onClose={close}>
+      <SurveyFill mode="draft" embedded title="Доставка заказов" pages={draftPages} onExit={close} />
+    </SurveyPreviewDialog>
+  </>;
+}
+
+export const DraftPreview: StoryObj<typeof meta> = {
+  name: 'Предпросмотр в конструкторе',
+  render: () => <DraftPreviewExample />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Предпросмотр' }));
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'));
+    await expect(await dialog.findByRole('heading', { name: 'Доставка заказов', level: 1 })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'О платформе' })).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Да' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Далее' }));
+    await expect(await dialog.findByText('Выберите вариант ответа')).toBeVisible();
+    await expect(dialog.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true');
   },
 };

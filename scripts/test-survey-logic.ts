@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { conditionUsage, shownFieldIds, surveyPath, type LogicPage, type Condition } from '../src/shared/survey-logic/surveyLogic.ts';
+import { mapPagesToPayload, pagesPayloadToInstances } from '../src/shared/api/forms.api.ts';
+import { visibleFormFields } from '../src/shared/types/form-builder.types.ts';
 
 interface Case {
   name: string;
@@ -87,3 +89,22 @@ deepStrictEqual([...combined.duplicates], []);
 deepStrictEqual(combined.repeated.has(shared), true);
 deepStrictEqual(conditionUsage([branch(no)], sources).isUsed(yes), false);
 console.log('✓ duplicate transition checks');
+
+// Hidden legacy separators must survive an edit, including those inside old groups.
+const divider = { id: 'line', type: 'textBlock', label: '', required: false, config: { variant: 'divider' } };
+const legacyPages = [{ id: 'page', title: 'Опрос', fields: [
+  divider,
+  { id: 'intro', type: 'textBlock', label: 'Введение', required: false },
+  { id: 'group', type: 'group', label: 'Блок', required: false, children: [
+    { ...divider, id: 'nested-line' },
+    { id: 'name', type: 'shortText', label: 'Имя', required: true },
+  ] },
+] }];
+const loaded = pagesPayloadToInstances(legacyPages);
+const canvas = visibleFormFields(loaded[0].fields);
+deepStrictEqual(canvas.map(field => field.id), ['intro', 'group']);
+deepStrictEqual(canvas[1].children?.map(field => field.id), ['name']);
+deepStrictEqual(visibleFormFields(loaded[0].fields, new Set(['line', 'nested-line'])), []);
+loaded[0].title = 'Изменённый опрос';
+deepStrictEqual(JSON.parse(JSON.stringify(mapPagesToPayload(loaded))), [{ ...legacyPages[0], title: loaded[0].title }]);
+console.log('✓ hidden separators preserved on save');

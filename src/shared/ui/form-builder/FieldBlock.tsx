@@ -39,6 +39,7 @@ export const FieldBlock = ({
   onMoveDown,
 }: FieldBlockProps) => {
   const isMobile = useMediaQuery('(max-width: 1055px)');
+  if (isDivider(field)) return null;
 
   const handleOptionsChange = (options: FieldOption[]) => {
     onChange({ options });
@@ -78,25 +79,19 @@ export const FieldBlock = ({
       }} />
 
       <div style={{ padding: '0px var(--space-16px) var(--space-12px)' }}>
-        {isDivider(field) ? (
-          <span className="text-sm text-muted-foreground">Разделитель</span>
-        ) : (
-          <>
-            <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-1">
-              <FieldTextInputs
-                title={field.label}
-                description={field.description}
-                isTextBlock={isTextBlock}
-                onTitleChange={(label) => onChange({ label })}
-                onDescriptionChange={(description) => onChange({ description })}
-              />
-              {!IS_CLASSIC && requiredControl}
-            </div>
+        <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-1">
+          <FieldTextInputs
+            title={field.label}
+            description={field.description}
+            isTextBlock={isTextBlock}
+            onTitleChange={(label) => onChange({ label })}
+            onDescriptionChange={(description) => onChange({ description })}
+          />
+          {!IS_CLASSIC && requiredControl}
+        </div>
 
-            <FieldPreview field={field} onOptionsChange={handleOptionsChange} />
-            <FieldTypeSettings field={field} onChange={onChange} />
-          </>
-        )}
+        <FieldPreview field={field} onOptionsChange={handleOptionsChange} />
+        <FieldTypeSettings field={field} onChange={onChange} />
         <hr
           style={{
             border: 'none',

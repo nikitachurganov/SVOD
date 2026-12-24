@@ -316,34 +316,3 @@ html:where([data-keyboard]) .survey-page.research-workspace .ag-composer:focus-w
   .research-home-hero__composer > [data-slot="button"] { width: var(--size-40); padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .research-workspace *, .research-home__heading * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
-
-.form-builder-canvas__scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.form-builder-canvas__viewport {
-  height: 100%;
-  margin-inline-end: var(--app-scrollbar-width);
-  overscroll-behavior-y: contain;
-}
-
-.form-builder-canvas__viewport:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: -2px;
-}
-
-.form-builder-canvas__content {
-  min-height: 100%;
-  flex-direction: column;
-}
-
-/* The form builder canvas: a dot grid under the question cards, as on a design board.
-   The dots are a faint shade of the text colour, so they work in the light and the dark theme */
-html[data-design='classic'] .form-builder-canvas {
-  --form-canvas-dot: color-mix(in srgb, var(--app-text) 16%, transparent);
-  background-image: radial-gradient(circle at center, var(--form-canvas-dot) 1px, transparent 1.4px);
-  background-size: var(--space-20px) var(--space-20px);
-  background-position: calc(var(--space-20px) / 2) calc(var(--space-20px) / 2);
-}

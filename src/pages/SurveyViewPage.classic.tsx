@@ -1,6 +1,6 @@
 // The production design (src/shared/config/design.ts): this screen as it was before the redesign (ace7f37).
 // Shown while IS_CLASSIC; the new design uses the file without `.classic`. Delete together once the new one is the only one.
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Loading } from '@/shared/ui/Loading';
 import { Tag } from '@/components/ui/tag';
 import { statusTone } from '@/shared/ui/statusTone';
@@ -45,6 +45,7 @@ import { useBreadcrumbEntity } from '../shared/context/breadcrumb.context';
 import { useNotifications } from '../shared/context/notifications.context';
 import { useOrganization } from '../shared/hooks/organization.hooks';
 import { MethodologyReportModal } from '../shared/ui/survey/MethodologyReportModal';
+import { SurveyPreviewDialog } from '../shared/ui/form-fill/SurveyPreviewDialog';
 import { ShareSurveyModal } from '../shared/ui/survey/ShareSurveyModal';
 import { SurveyAiChatPanel } from '../shared/ui/survey/SurveyAiChatPanel';
 import { SurveyAnalyticsTab } from '../shared/ui/survey/SurveyAnalyticsTab';
@@ -52,7 +53,7 @@ import { SurveyExternalAnalyses } from '../shared/ui/survey/SurveyExternalAnalys
 import { SurveyFormTab } from '../shared/ui/survey/SurveyFormTab';
 import { SurveyOverviewTab, type SurveyTabKey } from '../shared/ui/survey/SurveyOverviewTab';
 import { SurveyResponsesTab } from '../shared/ui/survey/SurveyResponsesTab';
-import { PublicFormSkeleton, SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
+import { SurveyViewSkeleton } from '../shared/ui/skeletons/PageSkeletons';
 import { researchReturnDestination, type ResearchLocationState } from '../shared/utils/researchNavigation';
 import { SURVEY_STATUS_COLOR, SURVEY_STATUS_LABEL } from './surveyStatus';
 import './SurveyViewPage.glass.css';
@@ -542,20 +543,9 @@ export const SurveyViewPageClassic = () => {
         suggestions={AI_SUGGESTIONS[activeTab]}
       />
 
-      <Modal
-        open={previewOpen}
-        footer={null}
-        width={1000}
-        className="survey-preview-modal"
-        title={null}
-        closable={false}
-        styles={{ container: { padding: 0, overflow: 'hidden' }, body: { padding: 0 } }}
-        onCancel={() => setPreviewOpen(false)}
-      >
-        <Suspense fallback={<PublicFormSkeleton embedded />}>
-          <PublicSurveyPage preview surveyId={survey.id} onClose={() => setPreviewOpen(false)} />
-        </Suspense>
-      </Modal>
+      <SurveyPreviewDialog open={previewOpen} onClose={() => setPreviewOpen(false)}>
+        <PublicSurveyPage preview surveyId={survey.id} onClose={() => setPreviewOpen(false)} />
+      </SurveyPreviewDialog>
       <ShareSurveyModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}

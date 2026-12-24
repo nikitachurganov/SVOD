@@ -1,4 +1,4 @@
-import type { FormFieldInstance } from '../types/form-builder.types';
+import { isDivider, type FormFieldInstance } from '../types/form-builder.types';
 
 export interface FieldSiblingPosition {
   id: string;
@@ -131,7 +131,8 @@ export const moveFieldByOffset = (
   if (!placement) return fields;
 
   const siblings = getSiblingList(fields, placement.parentGroupId);
-  const nextIndex = placement.index + offset;
+  let nextIndex = placement.index + offset;
+  while (isDivider(siblings[nextIndex])) nextIndex += offset;
   if (nextIndex < 0 || nextIndex >= siblings.length) return fields;
 
   return moveFieldToIndex(fields, fieldId, placement.parentGroupId, nextIndex);

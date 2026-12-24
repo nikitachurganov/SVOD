@@ -1,7 +1,6 @@
 import { FieldDescription } from '../form-fill/SurveyText';
 import { useEffect, type CSSProperties } from 'react';
 import { Radio, Rate, Slider } from '@/components/ui/fields/choices';
-import { AppButton as Button } from '@/shared/ui/AppButton';
 import type { FormFieldInstance } from '../../types/form-builder.types';
 import { getRatingConfig } from '../../utils/fieldConfig';
 import {
@@ -95,6 +94,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
           <div className="app-rating-slider" style={{ '--app-rating-slider-fraction': fraction } as CSSProperties}>
             <Slider
               ariaLabelForHandle={field.label || undefined}
+              aria-valuetext={current ? undefined : 'Оценка не выбрана'}
               min={config.min}
               max={config.max}
               step={config.step}
@@ -105,7 +105,7 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
             {config.showValue ? (
               <div className="app-rating-slider__value">
                 <span className="app-rating-slider__caption">Значение: </span>
-                {current?.value ?? '—'}
+                {current?.value ?? 0}
               </div>
             ) : null}
           </div>
@@ -114,46 +114,28 @@ export const RatingInput = ({ field, value, onChange, error, hideMeta }: RatingI
       case 'nps':
       case 'numeric_scale':
         return (
-          <div>
-            <div className="app-rating-scroll">
-              <div className="app-rating-scale">
-                <Radio.Group
-                  aria-label={field.label || 'Оценка по шкале'}
-                  orientation="horizontal"
-                  value={current?.value}
-                  disabled={config.disabled}
-                  onChange={(event) => handleChange(Number(event.target.value))}
-                >
-                  {numericOptions.map(option => (
-                    <Radio.Button key={option} value={option} className="app-rating-button">
-                      {option}
-                    </Radio.Button>
-                  ))}
-                </Radio.Group>
-                {(config.leftLabel || config.rightLabel) && (
-                  <div className="app-rating-labels">
-                    <span>{config.leftLabel}</span>
-                    <span>{config.rightLabel}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-            {config.showValue && current ? (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--app-text-secondary)', marginTop: 'var(--space-8px)' }}>
-                Выбрано: {current.value}
-                {current.npsCategory ? ` (${current.npsCategory})` : ''}
-              </div>
-            ) : null}
-            {config.allowClear && current ? (
-              <Button
-                type="link"
-                size="small"
-                style={{ paddingLeft: 0, marginTop: 'var(--space-4px)' }}
-                onClick={() => handleChange(null)}
+          <div className="app-rating-scroll">
+            <div className="app-rating-scale">
+              <Radio.Group
+                aria-label={field.label || 'Оценка по шкале'}
+                orientation="horizontal"
+                value={current?.value}
+                disabled={config.disabled}
+                onChange={(event) => handleChange(Number(event.target.value))}
               >
-                Сбросить
-              </Button>
-            ) : null}
+                {numericOptions.map(option => (
+                  <Radio.Button key={option} value={option} className="app-rating-button">
+                    {option}
+                  </Radio.Button>
+                ))}
+              </Radio.Group>
+              {(config.leftLabel || config.rightLabel) && (
+                <div className="app-rating-labels">
+                  <span>{config.leftLabel}</span>
+                  <span>{config.rightLabel}</span>
+                </div>
+              )}
+            </div>
           </div>
         );
       default:

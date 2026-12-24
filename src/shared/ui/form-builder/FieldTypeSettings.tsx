@@ -162,20 +162,26 @@ export const FieldTypeSettings = ({ field, onChange }: FieldTypeSettingsProps) =
           value={config.rightLabel ?? ''}
           onChange={(e) => updateConfig({ rightLabel: e.target.value })}
         />
-        <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
-          <Switch
-            size="small"
-            checked={config.showValue ?? true}
-            onChange={(showValue) => updateConfig({ showValue })}
-          />
-          <span style={{ fontSize: 'var(--text-xs)' }}>Показывать значение</span>
-          <Switch
-            size="small"
-            checked={config.allowClear ?? true}
-            onChange={(allowClear) => updateConfig({ allowClear })}
-          />
-          <span style={{ fontSize: 'var(--text-xs)' }}>Сброс</span>
-        </div>
+        {config.ratingVariant === 'slider' && (
+          <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
+            <Switch
+              size="small"
+              checked={config.showValue ?? true}
+              onChange={(showValue) => updateConfig({ showValue })}
+            />
+            <span style={{ fontSize: 'var(--text-xs)' }}>Показывать значение</span>
+          </div>
+        )}
+        {config.ratingVariant === 'stars' && (
+          <div style={{ display: 'flex', gap: 'var(--space-12px)' }}>
+            <Switch
+              size="small"
+              checked={config.allowClear ?? true}
+              onChange={(allowClear) => updateConfig({ allowClear })}
+            />
+            <span style={{ fontSize: 'var(--text-xs)' }}>Сброс</span>
+          </div>
+        )}
       </div>
     );
   }

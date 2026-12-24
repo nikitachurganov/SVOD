@@ -85,6 +85,7 @@ const ChoiceOptionCard = ({
           }
         }}
         role="button"
+        aria-pressed={isSelected}
         tabIndex={0}
       >
         <span className="app-choice-field__control" aria-hidden>

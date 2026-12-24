@@ -228,13 +228,59 @@ export async function checkResponses({ page, origin, survey, errors, screenshot,
     }
     await route.fulfill({ status, json: status === 200 ? { ...survey, pages: publicPages } : {} });
   });
+  const region = {
+    id: 'region', type: 'dropdown', label: 'В каком округе находится компания?', required: true,
+    options: [{ id: 'central', label: 'Центральный' }, { id: 'south', label: 'Южный' }],
+  };
+  const delivery = {
+    id: 'delivery', type: 'checkbox', label: 'Как вы получаете заказ?', required: true,
+    options: [{ id: 'courier', label: 'Курьером' }, { id: 'other', label: 'Другое', isOther: true }],
+  };
+  const clickEdge = async (label, checked) => {
+    const option = dialog.getByRole('button', { name: label, exact: true });
+    const card = dialog.locator('.app-choice-field__card').filter({ has: page.getByText(label, { exact: true }) });
+    const { width } = await card.boundingBox();
+    await card.click({ position: { x: width - 12, y: 3 } });
+    assert.equal(await option.getAttribute('aria-pressed'), String(checked));
+  };
+  setSurvey({ ...survey, responses_count: 0, pages: [
+    { ...survey.pages[0], fields: [region, ...survey.pages[0].fields] },
+    { id: 'delivery-page', title: 'Получение', fields: [delivery] },
+  ] });
+  await page.goto(base + '/edit');
+  await button('Предпросмотр').click();
+  await show(dialog.getByRole('heading', { name: survey.name, level: 1 }));
+  await clickEdge('Да', true);
+  await button('Далее').click();
+  await show(dialog.getByText('Выберите вариант ответа', { exact: true }));
+  await dialog.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Центральный' }).click();
+  await button('Далее').click();
+  await show(consent);
+  await clickEdge('Курьером', true);
+  await clickEdge('Курьером', false);
+  await clickEdge('Другое', true);
+  const other = dialog.getByPlaceholder('Укажите свой вариант');
+  await other.click();
+  await other.fill('Самовывоз');
+  await submit.click();
+  await button('Пройти заново').click();
+  await show(dialog.getByRole('combobox'));
+  assert.equal(await dialog.locator('.app-choice-field__card--selected').count(), 0);
+  assert.equal(submissions.length, 0);
+  await button('Закрыть предпросмотр').click();
+  console.log('PASS draft preview: dropdown validation, full option rows, custom answer and restart without submission');
+
   setSurvey({ ...survey, status: 'open' });
   await page.goto(base);
   await button('Предпросмотр').click();
   await show(dialog);
-  assert.equal(await consent.count(), 0);
+  await show(consent);
+  assert.equal(await consent.isChecked(), false);
+  await show(dialog.getByRole('button', { name: 'О платформе' }));
   await submit.click();
-  await show(page.getByText('Так выглядит завершение опроса'));
+  await show(dialog.getByText('Спасибо за участие!'));
+  await show(dialog.getByText(/В предпросмотре ответы не сохраняются/));
   assert.equal(submissions.length, 0);
   await button('Закрыть предпросмотр').click();
   await dialog.waitFor({ state: 'hidden' });

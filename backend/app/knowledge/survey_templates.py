@@ -140,27 +140,25 @@ SUS_ITEMS = [
 ]
 
 
+def section_heading(label: str, description: str | None) -> dict[str, Any]:
+    return {"type": "textBlock", "label": label, "placeholder": description, "required": False}
+
+
 def sus(subject: Subject) -> list[dict[str, Any]]:
-    group_label = f"Оценка {subject.of or 'системы'}"
-    return [
+    heading = section_heading(
+        f"Оценка {subject.of or 'системы'}",
+        "Оцените, насколько вы согласны с каждым утверждением.",
+    )
+    return [heading] + [
         {
-            "type": "group",
-            "label": group_label,
-            "placeholder": "Оцените, насколько вы согласны с каждым утверждением.",
-            "required": False,
+            "type": "radio",
+            "label": item,
+            "placeholder": None,
+            "required": True,
+            "options": [{"label": label} for label in AGREE_LABELS],
             "config": {"methodology": "sus"},
-            "children": [
-                {
-                    "type": "radio",
-                    "label": item,
-                    "placeholder": None,
-                    "required": True,
-                    "options": [{"label": label} for label in AGREE_LABELS],
-                    "config": {"methodology": "sus"},
-                }
-                for item in SUS_ITEMS
-            ],
         }
+        for item in SUS_ITEMS
     ]
 
 
@@ -196,19 +194,14 @@ UEQ_PAIRS = [
 
 def ueq(subject: Subject) -> list[dict[str, Any]]:
     target = subject.of or "продукта"
-    return [
-        {
-            "type": "group",
-            "label": "Впечатления от продукта",
-            "placeholder": f"Оцените впечатление от {target}: выберите точку между двумя противоположными "
-            "прилагательными, ближе к тому, которое точнее описывает ваше впечатление.",
-            "required": False,
-            "config": {"methodology": "ueq"},
-            "children": [
-                _scale(f"{left} — {right}", "ueq", min_=1, max_=7, left=left, right=right)
-                for left, right in UEQ_PAIRS
-            ],
-        }
+    heading = section_heading(
+        "Впечатления от продукта",
+        f"Оцените впечатление от {target}: выберите точку между двумя противоположными "
+        "прилагательными, ближе к тому, которое точнее описывает ваше впечатление.",
+    )
+    return [heading] + [
+        _scale(f"{left} — {right}", "ueq", min_=1, max_=7, left=left, right=right)
+        for left, right in UEQ_PAIRS
     ]
 
 

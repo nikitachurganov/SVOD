@@ -7,8 +7,8 @@ import { statusTone } from '@/shared/ui/statusTone';
 import { Radio } from '@/components/ui/fields/choices';
 import { OptionsSelect as Select } from '@/shared/ui/OptionsSelect';
 import { InputNumber } from '@/components/ui/fields/text';
-import { isDivider, needsGroupDivider } from '../../types/form-builder.types';
-import { FormGroupTitle } from '../../formily/components/FormGroupTitle';
+import { isDivider } from '../../types/form-builder.types';
+import { FormGroup } from '../../formily/components/FormGroupTitle';
 import { FormTextBlock } from '../../formily/components/FormTextBlock';
 import { FileInput } from '@/components/ui/fields/upload';
 import { DatePicker, TimePicker } from '@/components/ui/pickers';
@@ -118,12 +118,7 @@ const FileUploadField = ({ field }: FileUploadFieldProps) => {
 
 export const PreviewFields = ({ fields }: { fields: FormFieldInstance[] }) => (
   <div className="app-response-fields">
-    {fields.map((field, index) => (
-      <div key={field.id} className="app-response-field-entry">
-        <PreviewField field={field} />
-        {needsGroupDivider(fields, index) && <FormTextBlock divider />}
-      </div>
-    ))}
+    {fields.map(field => <PreviewField key={field.id} field={field} />)}
   </div>
 );
 
@@ -137,14 +132,14 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
   // ── Group: titled section with nested fields ────────────────────────────
   if (field.type === 'group') {
     return (
-      <section className="app-response-field-group">
-        <FormGroupTitle title={field.label} description={field.description} />
-        <PreviewFields fields={field.children ?? []} />
-      </section>
+      <FormGroup title={field.label} description={field.description}>
+        {field.children?.map(child => <PreviewField key={child.id} field={child} />)}
+      </FormGroup>
     );
   }
   if (field.type === 'textBlock') {
-    return <FormTextBlock title={field.label} text={field.description} divider={isDivider(field)} />;
+    if (isDivider(field)) return null;
+    return <FormTextBlock title={field.label} text={field.description} />;
   }
 
   // ── Address ─────────────────────────────────────────────────────────────
@@ -303,7 +298,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
           <>
             <Input
               id={`field-${field.id}`}
-              placeholder={undefined}
+              placeholder="Введите ответ"
               value={(value as string) ?? ''}
               onChange={(e) => setFieldValue(field.id, e.target.value)}
               aria-invalid={Boolean(error)}
@@ -322,7 +317,7 @@ export const PreviewField = ({ field }: PreviewFieldProps) => {
             <AutoGrowInput multiline background="white"
               id={`field-${field.id}`}
               fixedRows={3}
-              placeholder={undefined}
+              placeholder="Напишите ваш ответ"
               value={(value as string) ?? ''}
               onChange={(text) => setFieldValue(field.id, text)}
               aria-invalid={Boolean(error)}

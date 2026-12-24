@@ -67,8 +67,9 @@ export interface CanvasDragData {
 
 export type DragData = PanelDragData | CanvasDragData;
 
-/** Maps tool-panel field keys to their FormFieldType */
-export const PANEL_KEY_TO_FIELD_TYPE: Readonly<Partial<Record<string, FormFieldType>>> = {
+/** Existing groups remain editable, but the panel only creates individual fields. */
+export type PanelFieldType = Exclude<FormFieldType, 'group'>;
+export const PANEL_KEY_TO_FIELD_TYPE: Readonly<Partial<Record<string, PanelFieldType>>> = {
   input: 'shortText',
   textarea: 'longText',
   radio: 'radio',
@@ -82,7 +83,6 @@ export const PANEL_KEY_TO_FIELD_TYPE: Readonly<Partial<Record<string, FormFieldT
   dateTime: 'dateTime',
   date: 'date',
   time: 'time',
-  group: 'group',
   fileVector: 'file_vector',
   fileImage: 'file_image',
   fileDocument: 'file_document',
@@ -91,18 +91,26 @@ export const PANEL_KEY_TO_FIELD_TYPE: Readonly<Partial<Record<string, FormFieldT
   location: 'location',
   rating: 'rating',
   textBlock: 'textBlock',
-  divider: 'textBlock',
 } as const;
 
-/** Separators are static blocks, never questions or submitted answers. */
+/** Legacy separators stay in saved pages but are omitted from all views. */
 export const isDivider = (field?: { type: string; config?: Record<string, unknown> }) =>
   field?.type === 'textBlock' && field.config?.variant === 'divider';
 
-export const needsGroupDivider = (fields: FormFieldInstance[], index: number) => {
-  const group = fields[index];
-  return group.type === 'group' && Boolean(group.children?.length) && index < fields.length - 1
-    && !isDivider(group.children?.at(-1)) && !isDivider(fields[index + 1]);
-};
+/** Project a page for display without changing the source used by save and undo. */
+export function visibleFormFields(fields: FormFieldInstance[], shown?: Set<string>): FormFieldInstance[] {
+  const visible: FormFieldInstance[] = [];
+  for (const field of fields) {
+    if (isDivider(field)) continue;
+    if (field.type === 'group') {
+      const children = visibleFormFields(field.children ?? [], shown);
+      if (!shown || children.length) visible.push({ ...field, children });
+    } else if (!shown || shown.has(field.id)) {
+      visible.push(field);
+    }
+  }
+  return visible;
+}
 
 /** Human-readable labels for each field type */
 export const FIELD_TYPE_LABELS: Readonly<Record<FormFieldType, string>> = {

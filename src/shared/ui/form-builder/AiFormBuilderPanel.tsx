@@ -25,6 +25,7 @@ import type {
   FormPageInstance,
 } from '../../types/form-builder.types';
 import { getDefaultFieldConfig } from '../../utils/fieldConfig';
+import { isDivider } from '../../types/form-builder.types';
 import {
   buildSurveyWithAi,
   type MethodologyMeta,
@@ -43,7 +44,7 @@ import { AiModelSelect } from '../survey/AiModelSelect';
 import { IS_CLASSIC } from '../../config/design';
 
 const ProposalFields = ({ fields }: { fields: CreateFormFieldPayload[] }) => (
-  <ol>{fields.map((field, index) => <li key={field.id ?? index}>
+  <ol>{fields.filter(field => !isDivider(field)).map((field, index) => <li key={field.id ?? index}>
     <strong>{field.label || 'Без названия'}</strong>
     <div className="research-ai-proposal__meta">{answerKindLabel(field.type, field.config)} · {field.required ? 'Обязательный' : 'Необязательный'}</div>
     {field.placeholder && <p>{field.placeholder}</p>}

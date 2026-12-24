@@ -23,7 +23,7 @@ from fastapi import HTTPException, status
 from app.knowledge import survey_templates
 from app.knowledge.methodologies import CATALOG_VERSION, CATEGORIES, METHODOLOGIES
 from app.schemas.survey import SurveyAiBuildRequest, SurveyAiBuildResponse
-from app.services import survey_methodology_service
+from app.services import survey_fields, survey_methodology_service
 from app.services.form_schema_ai import (
     FIELD_TYPE_DESCRIPTIONS,
     SURVEY_FIELD_TYPE_DESCRIPTIONS,
@@ -38,9 +38,9 @@ from app.services.openrouter_client import post_chat_completion
 logger = logging.getLogger(__name__)
 
 MAX_METHODOLOGIES = 3
-# Respondents are anonymous and cannot upload files / use address suggestions
+# Types not offered for new questions. Preserve existing groups when editing.
 _UNSUPPORTED_SURVEY_TYPES = frozenset(
-    {"file_vector", "file_image", "file_document", "address", "address_country_city", "location"}
+    {"file_vector", "file_image", "file_document", "address", "address_country_city", "location", "group"}
 )
 _ALL_METHOD_IDS = frozenset(METHODOLOGIES)
 
@@ -109,8 +109,7 @@ def _build_generation_prompt(
   "required": true | false,
   "options": ["Вариант 1", "Вариант 2"],      // только для dropdown, radio, checkbox
   "config": {{ ... }},                         // только для rating и location
-  "methodology": "<id методики, по правилам которой написан вопрос, или не указывай>",
-  "children": [ ...поля... ]                   // только для group; группы нельзя вкладывать в группы
+  "methodology": "<id методики, по правилам которой написан вопрос, или не указывай>"
 }}
 config для rating: {{"ratingVariant": "stars"|"numeric_scale"|"slider"|"nps", "min": 1, "max": 5, "step": 1, \
 "leftLabel": "", "rightLabel": ""}}.
@@ -136,6 +135,7 @@ nps, csat, ces, sus, ueq, attention_check не меняй и не удаляй.
 а не radio с вариантами yes и no.
 - Не ставь двоеточие в конце формулировки вопроса.
 - Сохраняй разделители textBlock с config.variant = "divider" без изменения id и config.
+- Для нового раздела добавь заголовок textBlock, затем отдельные вопросы на том же уровне.
 - Тип textBlock используй только для пояснений между разделами. Приветственную страницу (первая страница без \
 вопросов) система добавит сама: не создавай её, а напиши для неё текст в поле welcome.
 - Если сообщение не требует изменения опроса (вопрос, уточнение) — верни "pages": null.
@@ -433,15 +433,16 @@ async def build_survey(
         method_ids = [*method_ids, "attention_check"]
 
     current_pages = _compact_pages(payload.pages)
+    existing_groups = survey_fields.saved_groups(current_pages)
     known_ids = _collect_ids(payload.pages)
     context = "Текущий опрос (JSON):\n" + json.dumps(
         {"title": payload.title.strip() or None, "pages": current_pages}, ensure_ascii=False
     )
+    prompt = _build_generation_prompt(method_ids, subject, max_questions)
+    if existing_groups:
+        prompt += "\nСохраняй существующие group с их id и полями children. Новые группы не создавай."
     messages: list[dict[str, str]] = [
-        {
-            "role": "system",
-            "content": _build_generation_prompt(method_ids, subject, max_questions),
-        },
+        {"role": "system", "content": prompt},
         {"role": "system", "content": context},
     ]
     for msg in payload.messages[-12:]:
@@ -457,6 +458,7 @@ async def build_survey(
 
     pages = _sanitize_pages(parsed.get("pages"), known_ids, _ALL_METHOD_IDS)
     if pages is not None:
+        pages = survey_fields.expand_new_groups(pages, existing_groups)
         _restore_configs(pages, payload.pages)
     elif explicit_ids and has_form:
         # No generated changes, but the methodology set changed — keep the current form

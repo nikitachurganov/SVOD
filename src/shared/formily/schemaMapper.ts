@@ -1,4 +1,4 @@
-import { isDivider, needsGroupDivider } from '../types/form-builder.types';
+import { isDivider } from '../types/form-builder.types';
 import type { ISchema } from '@formily/json-schema';
 import type {
   FieldOption,
@@ -7,6 +7,7 @@ import type {
   FormPageInstance,
 } from '../types/form-builder.types';
 import { hasOtherOption } from '../utils/choiceField.utils';
+import { REQUIRED_CHOICE_MESSAGE } from '../constants/formValidation';
 import {
   validateDateValue,
   validateEmailValue,
@@ -64,7 +65,7 @@ const fieldToSchemaProperty = (field: FormFieldInstance): ISchema | null => {
         ...base,
         'x-component': 'Input',
         'x-component-props': {
-          placeholder: undefined,
+          placeholder: 'Введите ответ',
         },
         'x-validator': fieldValidator(validateShortTextValue, field.required),
       };
@@ -104,7 +105,7 @@ const fieldToSchemaProperty = (field: FormFieldInstance): ISchema | null => {
         ...base,
         'x-component': 'Input.TextArea',
         'x-component-props': {
-          placeholder: undefined,
+          placeholder: 'Напишите ваш ответ',
           rows: 3,
         },
         'x-validator': fieldValidator(validateLongTextValue, field.required),
@@ -135,8 +136,9 @@ const fieldToSchemaProperty = (field: FormFieldInstance): ISchema | null => {
         ...base,
         ...optionsEnumSchema(options),
         'x-component': 'Select',
+        'x-validator': field.required ? { required: true, message: REQUIRED_CHOICE_MESSAGE } : undefined,
         'x-component-props': {
-          placeholder: 'Выберите значение',
+          placeholder: 'Выберите вариант',
           allowClear: true,
         },
       } as ISchema;
@@ -268,26 +270,29 @@ const appendFieldsToProperties = (
   fields: FormFieldInstance[],
   properties: Record<string, ISchema>,
 ): void => {
-  for (const [index, field] of fields.entries()) {
+  for (const field of fields) {
     if (field.type === 'group') {
-      properties[`__group_${field.id}`] = {
+      // Void fields group the controls visually without nesting the submitted values.
+      const children: Record<string, ISchema> = {};
+      appendFieldsToProperties(field.children ?? [], children);
+      // Old surveys can reuse a container ID. Keep both sets of child questions.
+      const baseKey = `__group_${field.id}`;
+      let key = baseKey;
+      for (let i = 2; key in properties; i++) key = `${baseKey}_${i}`;
+      properties[key] = {
         type: 'void',
-        'x-component': 'FormGroupTitle',
+        'x-component': 'FormGroup',
+        properties: children,
         'x-component-props': {
           title: field.label,
           description: field.description || undefined,
         },
       };
-      appendFieldsToProperties(field.children ?? [], properties);
-      if (needsGroupDivider(fields, index)) {
-        properties[`__text_after_${field.id}`] = {
-          type: 'void', 'x-component': 'FormTextBlock', 'x-component-props': { divider: true },
-        };
-      }
       continue;
     }
 
     if (field.type === 'textBlock') {
+      if (isDivider(field)) continue;
       // Static content: no value, so it never enters the form values
       properties[`__text_${field.id}`] = {
         type: 'void',
@@ -295,7 +300,6 @@ const appendFieldsToProperties = (
         'x-component-props': {
           title: field.label || undefined,
           text: field.description || undefined,
-          divider: isDivider(field),
         },
       };
       continue;
@@ -400,14 +404,7 @@ const schemaPropertyToField = (
     id: fieldId,
     type,
     label: typeof schema.title === 'string' ? schema.title : 'Поле',
-    description:
-      typeof schema.description === 'string'
-        ? schema.description
-        : typeof schema['x-component-props'] === 'object' &&
-            schema['x-component-props'] !== null &&
-            'placeholder' in schema['x-component-props']
-          ? String((schema['x-component-props'] as Record<string, unknown>).placeholder)
-          : '',
+    description: typeof schema.description === 'string' ? schema.description : '',
     required: Boolean(schema.required),
     options,
     config: componentProps?.fieldMeta?.config,
@@ -426,9 +423,20 @@ export const formilySchemaToPages = (
 
   const fields: FormFieldInstance[] = [];
   for (const [fieldId, fieldSchema] of Object.entries(properties)) {
-    if (fieldId.startsWith('__group_') || fieldId.startsWith('__page_')) continue;
+    if (fieldId.startsWith('__page_')) continue;
     if (fieldId.startsWith('__text_')) continue;
     if (typeof fieldSchema !== 'object' || fieldSchema === null) continue;
+    if (fieldId.startsWith('__group_')) {
+      const group = fieldSchema as ISchema;
+      if (group['x-component'] !== 'FormGroup') continue;
+      const { title, description } = group['x-component-props'] ?? {};
+      fields.push({
+        id: fieldId.slice('__group_'.length), type: 'group', required: false,
+        label: title ?? '', description: description ?? '',
+        children: formilySchemaToPages(group, fieldId)[0].fields,
+      });
+      continue;
+    }
     const field = schemaPropertyToField(fieldId, fieldSchema as ISchema);
     if (field) fields.push(field);
   }

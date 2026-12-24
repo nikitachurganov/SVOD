@@ -235,6 +235,26 @@ class SummaryAndReportTests(unittest.TestCase):
 
 
 class AiBuilderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_existing_groups_survive_an_edit(self):
+        existing = {
+            "id": "old", "type": "group", "label": "Прежний раздел",
+            "children": [{"id": "q1", "type": "shortText", "label": "Имя"}],
+        }
+        added = {
+            "type": "group", "label": "Новый раздел", "description": "Укажите город",
+            "children": [{"type": "shortText", "label": "Город", "required": True}],
+        }
+        llm = AsyncMock(return_value=_generation([{"fields": [existing, added]}]))
+        with patch.object(builder, "post_chat_completion", llm):
+            result = await builder.build_survey(
+                _request("Добавь вопрос", pages=[{"fields": [existing]}], methodology_ids=["mom_test"])
+            )
+        old, heading, question = result.pages[0]["fields"]
+        self.assertEqual((old["type"], old["id"], old["children"][0]["id"]), ("group", "old", "q1"))
+        self.assertEqual(heading["type"], "textBlock")
+        self.assertEqual((heading["label"], heading["placeholder"]), ("Новый раздел", "Укажите город"))
+        self.assertEqual((question["label"], question["required"]), ("Город", True))
+
     async def test_reasoning_override_only_applies_to_the_questionnaire(self):
         llm = AsyncMock(side_effect=[_select(), _generation()])
         with patch.object(builder, "post_chat_completion", llm):
@@ -376,6 +396,12 @@ if __name__ == "__main__":
 
 
 class PromptTests(unittest.TestCase):
+    def test_new_sections_use_text_blocks(self):
+        prompt = builder._build_generation_prompt(["lean_canvas", "scenario_testing"], "")
+        self.assertNotIn("group", prompt)
+        self.assertNotIn("children", prompt)
+        self.assertIn("textBlock", prompt)
+
     def test_generation_prompt_has_rules_and_no_file_types(self):
         prompt = builder._build_generation_prompt(["mom_test"], "сервиса")
         self.assertIn("Mom Test", prompt)

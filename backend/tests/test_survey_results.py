@@ -81,7 +81,7 @@ class NpsCsatCesTests(unittest.TestCase):
 class SusTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pages = _pages(_with_ids(tpl.sus(tpl.Subject(of="системы")), "sus"))
-        self.items = self.pages[0]["fields"][0]["children"]
+        self.items = survey_answers.answerable_fields(self.pages)
 
     def _answers(self, picks: list[int]) -> dict[str, Any]:
         # picks are 1..5; stored the way the public form stores radios — by label
@@ -118,7 +118,7 @@ class SusTests(unittest.TestCase):
 class UeqTests(unittest.TestCase):
     def test_polarity_per_item(self):
         pages = _pages(_with_ids(tpl.ueq(tpl.Subject(of="продукта")), "ueq"))
-        items = pages[0]["fields"][0]["children"]
+        items = survey_answers.answerable_fields(pages)
         # Always pick the right-hand pole (7): positive only where the right pole is positive
         answers = {item["id"]: 7 for item in items}
         results = survey_results.build_results(pages, [_resp(answers)])

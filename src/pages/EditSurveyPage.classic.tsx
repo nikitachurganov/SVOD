@@ -126,6 +126,8 @@ export const EditSurveyPageClassic = () => {
       pageTitle="Редактирование опроса"
       saveButtonLabel="Сохранить"
       initialTitle={survey.name}
+      description={survey.description}
+      previewOrganizationId={survey.anonymous ? undefined : survey.organization_id}
       initialPages={initialPages}
       initialMethodology={initialMethodology}
       onSave={handleSave}

@@ -1,5 +1,74 @@
+/* Keep the respondent page inside the preview viewport, with its own scrolling body. */
+.survey-preview-modal .sv-modal-body {
+  height: calc(100dvh - 120px);
+  overflow: hidden;
+}
+
+html[data-design] .survey-preview-modal .public-form-flow {
+  height: 100%;
+  min-height: 0;
+  line-height: 1.5;
+}
+
+html[data-design="classic"] .survey-preview-modal .public-form-flow {
+  font-size: 1rem;
+  line-height: normal;
+}
+
+html[data-design] .survey-preview-modal .survey-preview-bar {
+  padding: var(--space-8px) var(--space-16px);
+}
+
+@media (max-width: 804px) {
+  /* A narrower dialog would wrap the questions earlier than the public page. */
+  @layer utilities {
+    .survey-preview-modal.sv-modal {
+      max-width: 100vw !important;
+      border-radius: 0 !important;
+    }
+  }
+
+  .survey-preview-modal .sv-modal-body {
+    height: 100dvh;
+  }
+}
+
+html[data-design] .survey-preview-modal .public-form-flow--centered {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .app-form-fill {
   --respondent-control-height: var(--input-md-height);
+  --respondent-gutter: var(--size-40);
+  --respondent-card: var(--core-white-default);
+  --respondent-padding: var(--space-20px);
+}
+
+html[data-theme="dark"] .app-form-fill {
+  --respondent-card: var(--app-surface);
+}
+
+/* In dark mode the white control variant and the card share the same surface. */
+html[data-theme="dark"] .app-form-fill .app-response-fields {
+  --app-input-bg: var(--app-bg);
+  --app-field-hover-bg: var(--app-surface-pressed);
+}
+
+@media (max-width: 576px) {
+  .app-form-fill {
+    --respondent-gutter: var(--space-16px);
+    --respondent-padding: var(--space-16px);
+  }
+}
+
+html[data-design] .app-form-fill :is(.app-form-fill__inner, .app-form-fill__header-inner, .app-form-fill__actions-inner) {
+  max-width: 772px;
+  padding-inline: var(--respondent-gutter);
+}
+
+html[data-design] .app-form-fill .app-form-fill__inner {
+  padding-block: var(--respondent-gutter);
 }
 
 html[data-design="classic"] .app-form-fill {
@@ -20,9 +89,14 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 }
 
 .app-form-fill .app-form-fill__inner .public-form-flow__form-title {
+  margin: 0 0 var(--space-8px);
   font-size: var(--respondent-text-2xl, var(--text-2xl));
   line-height: var(--respondent-text-2xl-line, var(--text-2xl--line-height));
   font-weight: var(--font-semibold, 600);
+}
+
+.app-form-fill__inner > p:has(+ .app-response-fields) {
+  margin-bottom: var(--space-16px);
 }
 
 .app-form-fill .app-question-group > h3 {
@@ -50,40 +124,41 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 }
 
 .app-form-fill .app-response-fields {
+  --respondent-field-border: color-mix(in srgb, var(--app-border-strong), var(--app-text-secondary));
   --respondent-question-margin: 0px;
   --respondent-composite-gap: var(--space-8px);
   display: flex;
   flex-direction: column;
+  gap: var(--space-8px);
 }
 
-.app-form-fill .app-response-fields > * + * {
-  margin-block-start: var(--space-16px);
+.app-form-fill__inner > .app-response-fields > :not(.app-form-text-block) {
+  min-width: 0;
+  padding: var(--respondent-padding);
+  border-radius: var(--size-24);
+  background: var(--respondent-card);
 }
 
-.app-form-fill .app-response-fields > .app-question-group + * {
-  margin-block-start: var(--space-12px);
+.app-form-fill__inner > .app-response-fields > .app-form-text-block {
+  padding-block: var(--space-20px) var(--space-8px);
 }
 
-.app-form-fill .app-response-fields :is(.sv-form-item, .app-question-group, .app-form-text-block, .app-form-divider) {
+.app-form-fill__inner > .app-response-fields > .app-form-text-block:first-child {
+  padding-block-start: var(--space-12px);
+}
+
+.app-form-fill .app-response-fields :is(.sv-form-item, .app-question-group, .app-form-text-block) {
   margin-block-end: 0;
 }
 
-.app-form-fill .app-response-fields :where(.app-form-divider) {
-  margin-block-start: 0;
-}
-
-.app-form-fill .app-response-field-entry,
 .app-form-fill .app-response-field-group {
   display: flex;
   flex-direction: column;
-}
-
-.app-form-fill .app-response-field-entry {
-  gap: var(--space-16px);
-}
-
-.app-form-fill .app-response-field-group {
   gap: var(--space-12px);
+}
+
+.app-form-fill .app-response-field-group > .app-response-fields {
+  gap: var(--space-16px);
 }
 
 .app-form-fill .app-response-fields .app-form-text-block__title {
@@ -158,13 +233,29 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
   height: 100%;
 }
 
+.app-form-fill .app-response-fields .sv-choice-icon[data-state="unchecked"] {
+  border-color: var(--respondent-field-border);
+  background-color: var(--app-input-bg);
+}
+
 .app-form-fill .app-response-fields textarea {
   width: 100%;
   max-width: 100%;
 }
 
+.app-form-fill .app-response-fields textarea.sv-field {
+  padding: calc((var(--respondent-control-height) - var(--text-base--line-height)) / 2) var(--input-md-padding);
+  border-radius: var(--input-md-radius);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+
+.app-form-fill .app-response-fields [data-slot="select-trigger"] > svg {
+  background-color: var(--app-text-secondary);
+  mask: url('./select-chevron.svg') left top no-repeat;
+}
+
 .app-form-fill .app-response-fields .app-choice-field__card {
-  padding: 0;
   border: 0;
   border-radius: var(--input-md-radius);
   background: var(--app-input-bg);
@@ -173,7 +264,6 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 .app-form-fill .app-response-fields .app-choice-field__row {
   min-height: var(--respondent-control-height);
   padding: var(--size-8) var(--input-md-padding);
-  border-radius: inherit;
 }
 
 .app-form-fill .app-response-fields .app-choice-field__row:focus-visible {
@@ -181,12 +271,10 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
   outline-offset: var(--size-2);
 }
 
-.app-form-fill .app-yes-no .sv-choice:has([data-state="checked"]) {
-  background: var(--app-input-bg);
-}
-
-.app-form-fill .app-yes-no .sv-choice:hover {
-  background: var(--app-field-hover-bg);
+@media (hover: hover) and (pointer: fine) {
+  .app-response-fields :is(.app-choice-field__card, .app-yes-no .sv-choice):hover {
+    background: var(--app-field-hover-bg);
+  }
 }
 
 .app-form-fill .app-response-fields :is(.app-rating-button, .sv-stars > button) {
@@ -194,10 +282,33 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
   min-height: var(--respondent-control-height);
 }
 
+.app-form-fill .app-response-fields .sv-stars {
+  display: flex;
+}
+
+.app-form-fill .sv-stars svg[fill="none"] {
+  background-color: currentColor;
+  mask: url('./rating-star.svg') center no-repeat;
+}
+
+.app-form-fill .app-response-fields .app-rating-scroll {
+  margin-block: calc(-1 * var(--size-4));
+}
+
+.app-form-fill .app-response-fields .sv-choice.app-rating-button {
+  border: 0;
+  border-radius: var(--input-md-radius);
+  background-color: var(--app-input-bg);
+  transition: background-color .15s;
+}
+
+.app-form-fill .app-response-fields .app-rating-button[data-state="checked"] {
+  background: var(--app-surface-selected);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .app-form-fill .app-response-fields .app-rating-button:enabled:not([data-state="checked"]):hover {
-    background-color: var(--app-bg-hover);
-    border-color: var(--app-border-strong);
+    background-color: var(--app-field-hover-bg);
   }
 }
 
@@ -230,7 +341,8 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 }
 
 .public-form-flow__privacy-consent .sv-choice-icon {
-  margin-block-start: var(--size-4);
+  align-self: flex-start;
+  margin-block-start: calc((1lh - var(--size-24)) / 2);
 }
 
 .public-form-flow__privacy-consent .sv-choice:has(.sv-choice-icon:focus-visible) {
@@ -242,22 +354,15 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
   border-color: var(--app-text-error);
 }
 
-.public-form-flow__privacy-consent :is(.public-form-flow__privacy-note, .public-form-flow__privacy-error) {
-  margin: var(--space-8px) 0 0;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-}
-
-.public-form-flow__privacy-note {
-  color: var(--app-text-secondary);
-}
-
-.public-form-flow__privacy-note a {
+.public-form-flow__privacy-consent a {
   color: inherit;
   text-decoration: underline;
 }
 
-.public-form-flow__privacy-error {
+.public-form-flow__privacy-consent .public-form-flow__privacy-error {
+  margin: var(--space-8px) 0 0 var(--space-32px);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
   color: var(--app-text-error);
 }
 
@@ -321,6 +426,7 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 }
 
 .app-form-fill .app-rating-slider .sv-slider::-webkit-slider-thumb {
+  mask: url('./slider-thumb.svg') center no-repeat;
   appearance: none;
   width: var(--respondent-slider-thumb-size);
   height: var(--respondent-slider-thumb-size);
@@ -331,6 +437,7 @@ html[data-design="classic"] :is(.public-form-flow, .app-form-fill) {
 }
 
 .app-form-fill .app-rating-slider .sv-slider::-moz-range-thumb {
+  mask: url('./slider-thumb.svg') center no-repeat;
   width: var(--respondent-slider-thumb-size);
   height: var(--respondent-slider-thumb-size);
   border: 0;

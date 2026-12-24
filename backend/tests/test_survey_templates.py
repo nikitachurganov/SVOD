@@ -38,6 +38,15 @@ def ids(value):
 
 
 class CatalogTests(unittest.TestCase):
+    def test_standard_scales_use_a_heading_and_individual_questions(self):
+        for key, count in (("sus", 10), ("ueq", 26)):
+            with self.subTest(template=key):
+                heading, *questions = survey_template_service.get_template(key).pages[0]["fields"]
+                self.assertEqual(heading["type"], "textBlock")
+                self.assertTrue(heading["placeholder"])
+                self.assertEqual(len(questions), count)
+                self.assertTrue(all(q["required"] and q["config"]["methodology"] == key for q in questions))
+
     def test_exact_catalog_and_counts(self):
         items = survey_template_service.list_templates()
         self.assertEqual([item.id for item in items], [

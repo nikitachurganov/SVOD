@@ -52,7 +52,7 @@ const ShortText = observer(({ type, placeholder }: ComponentProps<typeof Text>) 
 
 const LongText = observer(({ rows, placeholder }: ComponentProps<typeof TextArea>) => {
   const { field, props } = useBinding();
-  return <TextArea {...props} rows={rows} placeholder={placeholder} value={field.value ?? ''}
+  return <TextArea {...props} data-field-background="white" rows={rows} placeholder={placeholder} value={field.value ?? ''}
     onChange={event => field.onInput(event.target.value)} onBlur={() => field.onBlur()} />;
 });
 

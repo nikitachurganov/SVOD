@@ -3,14 +3,12 @@ import { ContentBlock, ContentBlockHeader } from '@/components/ui/content-block'
 import { FormPageNavigation } from './FormPageNavigation';
 import { SurveyBuilderHeader } from './SurveyBuilderHeader';
 import { Drawer } from '@/components/ui/drawer';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Loading } from '@/shared/ui/Loading';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogTitle } from '@/components/ui/dialog';
 import { BottomSheetContent } from '@/components/ui/bottom-sheet';
 import { AppAlert as Alert } from '@/shared/ui/AppAlert';
 import { AppScrollArea } from '@/shared/ui/AppScrollArea';
 import { toast } from 'sonner';
-import { AppModal as Modal } from '@/shared/ui/AppModal';
 import { AppButton as Button } from '@/shared/ui/AppButton';
 import { AiButton } from '@/shared/ui/AiButton';
 import {
@@ -35,21 +33,20 @@ import { arrayMove, hasSortableData } from '@dnd-kit/sortable';
 import { ToolPanel } from '../ToolPanel';
 import { IconDefaultButton } from '../IconDefaultButton';
 import { FormCanvas } from './FormCanvas';
+import './FormCanvas.css';
 import { AutoGrowInput } from './AutoGrowInput';
 import { AiFormBuilderPanel, type ChatEntry, type MethodologyState } from './AiFormBuilderPanel';
 import { chatHistoryToKeep } from './aiChatHistory';
 import { CanvasFieldOverlay } from './DroppedFieldCard';
-import { useFormStore } from '../../hooks/useFormStore';
+import { OrganizationContext } from '../../context/organization.context';
+import { SurveyFill } from '../form-fill/SurveyFill';
+import { SurveyPreviewDialog } from '../form-fill/SurveyPreviewDialog';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { collectFieldIds } from '../../formily/collectFieldIds';
-import {
-  FormFillRenderer,
-  type FormFillRendererHandle,
-} from '../form-fill/FormFillRenderer';
 import {
   FIELD_TYPES_WITH_OPTIONS,
   PANEL_KEY_TO_FIELD_TYPE,
   isDivider,
+  visibleFormFields,
   isGroupCanvas,
   groupIdFromCanvas,
   type DragData,
@@ -57,11 +54,9 @@ import {
   type FormFieldInstance,
   type FormFieldType,
   type FormPageInstance,
+  type PanelFieldType,
 } from '../../types/form-builder.types';
 import { getDefaultFieldConfig } from '../../utils/fieldConfig';
-import { FormTextBlock } from '../../formily/components/FormTextBlock';
-import { surveyPath } from '../../survey-logic/surveyLogic';
-import { useSurveyNavigation } from '../../survey-logic/useSurveyNavigation';
 import { logicProblems } from '../../survey-logic/surveyLogicEditor';
 import { SurveyLogicContext } from './SurveyLogicContext';
 import { PageLogicBar } from './PageLogicBar';
@@ -90,6 +85,8 @@ export interface FormEditorProps {
   pageTitle: string;
   saveButtonLabel?: string;
   initialTitle?: string;
+  description?: string;
+  previewOrganizationId?: string;
   initialPages?: FormPageInstance[];
   initialFields?: FormFieldInstance[];
   /** aiHistory is the AI chat worth keeping with the saved version (errors and open proposals dropped) */
@@ -283,18 +280,15 @@ const createDefaultOptions = (): FieldOption[] => [
   { id: crypto.randomUUID(), label: 'Вариант 2' },
 ];
 
-const createField = (type: FormFieldType, fieldKey: string): FormFieldInstance => ({
+const createField = (type: PanelFieldType): FormFieldInstance => ({
   id: crypto.randomUUID(),
   type,
   label: '',
   description: '',
   required: false,
   options: needsOptions(type) ? createDefaultOptions() : undefined,
-  children: type === 'group' ? [] : undefined,
-  config: fieldKey === 'divider' ? { variant: 'divider' } : getDefaultFieldConfig(type),
+  config: getDefaultFieldConfig(type),
 });
-
-// ─── Inline preview panel (multi-page) ───────────────────────────────────────
 
 const cloneField = (field: FormFieldInstance): FormFieldInstance => {
   if (typeof structuredClone === 'function') {
@@ -331,184 +325,14 @@ const findFieldLocation = (
   return null;
 };
 
-interface InlinePreviewProps {
-  formTitle: string;
-  pages: FormPageInstance[];
-  compact?: boolean;
-}
-
-const InlinePreview = ({ formTitle, pages, compact = false }: InlinePreviewProps) => {
-  const store = useFormStore();
-  const fillRef = useRef<FormFillRendererHandle>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  /** Set after «Отправить»: which ending the answers led to (null — the default one) */
-  const [finished, setFinished] = useState<{ ending: number | null } | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  // The preview follows answer jumps the same way the respondent's form does
-  const nav = useSurveyNavigation(pages);
-  const hasPages = nav.current >= 0;
-  const currentPage = hasPages ? pages[nav.current] : null;
-  const isFirst = nav.isFirst;
-  const isLast = nav.isLast;
-
-  const scrollToTop = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const restart = () => {
-    fillRef.current?.resetFields();
-    nav.reset();
-    setFinished(null);
-    scrollToTop();
-  };
-
-  const handleSubmit = async () => {
-    const raw = fillRef.current?.getFieldsValue() ?? {};
-    const path = surveyPath(pages, raw);
-    try {
-      await fillRef.current?.validateFields(
-        path.pages.flatMap((index) => collectFieldIds(pages[index].fields)).filter((id) => path.shown.has(id)),
-      );
-      setIsSubmitting(true);
-      await new Promise<void>((resolve) => setTimeout(resolve, 500));
-      setFinished({ ending: path.ending });
-      scrollToTop();
-    } catch {
-      // Validation errors are shown inline
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleNext = async () => {
-    if (!currentPage) return;
-    const ids = collectFieldIds(currentPage.fields).filter((id) => nav.shown.has(id));
-    try {
-      await fillRef.current?.validateFields(ids);
-    } catch {
-      return; // Validation errors are shown inline
-    }
-    const step = nav.goNext(fillRef.current?.getFieldsValue() ?? {});
-    if (step.kind === 'end') {
-      void handleSubmit();
-      return;
-    }
-    scrollToTop();
-  };
-
-  const handleBack = () => {
-    nav.goBack();
-    scrollToTop();
-  };
-
-  if (finished) {
-    const endingBlocks =
-      finished.ending !== null
-        ? pages[finished.ending].fields.filter((field) => field.type === 'textBlock')
-        : [];
-    return (
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: compact ? 16 : 24 }}>
-        <div style={{ maxWidth: 560, margin: '48px auto', textAlign: 'center' }}>
-          {endingBlocks.length > 0 ? (
-            endingBlocks.map((block) => (
-              <FormTextBlock key={block.id} divider={isDivider(block)} title={block.label} text={block.description} />
-            ))
-          ) : (
-            <h3>Спасибо за участие!</h3>
-          )}
-          <p style={{ color: 'var(--app-text-secondary)', fontSize: 13 }}>
-            Так выглядит завершение. Ответы в предпросмотре не сохраняются.
-          </p>
-          <Button onClick={restart}>Пройти заново</Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      ref={containerRef}
-      style={{
-        flex: 1,
-        minHeight: 0,
-        overflowY: 'auto',
-        background: 'var(--app-bg)',
-        padding: compact ? 16 : 24,
-      }}
-    >
-      <div style={{ maxWidth: 680, margin: '0 auto' }}>
-        {formTitle && (
-          <h4 style={{ marginBottom: 'var(--space-24px)' }}>{formTitle}</h4>
-        )}
-
-        {hasPages && currentPage && currentPage.fields.length > 0 ? (
-          <Suspense fallback={<Loading />}>
-            <FormFillRenderer
-              ref={fillRef}
-              pages={pages}
-              pageIndex={nav.current}
-              shown={nav.shown}
-              legacyStore={store}
-              onValuesChange={nav.onValuesChange}
-            />
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 10,
-                marginTop: 'var(--space-24px)',
-              }}
-            >
-              {!isFirst && (
-                <Button size="middle" onClick={handleBack}>
-                  Назад
-                </Button>
-              )}
-              {!isLast && (
-                <Button
-                  size="middle"
-                  type="primary"
-                  onClick={handleNext}
-                  style={{ marginLeft: 'auto' }}
-                >
-                  Далее
-                </Button>
-              )}
-              {isLast && (
-                <Button
-                  size="middle"
-                  type="primary"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  style={{ marginLeft: 'auto' }}
-                >
-                  {isSubmitting ? 'Отправка...' : 'Отправить'}
-                </Button>
-              )}
-            </div>
-          </Suspense>
-        ) : (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <span style={{ color: 'var(--app-text-secondary)' }}>
-              В форму не добавлено ни одного поля.
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
 // ─── FormEditor ───────────────────────────────────────────────────────────────
 
 export const FormEditor = ({
   pageTitle,
   saveButtonLabel = 'Сохранить',
   initialTitle = '',
+  description,
+  previewOrganizationId,
   initialPages,
   initialFields = [],
   onSave,
@@ -524,6 +348,7 @@ export const FormEditor = ({
   initialAiPrompt,
   initialAiDraft = '',
 }: FormEditorProps) => {
+  const previewOrganization = useContext(OrganizationContext)?.organizations.find(org => org.id === previewOrganizationId);
   const isSurvey = mode === 'survey';
   const entityName = isSurvey ? 'опроса' : 'формы';
   const [methodology, setMethodology] = useState<MethodologyState>(
@@ -627,6 +452,7 @@ export const FormEditor = ({
     () => activePage?.fields ?? [],
     [activePage],
   );
+  const canvasFields = useMemo(() => visibleFormFields(activeFields), [activeFields]);
 
   // ── Answer jumps (surveys only) ──
   const activePageIndex = Math.max(0, pages.findIndex((p) => p.id === activePage?.id));
@@ -847,9 +673,8 @@ export const FormEditor = ({
     (fieldKey: string) => {
       const fieldType = PANEL_KEY_TO_FIELD_TYPE[fieldKey];
       if (!fieldType) return;
-      const newField = createField(fieldType, fieldKey);
+      const newField = createField(fieldType);
       if (isMobile && toolboxGroupId) {
-        if (fieldType === 'group') return; // groups do not nest
         setActivePageFields((prev) =>
           prev.map((f) =>
             f.id === toolboxGroupId ? { ...f, children: [...(f.children ?? []), newField] } : f,
@@ -899,7 +724,7 @@ export const FormEditor = ({
             source: 'panel',
             label: data.label,
             // Dragged as the same card a field moved on the canvas shows
-            field: panelFieldType ? createField(panelFieldType, data.fieldKey) : null,
+            field: panelFieldType ? createField(panelFieldType) : null,
           }
         : { source: 'canvas', fieldId: String(event.active.id) },
     );
@@ -931,10 +756,9 @@ export const FormEditor = ({
       const fieldType = PANEL_KEY_TO_FIELD_TYPE[data.fieldKey];
       if (!fieldType) return;
 
-      const newField = createField(fieldType, data.fieldKey);
+      const newField = createField(fieldType);
 
       if (isGroupCanvas(overId)) {
-        if (fieldType === 'group') return;
         const groupId = groupIdFromCanvas(overId);
         setActivePageFields((prev) =>
           prev.map((f) =>
@@ -952,7 +776,6 @@ export const FormEditor = ({
         );
 
         if (parentGroup) {
-          if (fieldType === 'group') return prev;
           return prev.map((f) => {
             if (f.id !== parentGroup.id || !f.children) return f;
             const idx = f.children.findIndex((c) => c.id === overId);
@@ -1293,7 +1116,7 @@ export const FormEditor = ({
           />
         )}
 
-        {/* ── Content area: builder or inline preview ──
+        {/* ── Content area: builder ──
             New design: the same container as the header (form-editor__body), so the panel and the canvas
             share the left and right edges of the title, the tabs and the actions */}
         <div
@@ -1360,50 +1183,41 @@ export const FormEditor = ({
                   onSelect={setActivePageId}
                   onChange={setPages}
                 />
-                <div
-                  className="form-builder-canvas"
-                  style={{
-                    flex: 1,
-                    minHeight: 0,
-                    backgroundColor: CANVAS_BACKGROUND,
-                    padding: isMobile ? 'var(--space-12px)' : 'var(--space-20px)',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                  }}
-                >
-                <AppScrollArea className="form-builder-canvas__scroll" label="Холст конструктора"
+                <AppScrollArea
+                  className="form-builder-canvas form-builder-canvas__scroll"
+                  label="Холст конструктора"
+                  style={{ backgroundColor: CANVAS_BACKGROUND }}
                   viewportProps={{ ref: canvasRef, className: 'form-builder-canvas__viewport' }}
-                  contentProps={{ className: 'form-builder-canvas__content', style: { display: 'flex' } }}>
-                {isSurvey && (
-                  <PageLogicBar
-                    pages={pages}
-                    pageIndex={activePageIndex}
-                    problems={pageProblems}
-                    onChange={handleActivePageChange}
-                  />
-                )}
-                <SurveyLogicContext.Provider value={surveyLogic}>
-                <FormCanvas
-                  fields={activeFields}
-                  onFieldChange={handleFieldChange}
-                  onFieldDelete={handleFieldDelete}
-                  onGroupChildChange={handleGroupChildChange}
-                  onGroupChildDelete={handleGroupChildDelete}
-                  onFieldMoveUp={handleFieldMoveUp}
-                  onFieldMoveDown={handleFieldMoveDown}
-                  onAddToGroup={
-                    isMobile
-                      ? (groupId) => {
-                          setToolboxGroupId(groupId);
-                          setIsToolboxOpen(true);
-                        }
-                      : undefined
-                  }
-                />
-                </SurveyLogicContext.Provider>
+                  contentProps={{ className: 'form-builder-canvas__content', style: { display: 'flex' } }}
+                >
+                  {isSurvey && (
+                    <PageLogicBar
+                      pages={pages}
+                      pageIndex={activePageIndex}
+                      problems={pageProblems}
+                      onChange={handleActivePageChange}
+                    />
+                  )}
+                  <SurveyLogicContext.Provider value={surveyLogic}>
+                    <FormCanvas
+                      fields={canvasFields}
+                      onFieldChange={handleFieldChange}
+                      onFieldDelete={handleFieldDelete}
+                      onGroupChildChange={handleGroupChildChange}
+                      onGroupChildDelete={handleGroupChildDelete}
+                      onFieldMoveUp={handleFieldMoveUp}
+                      onFieldMoveDown={handleFieldMoveDown}
+                      onAddToGroup={
+                        isMobile
+                          ? (groupId) => {
+                              setToolboxGroupId(groupId);
+                              setIsToolboxOpen(true);
+                            }
+                          : undefined
+                      }
+                    />
+                  </SurveyLogicContext.Provider>
                 </AppScrollArea>
-                </div>
               </div>
 
               {/* Phone: the toolbox lives in a bottom sheet opened from this bar */}
@@ -1440,18 +1254,17 @@ export const FormEditor = ({
       {!IS_CLASSIC && isAiPanelOpen && !isMobile && editorAi}
       </div>
 
-      <Modal
-        open={isPreviewMode}
-        onCancel={() => setIsPreviewMode(false)}
-        title="Предпросмотр"
-        footer={null}
-        width={800}
-        styles={{ body: { padding: 0 } }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', height: '70vh' }}>
-          <InlinePreview formTitle={formTitle} pages={pages} compact={isMobile} />
-        </div>
-      </Modal>
+      <SurveyPreviewDialog open={isPreviewMode} onClose={() => setIsPreviewMode(false)}>
+        <SurveyFill
+          mode="draft"
+          embedded
+          title={formTitle}
+          description={description}
+          organizationName={previewOrganization?.name}
+          pages={pages}
+          onExit={() => setIsPreviewMode(false)}
+        />
+      </SurveyPreviewDialog>
 
       <DragOverlay dropAnimation={null}>{renderOverlay()}</DragOverlay>
 
