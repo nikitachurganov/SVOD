@@ -49,6 +49,16 @@ docker compose -f docker-compose.surveys.yml up -d nginx
 cd /opt/svod && git pull && docker compose -f docker-compose.surveys.yml up -d --build
 ```
 
+После обновления проверьте маршруты каталога без токена. Каждый должен вернуть `401`, затем в авторизованной сессии проверьте «Недавние тесты» на `/surveys`.
+
+```bash
+for route in research screens/available surveys; do
+  curl -sS -o /dev/null -w "$route %{http_code}\n" "https://surveys.svodservice.ru/api/$route"
+done
+```
+
+Если `/api/research` возвращает `404 {"detail":"Not Found"}`, а `/api/surveys` — `401`, проверьте версию контейнера `api`, завершение `migrate` и адрес API в nginx. Проверка `/api/health` может проходить и на старой версии. Пока новый маршрут отсутствует, клиент загружает только опросы через `/api/surveys`. Для тестов экранов нужен обновлённый API с миграцией `063_screens`.
+
 ## 7. Мониторинг
 
 Better Stack проверяет страницу входа, `/_health/backend` (API и PostgreSQL) и `/_health/openrouter`. Для двух служебных адресов ожидаемая строка — `SVOD_MONITOR_READY`. Проверить только PostgreSQL можно по `/_health/postgres`.

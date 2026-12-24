@@ -330,8 +330,17 @@ export const getSurveys = async (
   if (filters.mine) params.mine = true;
   if (filters.includeArchived) params.include_archived = true;
   if (filters.projectId) params.project_id = filters.projectId;
-  const { data } = await api.get<SurveyListItem[]>('/research', { params });
-  return data;
+  try {
+    const { data } = await api.get<SurveyListItem[]>('/research', { params });
+    return data;
+  } catch (error) {
+    // Older API deployments expose only the survey catalog. Keep domain errors visible.
+    if (!axios.isAxiosError(error) || error.response?.status !== 404 || error.response.data?.detail !== 'Not Found') {
+      throw error;
+    }
+    const { data } = await api.get<SurveyListItem[]>('/surveys', { params });
+    return data;
+  }
 };
 
 export const getSurveysCounts = async (

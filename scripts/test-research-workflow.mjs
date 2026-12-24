@@ -43,7 +43,8 @@ let recommendationCalls = 0;
 let requestedProject;
 let templateCreated = null;
 let failTemplate = false;
-let failHome = false;
+let catalogError;
+const legacyCatalogRequests = [];
 let extraSurveys = [];
 let projectList = [project];
 let delayCatalog = false;
@@ -103,12 +104,14 @@ await context.route('**/*', async (route) => {
     return reply(templateCreated, 201);
   }
   if (path === '/surveys' || path === '/research') {
+    if (path === '/research' && catalogError) return reply({ detail: catalogError.detail }, catalogError.status);
+    if (path === '/surveys') legacyCatalogRequests.push(url.searchParams);
     const snapshot = url.searchParams.get('organization_id') === team.id ? [] : [survey, ...extraSurveys];
     if (delayCatalog && url.searchParams.get('organization_id') === org.id) {
       oldCatalogPending = true;
       await new Promise((resolve) => setTimeout(resolve, 600));
     }
-    return failHome ? reply({ detail: 'fixture_failure' }, 500) : reply(snapshot);
+    return reply(snapshot);
   }
   if (path === `/surveys/${survey.id}/project` && method === 'PATCH') {
     const target = projectList.find((item) => item.id === request.postDataJSON().project_id);
@@ -865,12 +868,21 @@ try {
   await visible(page.getByRole('dialog'));
   assert(await page.getByRole('dialog').getByRole('button', { name: 'Создать опрос', exact: true }).count() === 0, 'Reader previews templates without creation');
   org.my_role = 'owner';
-  failHome = true;
-  await page.goto(`${origin}/surveys`);
-  await visible(page.getByText('Не удалось загрузить тесты', { exact: true }));
-  failHome = false;
+  for (const error of [{ status: 403 }, { status: 404, detail: 'organization_not_found' }, { status: 500 }]) {
+    catalogError = error;
+    await page.goto(`${origin}/surveys`);
+    await visible(page.getByText('Не удалось загрузить тесты', { exact: true }));
+  }
+  assert(legacyCatalogRequests.length === 0, 'Access, domain and server errors must not use the legacy catalog');
+  catalogError = { status: 404, detail: 'Not Found' };
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
   await visible(page.getByRole('link', { name: survey.name, exact: true }));
+  assert(legacyCatalogRequests.length === 1 && legacyCatalogRequests[0].get('organization_id') === org.id
+    && legacyCatalogRequests[0].get('include_archived') === 'true', 'Missing research route preserves team and archive filters');
+  catalogError = undefined;
+  await page.reload();
+  await visible(page.getByRole('link', { name: survey.name, exact: true }));
+  assert(legacyCatalogRequests.length === 1, 'Updated API uses the full research catalog again');
   await page.goto(`${origin}/surveys/projects`);
   await visible(page.getByRole('heading', { name: 'Проекты', exact: true }));
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click();
@@ -1022,9 +1034,10 @@ try {
   assert(await page.getByPlaceholder('Название опроса').inputValue() === 'Новый опрос об опыте', 'Undo must restore the draft');
   await page.getByPlaceholder('Название опроса').fill('Несохранённая работа');
   await page.getByRole('tab', { name: 'Настройки', exact: true }).click();
-  await visible(page.getByRole('dialog', { name: 'Оставить несохранённые изменения?' }));
-  await page.getByRole('button', { name: 'Остаться', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Оставить несохранённые изменения?' }).waitFor({ state: 'hidden' });
+  const unsavedDialog = page.getByRole('alertdialog', { name: 'Оставить несохранённые изменения?' });
+  await visible(unsavedDialog);
+  await unsavedDialog.getByRole('button', { name: 'Остаться', exact: true }).click();
+  await unsavedDialog.waitFor({ state: 'hidden' });
   assert(await page.getByPlaceholder('Название опроса').inputValue() === 'Несохранённая работа', 'Cancelling navigation must keep edits');
   await screenshot('builder-desktop');
   acceptNativeDialogs = false;
